@@ -1,0 +1,1349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(t => document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)))(localStorage.getItem('theme') || 'dark');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab – NYSgpt</title>
+<!-- The Lab (2026-11-26): our version of Lucide Studio (studio.lucide.dev/edit), opened by "Explore in Lab" on a database or
+     table box in the v3 sketch. Studio's layout and dark theme; its panels hold a table. A design sketch: the catalog and the
+     real sample rows are real (parts/lab-catalog.js, parts/lab-samples/), the rows past them, the added columns, joins,
+     submissions and reports are made up. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="parts/lab-catalog.js"></script>
+<script src="parts/lab-core.js"></script>
+<script src="parts/nysgpt-cards-data.js"></script>
+<script src="parts/appshell.js"></script>
+<link rel="stylesheet" href="parts/sbm.css">
+<style>
+  :root {
+    --bg: var(--as-surface); --panel: #fff; --panel-2: #f6f6f7; --hover: #ebebef; --line: #e2e2e3; --line-2: #ebebef;
+    --text: #16181d; --muted: rgba(22,24,29,.58); --faint: rgba(22,24,29,.4);
+    --mark: #2a78d6; --accent: var(--acc); --link: var(--acc-text); --hov: var(--acc-text); --sel-line: var(--acc-line);
+    --inset: #f6f6f7; --focus: #2563eb; --tipbg: #16181d; --soft: #3c3c43; --err: #dc2626; --off: #c2c2c4; --thumb: rgba(0,0,0,.22); --ok: #15803d;
+    --rowh: #f6f6f7; --selh: #e6eefa; --pinsel: #e3ecf9; --pillbg: #f1f1f3; --paperbg: #fbfbfc; --grid-a: #ebebef; --grid-b: #f3f3f5;
+    --sans: "DM Sans", ui-sans-serif, system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+    --lp-text: var(--text); --lp-muted: var(--muted); --lp-faint: var(--faint); --lp-line: var(--line-2); --lp-tip-bg: var(--tipbg); --lp-tip-line: var(--tipbg); --lp-tip-text: #fff;
+  }
+  html.dark {
+    --panel: var(--as-surface); --panel-2: var(--as-tile); --hover: var(--as-tile-2); --line: var(--as-line); --line-2: var(--as-line-2);
+    --text: rgb(var(--as-ink-rgb)); --muted: rgba(var(--as-ink-rgb),.58); --faint: rgba(var(--as-ink-rgb),.34);
+    --mark: var(--acc-text); --accent: var(--acc); --on-accent: var(--acc-on); --link: var(--acc-text); --hov: var(--acc-text);
+    --inset: var(--as-inset); --focus: var(--acc); --tipbg: #000000; --soft: rgba(var(--as-ink-rgb),.82); --err: #ff6b6b; --off: rgba(var(--as-ink-rgb),.22); --thumb: rgba(255,255,255,.16); --ok: #2fb673;
+    --rowh: color-mix(in srgb, var(--as-tile) 55%, var(--as-surface)); --selh: color-mix(in srgb, var(--acc-text) 6%, transparent); --pinsel: color-mix(in srgb, var(--acc-text) 8%, var(--as-surface));
+    --selc: color-mix(in srgb, var(--acc-text) 4%, transparent); --selc-h: color-mix(in srgb, var(--acc-text) 8%, transparent); --sel-line: var(--acc-line);
+    --pillbg: color-mix(in srgb, var(--as-tile) 40%, var(--as-surface)); --paperbg: var(--as-bg); --grid-a: var(--as-line-2); --grid-b: color-mix(in srgb, var(--as-tile) 40%, var(--as-surface));
+    --lp-tip-line: var(--line); --lp-tip-text: var(--text);
+  }
+  :root { --q-k: #986801; --q-i: #4078f2; --q-t: #a626a4; --q-s: #0184bc; --q-n: #e45649; --q-o: #986801; --q-p: #383a42; --q-c: #a0a1a7; --q-f: #a626a4; }
+  html.dark { --q-k: #e5c07b; --q-i: #61afef; --q-t: #c678dd; --q-s: #56b6c2; --q-n: #e06c75; --q-o: #e5c07b; --q-p: #abb2bf; --q-c: #5c6370; --q-f: #c678dd; }
+  * { box-sizing: border-box; }
+  /* dark mode: everything under the pointer turns green (the circle buttons keep their blue) */
+  html.dark :is(.crumb button, .ls-x, .seg button, .frail button:not(.on), .jrow .x button, .tab, .tab-kb, .pinb, .clear-button, .select-button, .tidy, .sql-bar .tidy, .jchip button, .ai-sugs button, .ai-acts button, .kb-h, .pills button, .copy, .sugs button, .report, .dh button, .ghost, .pick-t, .dd .mi, .dd-foot, .about-dl a):hover,
+  html.dark .fields li:hover b, html.dark .jrow:hover b, html.dark .dg tbody td:hover, html.dark .dd .mi:hover .ic { color: var(--hov); }
+  html.dark .dg th:hover, html.dark .th-kb:hover, html.dark .th-kb.open { color: #fff; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--as-bg); color: var(--text); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { padding: 0; border: 0; background: none; cursor: pointer; }
+  svg { display: block; flex-shrink: 0; }
+  a { color: inherit; text-decoration: none; }
+  .thin { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; }
+  .tag { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font: 500 10.5px/16px var(--sans); color: var(--muted); vertical-align: 1px; }
+  .tag.key { color: var(--link); border-color: color-mix(in oklab, var(--link) 35%, transparent); }
+
+  /* AppShell, AppShellHeader, SideBarMenu: v3's (index.html), colors from appshell.js */
+  .shell { display: flex; height: 100vh; padding: 18px; background: var(--as-bg); }
+  .frame { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: visible; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  .frame-body { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 0 0 15px 15px; }
+  /* AppShellHeader: the frame's and the sidebar's top row, ruled off like the AppShell border */
+  .app-header { position: relative; z-index: 30; flex: 0 0 80px; display: flex; align-items: center; padding: 0 20px; border-bottom: 1px solid rgb(var(--as-ink-rgb)); border-radius: 15px 15px 0 0; background: var(--as-surface); transition: box-shadow .2s; }
+  .app-header .sp { flex: 1; }
+  .round { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 50%; background: var(--as-surface); color: #033882; box-shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1); transition: background-color .15s; }
+  .round:hover { background: rgba(var(--as-ink-rgb),.035); }
+  .round svg { width: 16px; height: 16px; fill: #dbe7fa; }
+
+  .side-wrap { flex-shrink: 0; width: 0; margin-right: 0; overflow: hidden; display: flex; justify-content: flex-end; transition: width .5s ease-in-out, margin-right .5s ease-in-out; }
+  .side-wrap.open { width: 240px; margin-right: 18px; }
+  .sidebar { flex-shrink: 0; width: 240px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .side-header { gap: 10px; }
+  /* Home: v3's sidebar (Filter, Type, View with Category and Database), scoped to #sm-browse */
+  #sm-browse h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  #sm-browse .filter-head h3 { margin: 0; }
+  #sm-browse .filter-box { padding: 16px; border: 1px solid var(--acc); border-radius: var(--as-r, 12px); }
+  #sm-browse .filter-head { display: flex; align-items: center; justify-content: space-between; }
+  #sm-browse .reset { display: flex; padding: 4px; border-radius: 6px; color: rgb(var(--as-ink-rgb)); } #sm-browse .reset:hover { background: rgba(var(--as-ink-rgb),.06); }
+  #sm-browse .field { margin-top: 16px; }
+  #sm-browse .field-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+  #sm-browse .field-row .val { display: flex; align-items: center; gap: 6px; font-weight: 400; color: rgba(var(--as-ink-rgb),.58); font-variant-numeric: tabular-nums; }
+  #sm-browse .hchip { padding: 1px 8px; border-radius: 6px; background: var(--as-tile); font-size: 11px; font-weight: 600; color: rgb(var(--as-ink-rgb)); }
+  #sm-browse .geo svg { transition: rotate .2s; }
+  #sm-browse .range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 20px; margin: 0; background: transparent; cursor: pointer; --pct: 0%; }
+  #sm-browse .range:focus { outline: none; }
+  #sm-browse .range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--acc) var(--pct), var(--as-line-2) var(--pct)); }
+  #sm-browse .range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border: 1px solid var(--as-tile-3); border-radius: 50%; background: var(--as-surface); box-shadow: 0 1px 2px rgba(0,0,0,.12); transition: box-shadow .2s; }
+  #sm-browse .range:hover::-webkit-slider-thumb, #sm-browse .range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 6px var(--acc-ring); }
+  #sm-browse .switch { position: relative; display: block; width: 40px; height: 22px; border: 1px solid var(--as-tile-3); border-radius: 11px; background: var(--as-line-2); transition: background-color .2s, border-color .2s; }
+  #sm-browse .switch span { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--as-surface); box-shadow: 0 1px 2px rgba(0,0,0,.15); transition: transform .2s; }
+  #sm-browse .switch[aria-checked="true"] { background: var(--acc); border-color: var(--as-strong); } #sm-browse .switch[aria-checked="true"] span { transform: translateX(18px); }
+  #sm-browse .side-sec { margin-top: 28px; }
+  #sm-browse .type-check { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; cursor: pointer; }
+  #sm-browse .type-check input { position: absolute; opacity: 0; pointer-events: none; }
+  #sm-browse .type-check .box { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid rgba(var(--as-ink-rgb),.28); border-radius: 5px; background: var(--as-tile); transition: background-color .15s, border-color .15s, box-shadow .2s; }
+  #sm-browse .type-check input:checked + .box { background: var(--acc); border-color: var(--as-strong); }
+  #sm-browse .type-check input:checked + .box::after { content: ""; width: 9px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: translateY(-1px) rotate(-45deg); }
+  #sm-browse .type-check:hover .box { border-color: var(--as-strong); box-shadow: 0 0 0 3px var(--acc-ring); }
+  #sm-browse .view-link { display: block; width: calc(100% + 16px); margin-left: -8px; padding: 5px 8px; border-radius: 6px; font-size: 15px; color: rgba(var(--as-ink-rgb),.58); text-align: left; text-decoration: none; transition: background-color .15s, color .15s; }
+  #sm-browse .view-link:hover { background: rgba(var(--as-ink-rgb),.06); color: var(--as-strong); }
+  #sm-browse .tree-head, #sm-browse .row { position: relative; }
+  #sm-browse .tree-head .view-link { padding-right: 36px; }
+  #sm-browse .chev { position: absolute; top: 50%; right: 0; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-top: -12px; border-radius: 6px; color: rgba(var(--as-ink-rgb),.58); opacity: 0; pointer-events: none; transition: opacity .15s; }
+  #sm-browse .chev svg { transform: rotate(180deg); transition: transform .25s ease-in-out; }
+  #sm-browse .tree-head:hover .chev, #sm-browse .row:hover .chev { opacity: 1; }
+  #sm-browse .open > .tree-head .chev svg, #sm-browse .open > .row .chev svg { transform: rotate(0deg); }
+  #sm-browse .row .chev { right: 2px; pointer-events: auto; }
+  #sm-browse .row .chev:hover { background: rgba(var(--as-ink-rgb),.08); color: var(--as-strong); }
+  #sm-browse .tree-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s ease-in-out; }
+  #sm-browse .tree-body > div { min-height: 0; overflow: hidden; }
+  #sm-browse .open > .tree-body { grid-template-rows: 1fr; }
+  #sm-browse .cat-list { position: relative; margin: 4px 0 8px; padding: 0; list-style: none; border-left: 1px solid var(--as-line); }
+  #sm-browse .cat-list li { position: relative; padding-left: 8px; }
+  #sm-browse .cat-list .tbl-list { margin: 2px 0 6px 8px; }
+  #sm-browse .cat-list button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: 6px; font-size: 13.5px; color: rgba(var(--as-ink-rgb),.72); text-align: left; transition: background-color .15s, color .15s; }
+  #sm-browse .cat-list .row > button[data-hdb] { padding-right: 30px; }
+  #sm-browse .tbl-list button { font-size: 13px; }
+  #sm-browse .cat-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transition: transform .25s ease-out; }
+  #sm-browse .cat-list button:hover .cat-name { transform: translateX(4px); }
+  #sm-browse .cat-list .n { flex-shrink: 0; padding: 0 6px; font-size: 11px; line-height: 18px; color: rgba(var(--as-ink-rgb),.4); font-variant-numeric: tabular-nums; }
+  #sm-browse .cat-list button:hover { background: rgba(var(--as-ink-rgb),.06); color: var(--as-strong); }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+  .side-body h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  .thin-scrollbar { --thumb: rgba(0,0,0,.22); }
+  .thin-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-track, .thin-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-thumb { background: var(--thumb); background-clip: padding-box; border: 3px solid transparent; border-radius: 9999px; }
+  @supports not selector(::-webkit-scrollbar) { .thin-scrollbar { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } }
+  .scroll { height: 100%; overflow-y: auto; }
+  /* the dropdown: nsrgpt components/kebab-menu.tsx — its name and a mono line on top, icon rows, separators, a mono path at the foot that copies */
+  .dd { position: fixed; z-index: 70; display: flex; flex-direction: column; width: 224px; padding: 4px; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 12px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); box-shadow: 0 12px 32px rgba(0,0,0,.18); white-space: nowrap; }
+  .dd .mi { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px; border-radius: 8px; font-size: 13px; color: rgb(var(--as-ink-rgb)); text-align: left; transition: background-color .15s; }
+  .dd .mi:hover { background: rgba(var(--as-ink-rgb),.035); }
+  .dd .mi .ic { display: flex; flex-shrink: 0; color: rgba(var(--as-ink-rgb),.4); transition: color .15s; }
+  .dd .mi:hover .ic { color: var(--as-strong); }
+  .dd .mi .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .dd .mi .hint { flex-shrink: 0; font-size: 11px; color: rgba(var(--as-ink-rgb),.4); }
+  .dd .mi.checked { font-weight: 500; color: var(--as-strong); }
+  .dd .mi .ck { display: flex; flex-shrink: 0; color: var(--as-strong); }
+  .dd .mi[disabled] { opacity: .4; pointer-events: none; }
+  .dd .msep { height: 1px; margin: 4px 0; background: color-mix(in oklab, rgb(var(--as-ink-rgb)) 18%, var(--as-surface)); }
+  .dd-head { display: flex; flex-direction: column; gap: 2px; padding: 4px 10px 6px; }
+  .dd-head b { overflow: hidden; font-size: 13px; font-weight: 400; text-overflow: ellipsis; }
+  .dd-head span { overflow: hidden; font: 11px var(--mono); color: rgba(var(--as-ink-rgb),.4); text-overflow: ellipsis; }
+  .dd-chip { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; max-width: 100%; padding: 2px 8px; border-radius: 6px; background: rgba(var(--as-ink-rgb),.07); font: 13px var(--mono); color: rgb(var(--as-ink-rgb)); transition: background-color .15s; }
+  .dd-chip:hover { background: rgba(var(--as-ink-rgb),.12); }
+  .dd-chip .cpy { display: inline-flex; opacity: 0; color: rgba(var(--as-ink-rgb),.58); transition: opacity .15s; }
+  .dd-chip:hover .cpy { opacity: 1; }
+  .dd-desc { max-width: 260px; margin: 4px 0 0; font-size: 12px; line-height: 1.45; color: rgba(var(--as-ink-rgb),.62); white-space: normal; }
+  .dd-foot { padding: 6px 10px; border-radius: 8px; font: 11px var(--mono); color: rgba(var(--as-ink-rgb),.4); text-align: left; overflow: hidden; text-overflow: ellipsis; transition: background-color .15s, color .15s; }
+  .dd-foot:hover { background: rgba(var(--as-ink-rgb),.035); color: rgb(var(--as-ink-rgb)); }
+  .crumb { display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: 16px; font-size: 14px; color: var(--muted); }
+  #crumb-db span { font-weight: 800; }
+  #crumb-db:hover span { color: var(--link); }
+  .crumb .sl { color: var(--faint); }
+  .crumb button { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 4px 6px 4px 8px; border-radius: 6px; color: var(--text); }
+  .crumb button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .crumb button:hover { background: var(--panel-2); }
+
+  /* the sample takes the frame */
+  #scroll { overflow: hidden; }
+  .lab { position: relative; display: flex; height: 100%; }
+  .main { display: flex; flex: 1; flex-direction: column; min-width: 0; border: 0; border-radius: 0; }
+  .main .pane { flex: 1; height: auto; min-height: 0; }
+  /* LeftSidePanel (2026-11-27): the RightSidePanel's mirror, pushed in between the SideBarMenu and the frame with the same width
+     animation; Fields and Joins live here. Its grip sits in the 18px gap and resizes it. */
+  .ls-wrap { position: relative; flex-shrink: 0; display: flex; justify-content: flex-end; width: 0; padding-right: 0; overflow: hidden; transition: width .5s ease-in-out, padding-right .5s ease-in-out; }
+  .ls-wrap.open { width: calc(var(--lsw, 400px) + 18px); padding-right: 18px; }
+  .shell.ls-drag .ls-wrap { transition: none; }
+  .shell.ls-drag, .shell.ls-drag * { cursor: col-resize !important; user-select: none; }
+  .ls-panel { position: relative; flex-shrink: 0; display: flex; flex-direction: column; width: var(--lsw, 400px); height: 100%; overflow: visible; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  html[data-radius] .ls-panel { border-radius: var(--as-r); }
+  .ls-header { gap: 4px; padding: 0 12px 0 10px; }
+  .ls-wrap.open .bite { display: block; }
+  .ls-panel .fields, .ls-panel .fjoins { padding-bottom: 44px; border-radius: 0 0 15px 15px; }
+  .ls-header .frail { height: 100%; }
+  .ls-header .kb-h { margin-left: auto; }
+  .ls-x { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; color: var(--muted); transition: background-color .15s, color .15s; }
+  .ls-x:hover { background: var(--panel-2); color: var(--text); }
+  .ls-handle { position: absolute; top: 50%; right: 0; z-index: 5; display: flex; align-items: center; justify-content: center; width: 18px; height: 64px; translate: 0 -50%; cursor: col-resize; touch-action: none; outline: none; }
+  .ls-handle span { width: 4px; height: 32px; border-radius: 999px; background: rgba(var(--as-ink-rgb),.18); transition: background-color .15s; }
+  .ls-handle:hover span, .ls-handle:focus-visible span, .shell.ls-drag .ls-handle span { background: var(--as-strong); }
+  /* the Lab's header and frame take the main container's color */
+  html.dark .frame, html.dark .frame > .app-header, html.dark .frame-body { background: var(--panel); }
+  .card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .card-head { display: flex; align-items: stretch; height: 65px; border-bottom: 1px solid var(--line); }
+  .card-title { display: flex; align-items: center; padding: 0 18px; font-size: 15px; }
+  .card-head .n { display: flex; align-items: center; margin-left: auto; padding: 0 18px; font: 12px var(--mono); color: var(--faint); }
+
+  /* Preview: the selected field as a chart, a map, a profile or a count table, on Studio's grid paper */
+  .seg { display: flex; margin-left: auto; }
+  .seg button { position: relative; display: flex; align-items: center; justify-content: center; width: 52px; border-left: 1px solid var(--line); color: var(--muted); transition: background-color .12s, color .12s; }
+  .seg button:hover { color: var(--text); }
+  .seg button.on { background: var(--panel-2); color: var(--text); }
+  .seg button[disabled] { color: var(--off); cursor: default; }
+  [data-tip]::after { content: attr(data-tip); position: absolute; left: 50%; z-index: 60; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--tipbg); font: 12px/18px var(--sans); color: var(--lp-tip-text); white-space: nowrap; opacity: 0; pointer-events: none; transform: translateX(-50%); transition: opacity .15s; }
+  .seg [data-tip]::after { top: calc(100% + 6px); }
+  [data-tip]:hover::after { opacity: 1; }
+  .pv-body { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 18px; }
+  .paper { position: relative; flex: 1; min-height: 300px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background-color: var(--paperbg);
+    background-image: linear-gradient(var(--grid-a) 1px, transparent 1px), linear-gradient(90deg, var(--grid-a) 1px, transparent 1px), linear-gradient(var(--grid-b) 1px, transparent 1px), linear-gradient(90deg, var(--grid-b) 1px, transparent 1px);
+    background-size: 64px 64px, 64px 64px, 16px 16px, 16px 16px; background-position: -1px -1px; }
+  .paper.plain { background: none; }
+  .paper.bare { border: 0; border-radius: 0; background: none; }
+  .about-dl { display: grid; grid-template-columns: auto 1fr; gap: 9px 16px; margin: 0; padding: 26px 22px; font-size: 15px; }
+  .about-dl dt { color: var(--muted); }
+  .about-dl dd { margin: 0; overflow: hidden; text-align: right; white-space: nowrap; text-overflow: ellipsis; }
+  .about-dl a { color: var(--link); }
+  .about-dl a:hover { text-decoration: underline; }
+  .frail { display: flex; align-self: stretch; padding: 0 10px; }
+  .frail button { position: relative; padding: 0 14px; font-size: 15px; color: var(--muted); transition: color .15s; }
+  .frail button:hover { color: var(--text); }
+  .frail button.on { color: var(--text); }
+  .frail button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--muted); }
+  .fjoins { flex: 1; min-height: 0; overflow: auto; }
+  .fjoins[hidden] { display: none; }
+  .fjoins .pop-head { padding: 14px 16px 10px; }
+  .jrow .x { display: flex; align-items: center; gap: 6px; font: 12px var(--sans); color: var(--link); }
+  .jrow .x button { display: flex; padding: 2px; border-radius: 4px; color: var(--muted); }
+  .jrow .x button:hover { background: var(--hover); color: var(--text); }
+  .tip { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+  /* Fields: Studio's Colors card, one row per column */
+  .fields { flex: 1; min-height: 0; margin: 0; padding: 0; overflow: auto; list-style: none; }
+  .fields li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: start; padding: 10px 14px 10px 16px; border-bottom: 1px solid var(--line-2); cursor: pointer; transition: background-color .12s; }
+  .fields li:last-child { border-bottom: 0; }
+  .fields li:hover { background: var(--panel-2); }
+  .fields li.on { background: var(--panel-2); }
+  .fields li.on b { color: var(--link); }
+  .chk { transition: border-color .2s, box-shadow .2s; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-top: 2px; border: 1px solid var(--off); border-radius: 4px; color: var(--text); }
+  .chk.is { border-color: transparent; }
+  .fields li:hover .chk { border-color: var(--as-strong); box-shadow: 0 0 0 3px rgba(37,99,235,.2); }
+  .fields li:hover .chk { box-shadow: 0 0 0 3px var(--acc-ring); }
+  .fname { min-width: 0; }
+  .fname b { display: block; overflow: hidden; font-weight: 500; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+  .ftype { display: flex; align-items: center; flex-wrap: wrap; gap: 0; font: 12px/18px var(--mono); color: var(--faint); }
+  .ftype .tag { font-family: var(--sans); }
+  .more-fields { padding: 10px 16px; font-size: 13px; color: var(--muted); }
+
+  /* Sample / SQL / API */
+  .tabs { display: flex; flex-shrink: 0; align-items: stretch; height: 65px; border-bottom: 1px solid var(--line); }
+  .tl { display: flex; align-items: stretch; }
+  .ti-btn { position: relative; display: flex; align-items: center; justify-content: center; width: 65px; padding: 0; }
+  .tl [data-tip]::after { top: calc(100% + 6px); }
+  .tab:hover { background: var(--panel-2); color: var(--text); }
+  .tsw { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; padding: 0 16px; }
+  .tr { display: flex; align-items: center; margin-left: auto; padding: 0 18px; }
+  .tab-kb { display: flex; align-items: center; justify-content: center; width: 65px; padding: 0; }
+  .tab-kb.open { color: var(--text); }
+  .tabi { justify-content: space-between; cursor: pointer; }
+  .tabi.cur span { color: var(--link); }
+  .pinb { display: flex; padding: 3px; border-radius: 4px; color: var(--faint); }
+  .pinb:hover { background: var(--panel-2); color: var(--text); }
+  .pinb.on { color: var(--link); }
+  .pinb.on svg { fill: currentColor; }
+  .tab { flex-shrink: 0; padding: 0 14px; border-right: 1px solid var(--line); font-size: 14.5px; color: var(--muted); transition: color .12s, background-color .12s; }
+  .tab:hover { color: var(--text); }
+  .tab.on { background: var(--panel-2); color: var(--text); }
+  /* search: v3's search box (.fake-input) and its filter button */
+  .fake-input { flex: 1; display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 14px; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: var(--as-r, 12px); color: rgba(var(--as-ink-rgb),.4); font-size: 14px; cursor: text; transition: box-shadow .2s; }
+  .fake-input:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--as-strong) 15%, transparent); }
+  .fake-input input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--text); }
+  .fake-input input::placeholder { color: rgba(var(--as-ink-rgb),.4); }
+  .clear-button { display: flex; margin-right: -6px; padding: 4px; border-radius: 6px; background: var(--as-tile); color: var(--text); transition: background-color .25s; }
+  .clear-button:hover { background: var(--as-line-2); }
+  .kbd { padding: 2px 6px; border: 1px solid rgba(var(--as-ink-rgb),.08); border-radius: 4px; background: rgba(var(--as-ink-rgb),.035); font: 11px var(--mono); color: rgba(var(--as-ink-rgb),.58); cursor: pointer; }
+  .select-button { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: var(--as-r, 12px); transition: background-color .15s, color .15s; }
+  .select-button:hover, .select-button.open { background: rgba(var(--as-ink-rgb),.035); }
+  .tabs .meta { display: flex; flex-shrink: 0; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .chip { padding: 0 7px; border-radius: 5px; background: var(--panel-2); font: 600 11px/18px var(--sans); color: var(--text); }
+  .tidy { display: flex; align-items: center; gap: 8px; padding: 0 18px; font-size: 15px; }
+  .tidy:hover { color: var(--link); }
+  .pane[hidden] { display: none; }
+  .joins { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .jchip { display: flex; align-items: center; gap: 6px; padding: 2px 4px 2px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; color: var(--muted); }
+  .jchip b { font-weight: 500; color: var(--text); }
+  .jchip button { display: flex; padding: 2px; border-radius: 4px; color: var(--muted); }
+  .jchip button:hover { background: var(--hover); color: var(--text); }
+  /* every pane is one height, so the left column never jumps; the two left cards split it */
+  .pane { display: flex; flex-direction: column; overflow: hidden; }
+  .pane.doc { display: block; overflow: auto; }
+  .grid-wrap { flex: 1; min-height: 0; overflow: auto; }
+  .dg { min-width: 100%; border-collapse: separate; border-spacing: 0; font: 12.5px/18px var(--mono); }
+  .dg th, .dg td { max-width: 280px; padding: 7px 14px; overflow: hidden; border-bottom: 1px solid var(--line-2); text-align: left; white-space: nowrap; text-overflow: ellipsis; }
+  .dg th { position: sticky; top: 0; z-index: 2; background: var(--panel); font-weight: 500; color: var(--muted); cursor: pointer; user-select: none; }
+  .dg th .thw { display: flex; align-items: center; gap: 6px; }
+  .dg th .thc { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .dg th .thc svg { color: var(--link); opacity: .8; }
+  .dg th .thc .ar svg { color: var(--faint); opacity: .55; }
+  .dg th .thc .ar.on svg { color: var(--text); opacity: 1; }
+  .dg th .th-kb { margin-left: auto; }
+  .th-kb { display: inline-flex; flex-shrink: 0; margin: -2px -6px -2px 0; padding: 2px; border-radius: 4px; color: var(--faint); vertical-align: middle; }
+  .th-kb:hover, .th-kb.open { background: var(--hover); color: var(--text); }
+  .dg th.drop { box-shadow: inset 2px 0 0 var(--link); }
+  .th-grip { display: inline-flex; flex-shrink: 0; margin-left: -6px; color: var(--faint); opacity: 0; cursor: grab; transition: opacity .15s; }
+  .dg th:hover .th-grip { opacity: 1; }
+  .th-grip:hover { color: var(--text); }
+  .th-rs { position: absolute; top: 0; right: 0; bottom: 0; width: 7px; cursor: col-resize; }
+  .th-rs:hover, .th-rs.drag { background: var(--sel-line, #a6c0f9); }
+  .dg .pin { position: sticky; left: var(--rnw, 48px); z-index: 1; background: var(--panel); box-shadow: inset -1px 0 0 var(--line); }
+  .dg th.pin { z-index: 3; }
+  .dg td.pin.sel { background: var(--pinsel); }
+  .dg th, .dg td { border-right: 1px solid var(--line); }
+  .dg .pin { box-shadow: none; }
+  .dg td.cur { box-shadow: inset 0 0 0 2px var(--mark); }
+  .dg td.cur.sel { box-shadow: inset 0 0 0 2px var(--mark); }
+  .dg th:hover { color: var(--text); }
+  .dg .num { text-align: right; }
+  .dg .al-l { text-align: left; } .dg .al-c { text-align: center; } .dg .al-r { text-align: right; }
+  .dg .rn { position: sticky; left: 0; z-index: 1; width: 65px; min-width: 65px; max-width: 65px; padding-left: 4px; padding-right: 4px; background: var(--panel); color: var(--faint); text-align: center; }
+  .dg th.rn { z-index: 3; cursor: default; }
+  .dg tbody tr:hover td { background: var(--rowh); }
+  /* the picked column: its rows shaded and outlined in one solid 1px line, both sides and the top of the first row the same color */
+  .dg td.sel { background: var(--selc, rgba(57,135,229,.05)); border-right-color: var(--sel-line, #a6c0f9); }
+  .dg td.pre-sel { border-right-color: var(--sel-line, #a6c0f9); }
+  .dg tbody tr:first-child td.sel { box-shadow: inset 0 1px 0 var(--sel-line, #a6c0f9); }
+  .dg th.sel { background: var(--selh); color: var(--link); }
+  .dg tbody tr:hover td.sel { background: var(--selc-h, rgba(57,135,229,.09)); }
+  .compact .dg td, html[data-density="compact"] .dg td { padding-top: 3px; padding-bottom: 3px; }
+  html[data-density="compact"] .fields li { padding-top: 6px; padding-bottom: 6px; }
+  html[data-lines="off"] .dg :is(th, td):not(.sel):not(.pre-sel) { border-right-color: transparent; }
+  html[data-zebra="on"] .dg tbody tr:nth-child(even) td:not(.sel):not(.cur) { background: rgba(var(--as-ink-rgb),.025); }
+  html[data-radius] .dd { border-radius: var(--as-r); }
+  .sql-wrap { position: relative; border-bottom: 1px solid var(--line); background: var(--inset); }
+  html.dark .sql-wrap { background: var(--inset); }
+  .sql-hl, .sql-ed { padding: 16px 18px; font: 14px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: break-word; scrollbar-gutter: stable; }
+  .sql-hl { position: absolute; inset: 0; margin: 0; overflow: hidden; color: var(--q-p); pointer-events: none; }
+  .sql-ed { position: relative; z-index: 1; display: block; width: 100%; height: 160px; border: 0; outline: 0; background: transparent; color: transparent; caret-color: var(--text); overflow-y: auto; resize: vertical; }
+  .sql-ed::selection { background: rgba(97,175,239,.3); color: transparent; }
+  .qk { color: var(--q-k); } .qi { color: var(--q-i); } .qt { color: var(--q-t); } .qs { color: var(--q-s); } .qn { color: var(--q-n); } .qo { color: var(--q-o); } .qp { color: var(--q-p); } .qc { color: var(--q-c); font-style: italic; } .qf { color: var(--q-f); }
+  .sql-copy { top: 10px; right: 14px; bottom: auto; z-index: 2; opacity: 0; transition: opacity .15s, background-color .15s, color .15s; }
+  .sql-wrap:hover .sql-copy, .sql-copy:focus-visible { opacity: 1; }
+  .sql-bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .sql-bar .err { color: var(--err); }
+  .run { padding: 5px 14px; border-radius: 6px; background: var(--accent); font-size: 14px; font-weight: 500; color: var(--on-accent, #fff); }
+  .run { transition: background-color .15s, box-shadow .2s, transform .1s; }
+  .run:hover, .run:focus-visible { outline: none; background: color-mix(in srgb, var(--acc) 82%, #fff); box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--acc-text), 0 0 0 6px var(--acc-ring); }
+  .run:active { transform: scale(.96); background: color-mix(in srgb, var(--acc) 82%, #000); }
+  .api { flex: 1; min-height: 0; margin: 0; padding: 16px 18px; overflow: auto; font: 13px/1.65 var(--mono); white-space: pre; }
+  .api .k { color: var(--link); }
+  .api .m { color: var(--faint); }
+
+  /* 1. Get the full table · 2. Use it — Studio's Installation and Usage */
+  .step { position: relative; padding: 16px 18px 18px; border-top: 1px solid var(--line); }
+  .pane .step:first-child { border-top: 0; }
+  .sql-bar .tidy { padding: 0 6px; font-size: 14px; color: var(--muted); }
+  .sql-bar .tidy:hover { color: var(--text); }
+  /* AI: the prompt in the header row; below it, each question and its SQL, one 700px column (faked for the sketch) */
+  .ai-ask { display: flex; flex-shrink: 0; align-items: center; gap: 10px; width: min(43.75rem, 100% - 36px); margin: 8px auto 24px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+  .ai-ask input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; outline: 0; background: var(--inset); font-size: 14px; }
+  .ai-ask input:focus { border-color: var(--focus); }
+  .ai-ask .run { height: 44px; padding: 0 16px; }
+  .ai-log { flex: 1; min-height: 0; overflow: auto; }
+  .ai-col { width: min(43.75rem, 100% - 36px); margin: 0 auto; padding: 24px 0 8px; }
+  .ai-intro { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+  .ai-sugs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ai-sugs button { padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--muted); }
+  .ai-sugs button:hover { background: var(--panel-2); color: var(--text); }
+  .ai-q { margin: 0 0 8px; font-size: 14.5px; color: var(--ok); }
+  .ai-out { position: relative; margin: 0 0 32px; padding: 12px 64px 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--inset); font: 13px/1.6 var(--mono); white-space: pre-wrap; }
+  .ai-out .cm { color: var(--faint); }
+  .ai-acts { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; }
+  .ai-acts button { display: flex; padding: 5px; border-radius: 6px; color: var(--muted); }
+  .ai-acts button:hover { background: var(--panel-2); color: var(--text); }
+  /* MCP, Schema, Changes */
+  .docb { max-width: 880px; padding: 18px; }
+  .docb p { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+  .docb h5 { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; font-size: 14.5px; font-weight: 500; color: var(--soft); }
+  .docb h5:first-child { margin-top: 0; }
+  .docb h5 .pills { margin-left: auto; }
+  .docb pre { position: relative; margin: 0; padding: 12px 44px 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--inset); font: 13px/1.6 var(--mono); white-space: pre-wrap; word-break: break-all; }
+  .docb pre .copy { top: 6px; right: 6px; bottom: auto; }
+  .dt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .dt th { padding: 6px 10px; border-bottom: 1px solid var(--line); font-weight: 500; color: var(--muted); text-align: left; }
+  .dt td { padding: 7px 10px; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+  .dt td code, .dt td.m { font: 12.5px var(--mono); }
+  .dt td.m { color: var(--muted); }
+  .dt svg { color: var(--link); }
+  .chg { margin: 0; padding: 0; list-style: none; }
+  .chg li { display: grid; grid-template-columns: 120px 1fr; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--line-2); font-size: 14px; }
+  .chg .d { font: 12.5px var(--mono); color: var(--faint); }
+  .chg b { font-weight: 500; }
+  .chg span { grid-column: 2; color: var(--muted); }
+  /* the small dropdowns: the Fields kebab and each column's kebab */
+  .kb-h { display: flex; flex-shrink: 0; align-items: center; justify-content: center; align-self: center; width: 28px; height: 28px; margin-left: auto; border-radius: 6px; color: var(--muted); transition: background-color .15s, color .15s; }
+  .kb-h:hover, .kb-h.open { background: var(--panel-2); color: var(--text); }
+  .step-head { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--soft); }
+  .pills { display: flex; gap: 2px; margin-left: auto; padding: 2px; border-radius: 7px; background: var(--pillbg); }
+  .pills button { padding: 2px 9px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; color: var(--muted); }
+  .pills button:hover { color: var(--text); }
+  .pills button.on { border-color: var(--line); background: var(--panel-2); color: var(--text); }
+  .code { margin: 14px 44px 0 0; font: 14px/1.7 var(--mono); white-space: pre-wrap; word-break: break-all; }
+  .code .edit { padding: 1px 4px; border: 1px solid var(--line); border-radius: 4px; }
+  .code .hint { margin-left: 6px; font: 12px var(--sans); color: var(--muted); white-space: nowrap; }
+  .copy { position: absolute; right: 16px; bottom: 16px; display: flex; padding: 6px; border-radius: 6px; color: var(--muted); }
+  .copy:hover { background: var(--panel-2); color: var(--text); }
+
+  /* the bottom toolbar: Ask, Join, Save as block, Download sample */
+  .dock { position: fixed; bottom: 28px; left: 50%; z-index: 50; display: flex; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 16px 40px rgba(0,0,0,.4); transform: translateX(-50%); }
+  .dock > button { position: relative; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 10px; background: var(--panel-2); transition: background-color .12s; }
+  .dock > button:hover, .dock > button.on { background: var(--hover); }
+  .dock [data-tip]::after { bottom: calc(100% + 10px); }
+  .pop { position: fixed; bottom: 108px; left: 50%; z-index: 55; display: none; width: 460px; max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 16px 40px rgba(0,0,0,.45); transform: translateX(-50%); }
+  .pop.open { display: block; }
+  .pop-head { padding: 14px 16px 10px; font-size: 14px; color: var(--muted); }
+  .fjoins .jrow:first-child { border-top: 0; }
+  .jrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; padding: 9px 16px; border-top: 1px solid var(--line-2); text-align: left; }
+  .jrow:hover { background: var(--panel-2); }
+  .jrow b { overflow: hidden; font-weight: 500; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+  .jrow .r { font: 12px var(--mono); color: var(--faint); text-align: right; }
+  .jrow .on { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+  .jrow .on code { font: 12px var(--mono); color: var(--link); }
+  .jrow[disabled] { opacity: .45; cursor: default; background: none; }
+  .ask { display: flex; gap: 8px; padding: 0 16px 12px; }
+  .ask input { flex: 1; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; outline: 0; background: var(--inset); font-size: 14px; }
+  .ask input:focus { border-color: var(--focus); }
+  .sugs { display: flex; flex-direction: column; padding: 0 8px 10px; }
+  .sugs button { padding: 7px 8px; border-radius: 6px; font-size: 13.5px; color: var(--muted); text-align: left; }
+  .sugs button:hover { background: var(--panel-2); color: var(--text); }
+
+  /* Report a data issue: Studio's Report bug tab */
+  .report { position: fixed; right: 0; bottom: 64px; z-index: 45; display: flex; align-items: center; gap: 10px; padding: 14px 8px; border: 1px solid var(--line); border-left: 0; border-radius: 0 8px 8px 0; background: var(--panel); font-size: 11px; font-weight: 600; letter-spacing: .14em; color: var(--muted); writing-mode: vertical-rl; transform: rotate(180deg); }
+  .report:hover { color: var(--text); }
+  .report svg { transform: rotate(180deg); }
+
+  /* dialogs */
+  dialog { width: min(580px, calc(100vw - 32px)); max-height: calc(100vh - 64px); padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 24px 64px rgba(0,0,0,.5); }
+  dialog::backdrop { background: rgba(0,0,0,.55); }
+  .dh { display: flex; align-items: center; height: 52px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--line); font-size: 16px; }
+  .dh button { display: flex; margin-left: auto; padding: 6px; border-radius: 6px; color: var(--muted); }
+  .dh button:hover { background: var(--panel-2); color: var(--text); }
+  .db { padding: 18px 20px; overflow: auto; }
+  .df { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }
+  .ghost { padding: 5px 14px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
+  .ghost:hover { background: var(--panel-2); }
+  .fl { display: block; margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+  .in { display: block; width: 100%; margin: 0 0 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; outline: 0; background: var(--inset); font-size: 14px; }
+  .in:focus { border-color: var(--focus); }
+  textarea.in { min-height: 96px; resize: vertical; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stepn { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; font-size: 14px; font-weight: 500; }
+  .stepn span { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--panel-2); font-size: 12px; color: var(--muted); }
+  .note { margin: 0 0 14px; font-size: 13.5px; color: var(--muted); }
+  .map-row { display: grid; grid-template-columns: 1fr 18px 1fr; gap: 10px; align-items: center; margin-bottom: 8px; font: 13px var(--mono); }
+  .map-row .in { margin: 0; padding: 5px 10px; font-family: var(--sans); }
+  .map-row svg { color: var(--faint); }
+  .pick-list { max-height: 52vh; margin: 12px -20px -18px; overflow: auto; }
+  .pick-db { position: sticky; top: 0; padding: 8px 20px 6px; background: var(--panel); font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--faint); text-transform: uppercase; }
+  .pick-t { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 20px; font-size: 14px; text-align: left; }
+  .pick-t:hover { background: var(--panel-2); }
+  .pick-t.cur { color: var(--link); }
+  .pick-t span { margin-left: auto; font: 12px var(--mono); color: var(--faint); }
+
+  .toast { position: fixed; bottom: 108px; left: 50%; z-index: 90; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--tipbg); font-size: 14px; opacity: 0; pointer-events: none; transform: translate(-50%, 6px); transition: opacity .2s, transform .2s; color: var(--lp-tip-text); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="side-wrap" id="side-wrap">
+  <aside class="sidebar" id="sidebar">
+    <header class="app-header side-header"><span id="sm-lead"><span class="sb-dot"></span></span><h2 class="sb-title" id="sm-title">Menu</h2><button type="button" class="sb-btn" id="sm-close" data-i="x" data-s="16" aria-label="Close the menu"></button></header>
+    <div class="side-body thin-scrollbar" id="side-menus">
+      <label class="sm-search" id="sm-search"><span data-i="search" data-s="15"></span><input id="sm-q" placeholder="Search tables…" autocomplete="off" spellcheck="false" aria-label="Quick search"><button type="button" class="sm-x" id="sm-x" data-i="x" data-s="14" aria-label="Clear the search" hidden></button><kbd class="kbd" id="sm-k">/</kbd></label>
+      <div id="sm-menu">
+      <div class="sm-row" data-home><button class="sm-label">Home</button></div>
+      <div class="sm-row" data-browse><button class="sm-label">Browse</button></div>
+      <div class="sm-row on" data-lab aria-current="page"><button class="sm-label">Lab</button></div>
+      <div class="sm-row" data-menu="file"><button class="sm-label">File</button><button class="sm-kb" data-i="ellipsis-vertical" data-s="16" aria-label="File menu"></button></div>
+      <div class="sm-row" data-menu="edit"><button class="sm-label">Edit</button><button class="sm-kb" data-i="ellipsis-vertical" data-s="16" aria-label="Edit menu"></button></div>
+      <div class="sm-row" data-menu="view"><button class="sm-label">View</button><button class="sm-kb" data-i="ellipsis-vertical" data-s="16" aria-label="View menu"></button></div>
+      <div class="sm-row" data-menu="share"><button class="sm-label">Share</button><button class="sm-kb" data-i="ellipsis-vertical" data-s="16" aria-label="Share menu"></button></div>
+      <div class="sm-sep"></div>
+      <div class="sm-row" data-fvopen="fields"><button class="sm-label">Fields</button><button class="sm-kb" data-i="ellipsis-vertical" data-s="16" aria-label="Fields menu"></button></div>
+      <div class="sm-row" data-fvopen="joins"><button class="sm-label">Joins</button><button class="sm-kb" data-i="ellipsis-vertical" data-s="16" aria-label="Joins menu"></button></div>
+      </div>
+      <div class="sm-results" id="sm-results" hidden></div>
+      <div id="sm-browse" hidden>
+        <section class="filter-box">
+          <div class="filter-head"><h3>Filter</h3><button class="reset" id="h-reset" aria-label="Reset filters" data-i="rotate-ccw" data-s="16"></button></div>
+          <div class="field"><div class="field-row"><span>Geography</span></div><button type="button" class="geo">All<span data-i="chevron-down" data-s="14"></span></button></div>
+          <div class="field"><div class="field-row"><label for="h-years">Years</label><span class="val" id="h-years-val">2026</span></div><input class="range" type="range" id="h-years" min="1" max="50" step="1" value="1"></div>
+          <div class="field"><div class="field-row"><label for="h-records">Records</label><span class="val"><span class="hchip" id="h-records-chip">Free</span><span id="h-records-val">1K</span></span></div><input class="range" type="range" id="h-records" min="0" max="7" step="1" value="0"></div>
+          <div class="field"><div class="field-row"><span>All Records</span></div><button class="switch" id="h-all" role="switch" aria-checked="false" aria-label="All Records"><span></span></button></div>
+        </section>
+        <section class="side-sec">
+          <h3>Type</h3>
+          <label class="type-check"><input type="checkbox" value="data"><span class="box"></span>Database</label>
+          <label class="type-check"><input type="checkbox" value="models"><span class="box"></span>Models</label>
+          <label class="type-check"><input type="checkbox" value="platforms"><span class="box"></span>Platforms</label>
+          <label class="type-check"><input type="checkbox" value="tables"><span class="box"></span>Tables</label>
+        </section>
+        <section class="side-sec" id="h-view">
+          <h3>View</h3>
+          <a class="view-link" href="index.html">All</a>
+          <div class="tree" id="h-tree-cat"><div class="tree-head"><button class="view-link" data-htree>Category</button><span class="chev" aria-hidden="true" data-i="chevron-up" data-s="16"></span></div><div class="tree-body"><div><ul class="cat-list" id="h-grp"></ul></div></div></div>
+          <div class="tree" id="h-tree-db"><div class="tree-head"><button class="view-link" data-htree>Database</button><span class="chev" aria-hidden="true" data-i="chevron-up" data-s="16"></span></div><div class="tree-body"><div><ul class="cat-list" id="h-db"></ul></div></div></div>
+        </section>
+      </div>
+    </div>
+    <button type="button" class="kbd-hint" id="kbd-hint" aria-label="Keyboard shortcuts"><span class="keys"><kbd class="kbd">Shift</kbd><span class="shortcut-plus">+</span><kbd class="kbd">?</kbd></span></button>
+  </aside>
+</div>
+<div class="ls-wrap" id="ls-wrap"><aside class="ls-panel" id="ls-panel" aria-label="Fields and Joins">
+  <header class="app-header ls-header"><div class="frail" id="fsw" role="tablist"><button type="button" data-fv="fields" role="tab">Fields</button><button type="button" data-fv="joins" role="tab">Joins</button></div><button class="kb-h" id="f-menu" data-i="ellipsis" data-s="18" aria-label="Options"></button><button type="button" class="ls-x" id="cp-x" data-i="x" data-s="18" aria-label="Close the panel"></button></header>
+  <ul class="fields thin" id="fields"></ul>
+  <div class="fjoins thin" id="fjoins" hidden></div>
+    <section class="card" id="pv-card" hidden>
+      <div class="card-head"><span class="card-title" id="pv-title">Profile</span>
+        <div class="seg" role="tablist">
+          <button data-view="profile" data-tip="Profile" data-i="activity" role="tab"></button>
+          <button data-view="chart" data-tip="Chart" data-i="chart-column" role="tab"></button>
+          <button data-view="table" data-tip="Table" data-i="table" role="tab"></button>
+        </div>
+      </div>
+      <div class="pv-body">
+        <div class="paper" id="pv"></div>
+      </div>
+    </section>
+</aside><div class="ls-handle" id="ls-handle" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0"><span></span></div></div>
+<main class="frame" id="frame">
+  <header class="app-header"><button class="round" id="side-toggle" aria-label="Toggle sidebar" data-i="panel-left-open"></button><nav class="crumb"><button id="crumb-db" aria-label="Open another database"><span></span><i data-i="chevron-down" data-s="14"></i></button><span class="sl">/</span><button id="crumb-t" aria-label="Open another table"><span></span><i data-i="chevron-down" data-s="14"></i></button></nav><span class="sp"></span><button class="round" id="sb-toggle" aria-label="Switchboard" data-i="messages-square"></button></header>
+  <div class="frame-body"><div class="scroll thin-scrollbar" id="scroll">
+<div class="lab" id="lab">
+
+
+
+  <section class="card main" id="main">
+    <div class="tabs" role="tablist">
+      <div class="tl" id="tabs-l"></div>
+      <div class="tsw">
+        <label class="fake-input" id="tsearch"><span data-i="search" data-s="18"></span><input id="q" placeholder="Search the sample" autocomplete="off" spellcheck="false" aria-label="Search the sample"><button type="button" class="clear-button" id="q-x" data-i="x" data-s="18" aria-label="Clear input" hidden></button><kbd class="kbd" id="q-k">/</kbd></label>
+        <button type="button" class="select-button" id="q-f" data-i="list-filter" data-s="18" aria-label="Sort and filter"></button>
+      </div>
+    </div>
+    <div class="pane" data-pane="sample">
+      <div class="joins" id="joins" hidden></div>
+      <div class="grid-wrap thin" id="grid-wrap"><table class="dg" id="grid"></table></div>
+    </div>
+    <div class="pane" data-pane="ai" hidden><div class="ai-log thin" id="ai-log"></div><form class="ai-ask" id="ai-form"><input id="ai-in" placeholder="Ask for data in plain English…" autocomplete="off"><button class="run">Send</button></form></div>
+    <div class="pane" data-pane="api" hidden><pre class="api thin" id="api"></pre></div>
+    <div class="pane" data-pane="sql" hidden>
+      <div class="sql-wrap"><pre class="sql-hl" id="sql-hl" aria-hidden="true"></pre><textarea class="sql-ed thin" id="sql" spellcheck="false"></textarea><button type="button" class="copy sql-copy" id="sql-copy" data-i="copy" aria-label="Copy SQL" data-tip="Copy"></button></div>
+      <div class="sql-bar"><button class="run" id="run">Run</button><button class="tidy" id="format" data-i="wand-sparkles" data-s="16">Format</button><span id="sql-status"></span></div>
+      <div class="grid-wrap thin"><table class="dg" id="sql-out"></table></div>
+    </div>
+    <div class="pane doc thin" data-pane="code" hidden>
+      <section class="step">
+        <div class="step-head">1. Get the full table <span class="chip">Paid</span>
+          <div class="pills" id="get-tabs"><button class="on" data-k="curl">cURL</button><button data-k="py">Python</button><button data-k="js">JS</button><button data-k="r">R</button></div>
+        </div>
+        <pre class="code" id="get-code"></pre>
+        <button class="copy" data-copy="get-code" data-i="copy" aria-label="Copy"></button>
+      </section>
+      <section class="step">
+        <div class="step-head">2. Use it
+          <div class="pills" id="use-tabs"><button class="on" data-k="pandas">pandas</button><button data-k="polars">Polars</button><button data-k="duckdb">DuckDB</button><button data-k="excel">Excel</button></div>
+        </div>
+        <pre class="code" id="use-code"></pre>
+        <button class="copy" data-copy="use-code" data-i="copy" aria-label="Copy"></button>
+      </section>
+    </div>
+    <div class="pane doc thin" data-pane="mcp" hidden><div class="docb" id="mcp"></div></div>
+    <div class="pane doc thin" data-pane="schema" hidden><div class="docb" id="schema"></div></div>
+    <div class="pane doc thin" data-pane="changes" hidden><div class="docb" id="changes"></div></div>
+  </section>
+</div>
+  </div></div>
+</main>
+</div>
+
+<button class="report" id="report" data-i="bug" data-s="14">REPORT A DATA ISSUE</button>
+
+<dialog id="dlg-open">
+  <div class="dh"><span id="open-title">Open table</span><button data-close data-i="x" aria-label="Close"></button></div>
+  <div class="db"><input class="in" id="open-q" placeholder="Search 1,043 tables…" autocomplete="off" style="margin:0"><div class="pick-list thin" id="open-list"></div></div>
+</dialog>
+
+<dialog id="dlg-submit">
+  <div class="dh">Submit a dataset<button data-close data-i="x" aria-label="Close"></button></div>
+  <form class="db thin" id="submit-form" method="dialog">
+    <p class="note">The file stays where it is hosted. A 1,000-row sample is profiled and its columns are matched to the standard keys, so it joins the tables here.</p>
+    <div class="stepn"><span>1</span>Link</div>
+    <label class="fl" for="s-url">Link to the file</label>
+    <input class="in" id="s-url" placeholder="https://… .csv, .parquet or .json" required>
+    <div class="row2">
+      <div><label class="fl" for="s-host">Hosted on</label><select class="in" id="s-host"><option>Self-hosted server</option><option>Amazon S3</option><option>Hugging Face</option><option>Kaggle</option><option>GitHub</option></select></div>
+      <div><label class="fl" for="s-fmt">Format</label><select class="in" id="s-fmt"><option>Detect from the file</option><option>CSV</option><option>Parquet</option><option>JSON</option></select></div>
+    </div>
+    <div class="stepn"><span>2</span>Details</div>
+    <label class="fl" for="s-name">Name</label><input class="in" id="s-name" placeholder="New York school enrollment by district">
+    <label class="fl" for="s-desc">What a row is</label><input class="in" id="s-desc" placeholder="One school district in one school year">
+    <label class="fl" for="s-lic">License</label><select class="in" id="s-lic"><option>CC BY 4.0</option><option>CC0</option><option>ODbL</option><option>Public domain</option><option>Other</option></select>
+    <div class="stepn"><span>3</span>Match keys</div>
+    <div id="s-keys"><p class="note">Columns appear here once a link is added.</p></div>
+    <div class="stepn"><span>4</span>Review</div>
+    <p class="note">Every dataset is reviewed before it's listed. Listed datasets show a Community badge.</p>
+  </form>
+  <div class="df"><button class="ghost" data-close>Cancel</button><button class="run" id="s-go">Submit for review</button></div>
+</dialog>
+
+<dialog id="dlg-report">
+  <div class="dh">Report a data issue<button data-close data-i="x" aria-label="Close"></button></div>
+  <div class="db">
+    <div class="row2">
+      <div><label class="fl" for="r-field">Field</label><select class="in" id="r-field"></select></div>
+      <div><label class="fl" for="r-kind">What's wrong</label><select class="in" id="r-kind"><option>Wrong values</option><option>Missing rows</option><option>Out of date</option><option>Wrong description</option><option>Other</option></select></div>
+    </div>
+    <label class="fl" for="r-text">Details</label><textarea class="in" id="r-text" placeholder="Row 12 lists the session as 118; it should be 119."></textarea>
+  </div>
+  <div class="df"><button class="ghost" data-close>Cancel</button><button class="run" id="r-go">Send report</button></div>
+</dialog>
+
+<div class="dd" id="dd" hidden></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const CAT = window.LAB_CATALOG;
+const $ = id => document.getElementById(id);
+const { esc, fmt, short, slugify, snake, hash, rng, ST, KEY_NAMES, kindOf, synth } = LabCore;
+const ICONS = {"chevron-up":[["path",{"d":"m18 15-6-6-6 6"}]],"grip-vertical":[["circle",{"cx":"9","cy":"12","r":"1"}],["circle",{"cx":"9","cy":"5","r":"1"}],["circle",{"cx":"9","cy":"19","r":"1"}],["circle",{"cx":"15","cy":"12","r":"1"}],["circle",{"cx":"15","cy":"5","r":"1"}],["circle",{"cx":"15","cy":"19","r":"1"}]],"arrow-up-down":[["path",{"d":"m21 16-4 4-4-4"}],["path",{"d":"M17 20V4"}],["path",{"d":"m3 8 4-4 4 4"}],["path",{"d":"M7 4v16"}]],"align-left":[["path",{"d":"M21 5H3"}],["path",{"d":"M15 12H3"}],["path",{"d":"M17 19H3"}]],"align-center":[["path",{"d":"M21 5H3"}],["path",{"d":"M17 12H7"}],["path",{"d":"M19 19H5"}]],"align-right":[["path",{"d":"M21 5H3"}],["path",{"d":"M21 12H9"}],["path",{"d":"M21 19H7"}]],"arrow-right-to-line":[["path",{"d":"M17 12H3"}],["path",{"d":"m11 18 6-6-6-6"}],["path",{"d":"M21 5v14"}]],"unplug":[["path",{"d":"m19 5 3-3"}],["path",{"d":"m2 22 3-3"}],["path",{"d":"M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"}],["path",{"d":"M7.5 13.5 10 11"}],["path",{"d":"M10.5 16.5 13 14"}],["path",{"d":"m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"}]],"sliders-horizontal":[["path",{"d":"M10 5H3"}],["path",{"d":"M12 19H3"}],["path",{"d":"M14 3v4"}],["path",{"d":"M16 17v4"}],["path",{"d":"M21 12h-9"}],["path",{"d":"M21 19h-5"}],["path",{"d":"M21 5h-7"}],["path",{"d":"M8 10v4"}],["path",{"d":"M8 12H3"}]],"cpu":[["path",{"d":"M12 20v2"}],["path",{"d":"M12 2v2"}],["path",{"d":"M17 20v2"}],["path",{"d":"M17 2v2"}],["path",{"d":"M2 12h2"}],["path",{"d":"M2 17h2"}],["path",{"d":"M2 7h2"}],["path",{"d":"M20 12h2"}],["path",{"d":"M20 17h2"}],["path",{"d":"M20 7h2"}],["path",{"d":"M7 20v2"}],["path",{"d":"M7 2v2"}],["rect",{"x":"4","y":"4","width":"16","height":"16","rx":"2"}],["rect",{"x":"8","y":"8","width":"8","height":"8","rx":"1"}]],"pencil":[["path",{"d":"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}],["path",{"d":"m15 5 4 4"}]],"list-filter":[["path",{"d":"M2 5h20"}],["path",{"d":"M6 12h12"}],["path",{"d":"M9 19h6"}]],"eye-off":[["path",{"d":"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"}],["path",{"d":"M14.084 14.158a3 3 0 0 1-4.242-4.242"}],["path",{"d":"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"}],["path",{"d":"m2 2 20 20"}]],"arrow-down-a-z":[["path",{"d":"m3 16 4 4 4-4"}],["path",{"d":"M7 20V4"}],["path",{"d":"M20 8h-5"}],["path",{"d":"M15 10V6.5a2.5 2.5 0 0 1 5 0V10"}],["path",{"d":"M15 14h5l-5 6h5"}]],"arrow-down-z-a":[["path",{"d":"m3 16 4 4 4-4"}],["path",{"d":"M7 4v16"}],["path",{"d":"M15 4h5l-5 6h5"}],["path",{"d":"M15 20v-3.5a2.5 2.5 0 0 1 5 0V20"}],["path",{"d":"M20 18h-5"}]],"globe":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"}],["path",{"d":"M2 12h20"}]],"plug":[["path",{"d":"M12 22v-5"}],["path",{"d":"M15 8V2"}],["path",{"d":"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z"}],["path",{"d":"M9 8V2"}]],"table-properties":[["path",{"d":"M15 3v18"}],["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M21 9H3"}],["path",{"d":"M21 15H3"}]],"clock":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 6v6l4 2"}]],"folder-open":[["path",{"d":"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"}]],"undo-2":[["path",{"d":"M9 14 4 9l5-5"}],["path",{"d":"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"}]],"redo-2":[["path",{"d":"m15 14 5-5-5-5"}],["path",{"d":"M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"rows-3":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M21 9H3"}],["path",{"d":"M21 15H3"}]],"eye":[["path",{"d":"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"}],["circle",{"cx":"12","cy":"12","r":"3"}]],"link-2":[["path",{"d":"M9 17H7A5 5 0 0 1 7 7h2"}],["path",{"d":"M15 7h2a5 5 0 1 1 0 10h-2"}],["line",{"x1":"8","x2":"16","y1":"12","y2":"12"}]],"code":[["path",{"d":"m16 18 6-6-6-6"}],["path",{"d":"m8 6-6 6 6 6"}]],"database":[["ellipse",{"cx":"12","cy":"5","rx":"9","ry":"3"}],["path",{"d":"M3 5V19A9 3 0 0 0 21 19V5"}],["path",{"d":"M3 12A9 3 0 0 0 21 12"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]],"messages-square":[["path",{"d":"M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"}],["path",{"d":"M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"}]],"braces":[["path",{"d":"M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"}],["path",{"d":"M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"}]],"pin":[["path",{"d":"M12 17v5"}],["path",{"d":"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"}]],"play":[["path",{"d":"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"}]],"ellipsis":[["circle",{"cx":"12","cy":"12","r":"1"}],["circle",{"cx":"19","cy":"12","r":"1"}],["circle",{"cx":"5","cy":"12","r":"1"}]],"ellipsis-vertical":[["circle",{"cx":"12","cy":"12","r":"1"}],["circle",{"cx":"12","cy":"5","r":"1"}],["circle",{"cx":"12","cy":"19","r":"1"}]],"key-round":[["path",{"d":"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"}],["circle",{"cx":"16.5","cy":"7.5","r":".5","fill":"currentColor"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-down":[["path",{"d":"M12 5v14"}],["path",{"d":"m19 12-7 7-7-7"}]],"sparkles":[["path",{"d":"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"}],["path",{"d":"M20 2v4"}],["path",{"d":"M22 4h-4"}],["circle",{"cx":"4","cy":"20","r":"2"}]],"chart-column":[["path",{"d":"M3 3v16a2 2 0 0 0 2 2h16"}],["path",{"d":"M18 17V9"}],["path",{"d":"M13 17V5"}],["path",{"d":"M8 17v-3"}]],"activity":[["path",{"d":"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"}]],"table":[["path",{"d":"M12 3v18"}],["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M3 9h18"}],["path",{"d":"M3 15h18"}]],"wand-sparkles":[["path",{"d":"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"}],["path",{"d":"m14 7 3 3"}],["path",{"d":"M5 6v4"}],["path",{"d":"M19 14v4"}],["path",{"d":"M10 2v2"}],["path",{"d":"M7 8H3"}],["path",{"d":"M21 16h-4"}],["path",{"d":"M11 3H9"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"message-circle-question-mark":[["path",{"d":"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"}],["path",{"d":"M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"}],["path",{"d":"M12 17h.01"}]],"merge":[["path",{"d":"m8 6 4-4 4 4"}],["path",{"d":"M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"}],["path",{"d":"m20 22-5-5"}]],"layout-grid":[["rect",{"width":"7","height":"7","x":"3","y":"3","rx":"1"}],["rect",{"width":"7","height":"7","x":"14","y":"3","rx":"1"}],["rect",{"width":"7","height":"7","x":"14","y":"14","rx":"1"}],["rect",{"width":"7","height":"7","x":"3","y":"14","rx":"1"}]],"download":[["path",{"d":"M12 15V3"}],["path",{"d":"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"}],["path",{"d":"m7 10 5 5 5-5"}]],"bug":[["path",{"d":"M12 20v-9"}],["path",{"d":"M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z"}],["path",{"d":"M14.12 3.88 16 2"}],["path",{"d":"M21 21a4 4 0 0 0-3.81-4"}],["path",{"d":"M21 5a4 4 0 0 1-3.55 3.97"}],["path",{"d":"M22 13h-4"}],["path",{"d":"M3 21a4 4 0 0 1 3.81-4"}],["path",{"d":"M3 5a4 4 0 0 0 3.55 3.97"}],["path",{"d":"M6 13H2"}],["path",{"d":"m8 2 1.88 1.88"}],["path",{"d":"M9 7.13V6a3 3 0 1 1 6 0v1.13"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"upload":[["path",{"d":"M12 3v12"}],["path",{"d":"m17 8-5-5-5 5"}],["path",{"d":"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"}]],"flask-conical":[["path",{"d":"M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"}],["path",{"d":"M6.453 15h11.094"}],["path",{"d":"M8.5 2h7"}]],"arrow-left":[["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]],"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]]};  // Lucide's, from parts/lucide-icons-data.js
+const icon = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(ICONS[n] || []).map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')}</svg>`;
+document.querySelectorAll('[data-i]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.i, +el.dataset.s || 20)));
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 1600); }
+const copy = (t, label = 'Copied') => navigator.clipboard.writeText(t).then(() => toast(label));
+
+/* ── the table: LabCore.build (parts/lab-core.js): catalog fields + real sample rows + made-up rows, key columns added ── */
+let selOn = false, cur = null, kbTable = null, sqlV = { idx: [], rs: [], sortName: null, sortDir: 1, count: null };   // the clicked column, the clicked cell, the table the arrow keys move in, the SQL result
+let T, F = [], rows = [], N = 0, joins = [], sel = 0, view = 'profile', compact = false, showAll = false;
+const undoStack = [], redoStack = [];
+async function load(db, name, opts = {}) {
+  ({ T, F, rows, N } = await LabCore.build(db, name));
+  F.forEach((f, j) => { f.hidden = f.src === 'table' && j >= 16; });
+  align = {}; colW = {}; selOn = false; cur = null; kbTable = null; sqlV = { idx: [], rs: [], sortName: null, sortDir: 1, count: null }; joins = []; showAll = false; undoStack.length = redoStack.length = 0; ord = []; sortName = null; sortDir = 1; aiLog = []; $('q').value = '';
+  view = opts.view || 'profile'; if (view === 'joins') { view = 'profile'; setFv('joins'); }
+  for (const jn of (opts.joins || [])) { const c = candidates().find(c => c.t.t === jn); if (c) await addJoin(c, false); }
+  const want = F.findIndex(f => f.name === opts.field);
+  sel = want >= 0 ? want : defaultSel();
+  $('sql').value = `SELECT ${visIdx().slice(0, 4).map(j => F[j].name).join(', ')}\nFROM ${snake(T.t)}\nLIMIT 100`;
+  $('sql-out').innerHTML = ''; $('sql-status').textContent = ''; $('sql-status').className = '';
+  history.replaceState(null, '', `?db=${encodeURIComponent(T.d)}&table=${encodeURIComponent(T.t)}`);
+  document.title = `${T.t} – Lab – NYSgpt`;
+  renderAll();
+}
+let ord = [], sortName = null, sortDir = 1, align = {};   // align: column name → l, c or r (numbers default right, the rest left)
+const alOf = (j, first) => align[F[j].name] || (j === first ? 'l' : document.documentElement.dataset.align || 'c');
+let colW = {};   // column name → width set by dragging the header's right edge
+const wst = j => colW[F[j].name] ? ` style="width:${colW[F[j].name]}px;min-width:${colW[F[j].name]}px;max-width:${colW[F[j].name]}px"` : '';   // column order (dragged), the sorted column
+const isKey = f => KEY_NAMES.has(f.name) || /_id$/.test(f.name) || f.kind === 'id';
+const pinnedIdx = () => F.findIndex(f => f.src === 'table' && (showAll || !f.hidden) && (f.name === 'id' || /_id$/.test(f.name) || f.kind === 'id'));
+function visIdx() {
+  const v = F.map((f, j) => j).filter(j => showAll || !F[j].hidden), pos = j => { const k = ord.indexOf(F[j].name); return k < 0 ? 1e6 + j : k; };
+  v.sort((a, b) => pos(a) - pos(b));
+  const p = pinnedIdx(); if (p >= 0 && v.includes(p)) { v.splice(v.indexOf(p), 1); v.unshift(p); }
+  return v;
+}
+function viewRows() {
+  const idx = visIdx(), q = $('q').value.trim().toLowerCase();
+  let rs = rows.map((r, i) => [i, r]);
+  if (q) rs = rs.filter(([, r]) => idx.some(j => String(r[j]).toLowerCase().includes(q)));
+  const j = F.findIndex(f => f.name === sortName);
+  if (j >= 0) { const num = isNum(F[j]); rs.sort((a, b) => { const x = a[1][j], y = b[1][j]; return (num && x !== '' && y !== '' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true })) * sortDir; }); }
+  return rs;
+}
+const isNum = f => f.kind === 'num' || f.kind === 'id' || f.kind === 'year';
+function defaultSel() { const j = F.findIndex(f => f.kind === 'num' && !f.hidden); return j >= 0 ? j : Math.max(0, F.findIndex(f => !f.hidden)); }
+const col = j => rows.map(r => r[j]);
+
+/* ── render ── */
+function renderAll() { renderFJoins(); renderTabs(); renderCrumb(); renderFields(); renderGrid(); renderPreview(); renderMeta(); renderJoins(); renderSteps(); renderApi(); renderMenus(); renderAi(); renderMcp(); renderSchema(); renderChanges(); }
+function renderCrumb() {
+  $('crumb-db').querySelector('span').textContent = T.d;
+  $('crumb-t').querySelector('span').textContent = T.t; $('crumb-t').title = T.a || '';
+}
+function renderMeta() {
+  const cut = (r, u, l) => { const v = r / u; return (v < 10 ? Math.floor(v * 10) / 10 : Math.floor(v)) + l; };
+  const total = r => r >= 1e9 ? cut(r, 1e9, 'B') : r >= 1e6 ? cut(r, 1e6, 'M') : r >= 1e3 ? cut(r, 1e3, 'K') : fmt(r);
+  $('q').placeholder = `Search ${fmt(rows.length)} rows…`;
+  if ($('meta')) $('meta').textContent = N < 1000 || (T.r && T.r <= 1000) ? `All ${fmt(N)} rows` : `1,000 of ${total(T.r || 1000)}`;
+}
+function renderFields() {
+  $('fields').innerHTML = F.map((f, j) => {
+    const vis = showAll || !f.hidden;
+    const tags = (f.src === 'added' ? '<span class="tag">Added</span>' : f.src === 'join' ? '<span class="tag">Joined</span>' : '') + (KEY_NAMES.has(f.name) ? '<span class="tag key">Key</span>' : '');
+    return `<li class="${j === sel && selOn ? 'on' : ''}" data-vis="${j}" title="${esc(f.desc)}"><button class="chk${vis ? ' is' : ''}" tabindex="-1" aria-label="${vis ? 'Hide' : 'Show'} ${esc(f.name)}">${vis ? icon('check', 16) : ''}</button><div class="fname"><b>${esc(f.name)}</b><span class="ftype">${esc(f.type)}${tags}</span></div></li>`;
+  }).join('') + (T.f.length > 300 ? `<li class="more-fields">and ${fmt(T.f.length - 300)} more fields</li>` : '');
+}
+function tableHtml(idx, rs, full = false, o = {}) {
+  const p = o.pin ?? (full ? pinnedIdx() : -1), srt = o.sort || { name: sortName, dir: sortDir }, first = idx[0], cls = j => `${j === sel && selOn ? 'sel' : ''} al-${alOf(j, first)}${j === p ? ' pin' : ''}`;
+  const th = j => `<th class="${cls(j).replace(/^sel\b/, '')}" data-j="${j}"${wst(j)}><span class="thw">${full && j !== p ? `<span class="th-grip" draggable="true" aria-label="Drag to move">${icon('grip-vertical', 14)}</span>` : ''}<span class="thc">${isKey(F[j]) ? icon('key-round', 12) : ''}${esc(F[j].name)}${full ? `<span class="ar${F[j].name === srt.name ? ' on' : ''}">${icon(F[j].name === srt.name ? (srt.dir > 0 ? 'arrow-up' : 'arrow-down') : 'arrow-up-down', 12)}</span>` : ''}</span>${full ? `<button class="th-kb" data-colmenu="${j}" aria-label="Column options">${icon('ellipsis-vertical', 14)}</button>` : ''}</span>${full ? `<span class="th-rs" data-rs="${j}" aria-label="Drag to resize"></span>` : ''}</th>`;
+  const head = `<tr><th class="rn">#</th>${idx.map(th).join('')}</tr>`;
+  const pre = selOn ? idx[idx.indexOf(sel) - 1] ?? (idx[0] === sel ? 'rn' : null) : null;
+  const body = rs.map(([i, r]) => `<tr data-i="${i}"><td class="rn${pre === 'rn' ? ' pre-sel' : ''}">${i + 1}</td>${idx.map(j => `<td class="${cls(j)}${j === pre ? ' pre-sel' : ''}" data-j="${j}"${wst(j)}>${esc(r[j])}</td>`).join('')}</tr>`).join('');
+  return `<thead>${head}</thead><tbody>${body}</tbody>`;
+}
+function renderGrid() {
+  $('grid').innerHTML = tableHtml(visIdx(), viewRows(), true); $('main').classList.toggle('compact', compact);
+  $('grid').style.setProperty('--rnw', ($('grid').querySelector('th.rn')?.offsetWidth || 48) + 'px');
+  markCur();
+}
+function renderJoins() {
+  $('joins').hidden = !joins.length;
+  $('joins').innerHTML = joins.map((x, i) => `<span class="jchip">Joined <b>${esc(x.t.t)}</b> ${esc(x.why)}<button data-unjoin="${i}" aria-label="Remove">${icon('x', 14)}</button></span>`).join('');
+}
+function renderMenus() {}   // the menus are built each time they open (the sidebar's File, Edit, View, Share)
+
+/* ── Preview: About (the default), or the selected field drawn by LabCore.render as a chart, map, profile or count table ── */
+const stateCol = () => LabCore.stateCol({ F, rows });
+function setSel(j) { if (j == null || j < 0 || j >= F.length) return; sel = j; selOn = true; if (view === 'profile') view = 'chart'; renderFields(); renderGrid(); renderSqlOut(); renderPreview(); renderMenus(); }
+function renderPreview() {
+  if ($('pv-card').hidden) return;   // the Preview card is off for now (2026-11-27)
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  $('pv-title').textContent = view === 'profile' ? 'Profile' : 'Preview';
+  $('pv').classList.toggle('bare', view === 'profile');
+  if (view === 'profile') {
+    const keys = [...new Set(F.filter(f => KEY_NAMES.has(f.name)).map(f => f.name))], added = F.filter(f => f.src === 'added').map(f => f.name);
+    $('pv').innerHTML = `<dl class="about-dl">
+      <dt>Database</dt><dd><a href="index.html#${slugify(T.d)}">${esc(T.d)}</a></dd>
+      <dt>Rows</dt><dd>${T.r ? fmt(T.r) : '—'}</dd>
+      <dt>Years</dt><dd>${esc(T.y || '—')}</dd>
+      <dt>Version</dt><dd>v0.1.0</dd>
+      <dt>Refreshed</dt><dd>Nov 26, 2026</dd>
+      <dt>Keys</dt><dd title="${esc(keys.join(', '))}">${keys.length ? esc(keys.join(', ')) : '—'}</dd>
+      <dt>Source</dt><dd>${esc(LabCore.sourceOf(T.d))}</dd>
+      <dt>Added by NYSgpt</dt><dd>${added.length ? esc(added.join(', ')) : '—'}</dd>
+    </dl>`;
+    return;
+  }
+  LabCore.render($('pv'), { T, F, rows, N }, { view, sel, theme: document.documentElement.classList.contains('dark') ? 'terminal' : 'lab' });
+}
+// the Fields card: a switch between the field list and Add join (the tables that share a standard key; a click joins one, the x takes it out)
+let fv = 'fields';
+function setFv(v) {
+  fv = v; $('fields').hidden = v !== 'fields'; $('fjoins').hidden = v !== 'joins'; 
+  document.querySelectorAll('#fsw [data-fv]').forEach(b => { b.classList.toggle('on', b.dataset.fv === v); b.setAttribute('aria-selected', b.dataset.fv === v); });
+  renderFJoins(); if (typeof markRows === 'function') markRows();
+}
+$('fsw').addEventListener('click', e => { const b = e.target.closest('[data-fv]'); if (b) setFv(b.dataset.fv); });
+document.querySelectorAll('#fsw [data-fv]').forEach(b => b.classList.toggle('on', b.dataset.fv === fv));
+let fjC = [];
+function renderFJoins() {
+  if (fv !== 'joins') return;
+  fjC = candidates();
+  $('fjoins').innerHTML = `${fjC.map((x, i) => {
+    const ji = joins.findIndex(j => j.t === x.t);
+    return `<div class="jrow" role="button" tabindex="0" data-pj="${i}"><b>${esc(x.t.t)}</b>${ji >= 0 ? `<span class="x">Joined<button data-unjoin="${ji}" aria-label="Remove">${icon('x', 14)}</button></span>` : `<span class="r">${x.t.r ? short(x.t.r) + ' rows' : ''}</span>`}<span class="on">${esc(x.t.d)} · ${esc(x.why)}</span></div>`;
+  }).join('')}`;
+}
+$('fjoins').addEventListener('click', e => {
+  const u = e.target.closest('[data-unjoin]'); if (u) return removeJoin(+u.dataset.unjoin);
+  const r = e.target.closest('[data-pj]'); if (r && !r.querySelector('[data-unjoin]')) addJoin(fjC[+r.dataset.pj]);
+});
+LabCore.tips($('pv'));
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b && !b.disabled) setView(b.dataset.view); });
+function setView(v) { view = v; renderPreview(); renderMenus(); }
+addEventListener('resize', () => { renderPreview(); closeDD(); });
+addEventListener('scroll', e => { if (!e.target.closest?.('.dd')) closeDD(); }, true);
+
+/* ── fields, columns ── */
+$('fields').addEventListener('click', e => {
+  const v = e.target.closest('[data-vis]');
+  if (v) { snap(); const f = F[+v.dataset.vis]; if (showAll) { showAll = false; F.forEach(x => { x.hidden = false; }); } f.hidden = !f.hidden; if (!f.hidden) ord = [f.name, ...visIdx().map(k => F[k].name).filter(n => n !== f.name)]; renderFields(); renderGrid(); renderSteps(); renderApi(); renderMenus(); return; }
+});
+/* the two tables, the sample (#grid) and the SQL result (#sql-out), share their headers: a click sorts and picks the column, drag moves it,
+   the kebab opens the column menu; a click on a cell picks it, and the arrow keys move from cell to cell (and column to column) */
+function sortRs(rs, name, dir) { const j = F.findIndex(f => f.name === name); if (j < 0) return rs; const num = isNum(F[j]); return [...rs].sort((a, b) => { const x = a[1][j], y = b[1][j]; return (num && x !== '' && y !== '' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true })) * dir; }); }
+function renderSqlOut() {
+  if (sqlV.count != null) { $('sql-out').innerHTML = `<thead><tr><th class="rn">#</th><th class="num">count</th></tr></thead><tbody><tr><td class="rn">1</td><td class="num">${fmt(sqlV.count)}</td></tr></tbody>`; return; }
+  if (!sqlV.idx.length) return;
+  $('sql-out').innerHTML = tableHtml(sqlV.idx, sortRs(sqlV.rs, sqlV.sortName, sqlV.sortDir), true, { pin: -1, sort: { name: sqlV.sortName, dir: sqlV.sortDir } });
+  markCur();
+}
+const CTL = {
+  grid: { idx: () => visIdx(), sort: () => ({ name: sortName, dir: sortDir }), setSort: (n, d) => { sortName = n; sortDir = d; renderGrid(); }, move: names => { ord = names; renderGrid(); },
+    hide: j => { snap(); F[j].hidden = true; showAll = false; renderFields(); renderGrid(); renderMenus(); }, pin: () => pinnedIdx() },
+  'sql-out': { idx: () => sqlV.idx, sort: () => ({ name: sqlV.sortName, dir: sqlV.sortDir }), setSort: (n, d) => { sqlV.sortName = n; sqlV.sortDir = d; renderSqlOut(); }, move: names => { sqlV.idx = names.map(n => F.findIndex(f => f.name === n)); renderSqlOut(); },
+    hide: j => { sqlV.idx = sqlV.idx.filter(k => k !== j); renderSqlOut(); }, pin: () => -1 },
+};
+function markCur() {
+  document.querySelectorAll('.dg td.cur').forEach(x => x.classList.remove('cur'));
+  if (cur) $(cur.t)?.querySelector(`tr[data-i="${cur.i}"] td[data-j="${cur.j}"]`)?.classList.add('cur');
+}
+let drag = null;
+['grid', 'sql-out'].forEach(id => {
+  const el = $(id), ctl = CTL[id];
+  el.addEventListener('pointerdown', e => {
+    kbTable = id;
+    const h = e.target.closest('.th-rs'); if (!h) return;
+    e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId); h.classList.add('drag');
+    const j = +h.dataset.rs, th = h.parentElement, x0 = e.clientX, w0 = th.offsetWidth, cells = () => el.querySelectorAll(`[data-j="${j}"]`);
+    const mv = ev => { const w = Math.max(60, Math.round(w0 + ev.clientX - x0)); colW[F[j].name] = w; cells().forEach(c => { c.style.width = c.style.minWidth = c.style.maxWidth = w + 'px'; }); };
+    const up = () => { h.classList.remove('drag'); h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); };
+    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up);
+  });
+  el.addEventListener('dblclick', e => { const h = e.target.closest('.th-rs'); if (!h) return; delete colW[F[+h.dataset.rs].name]; renderGrid(); renderSqlOut(); });
+  el.addEventListener('click', e => {
+    const kb = e.target.closest('[data-colmenu]'); if (kb) { e.stopPropagation(); return colMenu(kb, +kb.dataset.colmenu, ctl); }
+    if (e.target.closest('.th-rs, .th-grip')) return;
+    const th = e.target.closest('th[data-j]'); if (th) { const j = +th.dataset.j, n = F[j].name, s0 = ctl.sort(); cur = null; setSel(j); return ctl.setSort(n, s0.name === n ? -s0.dir : 1); }
+    const td = e.target.closest('td[data-j]'); if (td) { cur = { t: id, i: +td.parentElement.dataset.i, j: +td.dataset.j }; setSel(cur.j); }
+  });
+  el.addEventListener('dragstart', e => { const g = e.target.closest('.th-grip'); if (!g) return; const th = g.closest('th[data-j]'); drag = { id, name: F[+th.dataset.j].name }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag.name); });
+  el.addEventListener('dragover', e => { const th = e.target.closest('th[data-j]'); if (!th || drag?.id !== id) return; e.preventDefault(); el.querySelectorAll('th.drop').forEach(x => x.classList.remove('drop')); th.classList.add('drop'); });
+  el.addEventListener('drop', e => {
+    const th = e.target.closest('th[data-j]'); if (!th || drag?.id !== id) return; e.preventDefault();
+    const names = ctl.idx().map(j => F[j].name), to = F[+th.dataset.j].name, p = ctl.pin();
+    names.splice(names.indexOf(drag.name), 1); let at = names.indexOf(to); if (p >= 0 && to === F[p].name) at += 1;
+    names.splice(at, 0, drag.name); drag = null; ctl.move(names);
+  });
+  el.addEventListener('dragend', () => { drag = null; el.querySelectorAll('th.drop').forEach(x => x.classList.remove('drop')); });
+});
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.dg, .dd')) { kbTable = null; if (cur) { cur = null; markCur(); } } }, true);
+// arrow keys in the table you last clicked: from cell to cell, or from column to column when no cell is picked; ⌘C copies the cell
+function tableKey(e) {
+  if (e.key === 'Escape' && $('dd').hidden && !e.target.closest('input, textarea, select, dialog')) {
+    if (cur) { cur = null; markCur(); return true; }
+    if (selOn) { selOn = false; renderFields(); renderGrid(); renderSqlOut(); return true; }
+  }
+  if (!kbTable || e.target.closest('input, textarea, select') || !$('dd').hidden) return false;
+  const el = $(kbTable), ctl = CTL[kbTable], k = e.key;
+  if (cur && (e.metaKey || e.ctrlKey) && k.toLowerCase() === 'c') { const td = el.querySelector(`tr[data-i="${cur.i}"] td[data-j="${cur.j}"]`); if (td) { copy(td.textContent, 'Cell copied'); return true; } }
+  if (e.metaKey || e.ctrlKey || e.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) { if (k === 'Escape' && cur) { cur = null; markCur(); return true; } return false; }
+  if (cur) {
+    const td = el.querySelector(`tr[data-i="${cur.i}"] td[data-j="${cur.j}"]`); if (!td) return false;
+    let n = null;
+    if (k === 'ArrowLeft') n = td.previousElementSibling; else if (k === 'ArrowRight') n = td.nextElementSibling;
+    else { const tr = k === 'ArrowUp' ? td.parentElement.previousElementSibling : td.parentElement.nextElementSibling; n = tr?.querySelector(`td[data-j="${cur.j}"]`); }
+    if (!n || n.dataset.j == null) return true;
+    const j = +n.dataset.j; cur = { t: kbTable, i: +n.parentElement.dataset.i, j };
+    if (j !== sel) setSel(j); else markCur();
+    el.querySelector(`tr[data-i="${cur.i}"] td[data-j="${j}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    return true;
+  }
+  if (!selOn || (k !== 'ArrowLeft' && k !== 'ArrowRight')) return false;
+  const idx = ctl.idx(), at = idx.indexOf(sel); if (at < 0) return false;
+  const j = idx[Math.max(0, Math.min(idx.length - 1, at + (k === 'ArrowLeft' ? -1 : 1)))];
+  setSel(j); el.querySelector(`th[data-j="${j}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  return true;
+}
+// the small dropdowns
+function openDD(btn, items, o = {}) {
+  closeDD();
+  const dd = $('dd'), list = items.map(it => Array.isArray(it) ? { label: it[0], run: it[1] } : it);
+  dd.innerHTML = (o.head ? `<div class="dd-head">${o.head.copy ? `<button type="button" class="dd-chip" data-ddcopy title="Copy">${esc(o.head.title)}<span class="cpy">${icon('copy', 13)}</span></button>` : `<b>${esc(o.head.title)}</b>`}${o.head.sub ? `<span>${esc(o.head.sub)}</span>` : ''}${o.head.desc ? `<p class="dd-desc">${esc(o.head.desc)}</p>` : ''}</div><div class="msep"></div>` : '') +
+    list.map((it, i) => it === '-' ? '<div class="msep"></div>' : `<button class="mi${it.checked ? ' checked' : ''}" data-ddi="${i}"${it.disabled ? ' disabled' : ''}>${it.icon ? `<span class="ic">${icon(it.icon, 16)}</span>` : ''}<span class="lb">${esc(it.label)}</span>${it.hint ? `<span class="hint">${it.hint}</span>` : ''}${it.checked ? `<span class="ck">${icon('check', 14)}</span>` : ''}${it.pin ? `<span class="pinb${it.pin.on ? ' on' : ''}" data-ddpin="${i}" role="button" title="${it.pin.on ? 'Unpin' : 'Pin to the header'}">${icon('pin', 14)}</span>` : ''}</button>`).join('') +
+    (o.foot ? `<div class="msep"></div><button class="dd-foot" data-ddfoot title="Copy">${esc(o.foot.text)}</button>` : '');
+  dd.hidden = false; btn.classList.add('open'); if (o.row) o.row.classList.add('open');
+  const r = btn.getBoundingClientRect(), h = dd.offsetHeight;
+  dd.style.top = (r.bottom + 4 + h > innerHeight - 8 && r.top - h - 4 > 8 ? r.top - h - 4 : r.bottom + 4) + 'px';
+  dd.style.left = (o.align === 'left' ? Math.min(innerWidth - dd.offsetWidth - 8, r.left) : Math.max(8, r.right - dd.offsetWidth)) + 'px';
+  dd.onclick = e => {
+    if (e.target.closest('[data-ddcopy]')) return copy(o.head.copy, 'Name copied');
+    if (e.target.closest('[data-ddfoot]')) { closeDD(); return copy(o.foot.copy, 'Link copied'); }
+    const pn = e.target.closest('[data-ddpin]'); if (pn) return list[+pn.dataset.ddpin].pin.toggle();
+    const b = e.target.closest('[data-ddi]'); if (!b) return; closeDD(); list[+b.dataset.ddi].run();
+  };
+}
+function closeDD() { $('dd').hidden = true; document.querySelectorAll('.open[data-colmenu], .select-button.open, .kb-h.open, .tab-kb.open, .sm-row.open, .sm-kb.open').forEach(x => x.classList.remove('open')); }
+const soon = label => () => toast(`${label} is a placeholder`);
+function colMenu(btn, j, ctl = CTL.grid) {
+  const f = F[j], s0 = ctl.sort(), idx = ctl.idx();
+  openDD(btn, [
+    { label: 'Rename…', icon: 'pencil', run: soon('Rename') },
+    { label: 'Sort A to Z', icon: 'arrow-down-a-z', run: () => ctl.setSort(f.name, 1), checked: s0.name === f.name && s0.dir > 0 },
+    { label: 'Sort Z to A', icon: 'arrow-down-z-a', run: () => ctl.setSort(f.name, -1), checked: s0.name === f.name && s0.dir < 0 }, '-',
+    { label: 'Filter…', icon: 'list-filter', run: soon('Filter') },
+    { label: 'Move to last', icon: 'arrow-right-to-line', disabled: j === ctl.pin() || idx.at(-1) === j, run: () => ctl.move([...idx.map(k => F[k].name).filter(n => n !== f.name), f.name]) },
+    { label: 'Hide column', icon: 'eye-off', run: () => ctl.hide(j) }, '-',
+    ...[['l', 'Align left', 'align-left'], ['c', 'Align center', 'align-center'], ['r', 'Align right', 'align-right']].map(([a, l, i]) => ({ label: l, icon: i, checked: alOf(j, idx[0]) === a, run: () => { align[f.name] = a; renderGrid(); renderSqlOut(); } })), '-',
+  ], { head: { title: f.name, sub: f.type, desc: f.desc, copy: f.name }, foot: { text: `${snake(T.t)}.${f.name}`, copy: f.name } });
+}
+$('f-menu').addEventListener('click', e => { e.stopPropagation(); if ($('f-menu').classList.contains('open')) return closeDD(); fMenu($('f-menu'), fv); });
+function fMenu(btn, kind, o = {}) { if (kind === 'joins') return openDD(btn, [
+  { label: 'Remove all joins', icon: 'x', disabled: !joins.length, run: () => { snap(); for (let i = joins.length - 1; i >= 0; i--) removeJoin(i, false); renderAll(); } },
+  { label: 'Copy joined table names', icon: 'copy', disabled: !joins.length, run: () => copy(joins.map(x => x.t.t).join(', '), 'Table names copied') },
+], { head: { title: 'Joins', sub: `${joins.length} joined` }, ...o }); openDD(btn, [
+  { label: 'Show all fields', icon: 'eye', run: () => { snap(); F.forEach(f => { f.hidden = false; }); renderFields(); renderGrid(); renderMenus(); } },
+  { label: 'Show keys only', icon: 'key-round', run: () => { snap(); showAll = false; F.forEach(f => { f.hidden = !isKey(f); }); renderFields(); renderGrid(); renderMenus(); } },
+  { label: 'Reset column order', icon: 'rotate-ccw', run: () => { ord = []; renderGrid(); } }, '-',
+  { label: 'Sort fields A to Z', icon: 'arrow-down-a-z', run: soon('Sorting fields') },
+  { label: 'Copy field names', icon: 'copy', run: () => copy(F.map(f => f.name).join(', '), 'Field names copied') },
+], { head: { title: 'Fields', sub: `${fmt(F.length)} columns` }, foot: { text: snake(T.t), copy: snake(T.t) }, ...o }); }
+$('q').addEventListener('input', () => { const v = !!$('q').value; $('q-x').hidden = !v; $('q-k').hidden = v; if (tab !== 'sample') setTab('sample'); renderGrid(); });
+
+/* ── Sample / SQL / API tabs ── */
+let tab = 'sample';
+const ICON_TABS = [['sample', 'table', 'Sample'], ['ai', 'cpu', 'AI'], ['sql', 'database', 'SQL']];
+const TABS = [['api', 'API'], ['code', 'Code'], ['mcp', 'MCP'], ['schema', 'Schema'], ['changes', 'Changes']];
+let pins = JSON.parse(localStorage.getItem('lab-pins') || '[]');
+function renderTabs() {
+  $('tabs-l').innerHTML = `<button class="tab tab-kb" id="tab-more" aria-label="More tabs">${icon('ellipsis', 18)}</button>` +
+    ICON_TABS.map(([k, i, l]) => `<button class="tab ti-btn${tab === k ? ' on' : ''}" data-tab="${k}" data-tip="${l}" aria-label="${l}">${icon(i, 18)}</button>`).join('') +
+    TABS.filter(([k]) => pins.includes(k) || k === tab).map(([k, l]) => `<button class="tab${tab === k ? ' on' : ''}" data-tab="${k}">${l}</button>`).join('');
+}
+const TAB_ICON = { api: 'plug', code: 'code', mcp: 'unplug', schema: 'table-properties', changes: 'clock' };
+function tabMenu() {
+  openDD($('tab-more'), TABS.map(([k, l]) => ({ label: l, icon: TAB_ICON[k], checked: k === tab, run: () => setTab(k),
+    pin: { on: pins.includes(k), toggle: () => { pins = pins.includes(k) ? pins.filter(x => x !== k) : [...pins, k]; localStorage.setItem('lab-pins', JSON.stringify(pins)); renderTabs(); tabMenu(); } } })),
+    { head: { title: 'Tabs', sub: 'Pin a tab to keep it in the header' }, align: 'left' });
+}
+document.querySelector('.tabs').addEventListener('click', e => {
+  if (e.target.closest('#tab-more')) { e.stopPropagation(); return $('tab-more').classList.contains('open') ? closeDD() : tabMenu(); }
+  const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab);
+});
+// search: v3's box; ⌘K focuses it; the x clears it; the filter button sorts and filters the sample
+function openSearch() { $('q').focus(); }
+$('q-f').addEventListener('click', e => { e.stopPropagation(); if ($('q-f').classList.contains('open')) return closeDD(); const sj = F[sel]; openDD($('q-f'), [
+  { label: 'Original order', icon: 'rotate-ccw', checked: !sortName, run: () => { sortName = null; renderGrid(); } },
+  { label: `Sort by ${sj?.name || 'column'}, A to Z`, icon: 'arrow-down-a-z', checked: sortName === sj?.name && sortDir > 0, run: () => { sortName = sj.name; sortDir = 1; renderGrid(); } },
+  { label: `Sort by ${sj?.name || 'column'}, Z to A`, icon: 'arrow-down-z-a', checked: sortName === sj?.name && sortDir < 0, run: () => { sortName = sj.name; sortDir = -1; renderGrid(); } }, '-',
+  { label: 'Filter…', icon: 'list-filter', run: soon('Filter') },
+  { label: 'Compact rows', icon: 'rows-3', checked: compact, run: () => { compact = !compact; renderGrid(); } },
+], { head: { title: 'Sample', sub: `${fmt(rows.length)} rows` } }); });
+$('q-k').addEventListener('click', openSearch);
+$('q-x').addEventListener('mousedown', e => e.preventDefault());
+$('q-x').addEventListener('click', () => { $('q').value = ''; $('q-x').hidden = true; $('q-k').hidden = false; renderGrid(); $('q').focus(); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Escape') { $('q').value = ''; $('q-x').hidden = true; $('q-k').hidden = false; renderGrid(); $('q').blur(); } });
+function setTab(t) {
+  tab = t;
+  renderTabs();
+  document.querySelectorAll('.pane').forEach(p => { p.hidden = p.dataset.pane !== t; });
+  if (t === 'ai') $('ai-in').focus();
+  if (t === 'sql' && !$('sql-out').innerHTML) runSql();
+}
+// SQL on the sample: SELECT cols | * | COUNT(*) FROM table [WHERE a op b [AND …]] [ORDER BY col [ASC|DESC]] [LIMIT n]
+let lastWhere = '';
+function runSql() {
+  const q = $('sql').value.replace(/\s+/g, ' ').trim().replace(/;$/, ''), st = $('sql-status'), t0 = performance.now();
+  const m = q.match(/^select (.+?) from ([\w."-]+)(?: where (.+?))?(?: order by ([\w."]+)(?: (asc|desc))?)?(?: limit (\d+))?$/i);
+  try {
+    if (!m) throw Error('Supported on the sample: SELECT … FROM … WHERE … ORDER BY … LIMIT ….');
+    const [, cols, , where, ob, dir, lim] = m, name = s => s.trim().replace(/^"|"$/g, '');
+    const fi = n => { const j = F.findIndex(f => f.name === name(n)); if (j < 0) throw Error(`There is no column named ${name(n)}.`); return j; };
+    let rs = rows.map((r, i) => [i, r]);
+    if (where) {
+      const conds = where.split(/\s+and\s+/i).map(c => { const x = c.match(/^([\w."]+)\s*(=|!=|<>|>=|<=|>|<|like)\s*(.+)$/i); if (!x) throw Error(`Can't read "${c}".`); return [fi(x[1]), x[2].toLowerCase(), x[3].trim().replace(/^'(.*)'$/, '$1')]; });
+      rs = rs.filter(([, r]) => conds.every(([j, op, v]) => { const a = r[j], na = +a, nv = +v, num = a !== '' && Number.isFinite(na) && Number.isFinite(nv);
+        if (op === 'like') return new RegExp('^' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.') + '$', 'i').test(String(a));
+        const A = num ? na : String(a), V = num ? nv : v;
+        return op === '=' ? A == V : op === '!=' || op === '<>' ? A != V : op === '>' ? A > V : op === '<' ? A < V : op === '>=' ? A >= V : A <= V; }));
+    }
+    lastWhere = where || '';
+    if (ob) { const j = fi(ob), s = dir && dir.toLowerCase() === 'desc' ? -1 : 1; rs.sort((a, b) => { const x = a[1][j], y = b[1][j], nx = +x, ny = +y; return (Number.isFinite(nx) && Number.isFinite(ny) && x !== '' && y !== '' ? nx - ny : String(x).localeCompare(String(y))) * s; }); }
+    if (/^count\(\*\)$/i.test(cols.trim())) { sqlV = { idx: [], rs: [], sortName: null, sortDir: 1, count: rs.length }; renderSqlOut(); st.textContent = ''; st.className = ''; renderSteps(); renderApi(); return; }
+    const idx = cols.trim() === '*' ? visIdx() : cols.split(',').map(fi);
+    const n = rs.length; rs = rs.slice(0, lim ? +lim : 1000);
+    sqlV = { idx, rs, sortName: null, sortDir: 1, count: null }; if (cur?.t === 'sql-out') cur = null; renderSqlOut();
+    st.textContent = ''; st.className = '';
+    renderSteps(); renderApi();
+  } catch (err) { st.textContent = err.message; st.className = 'err'; }
+}
+$('run').addEventListener('click', runSql);
+// the editor's colors: a <pre> under the clear textarea carries the same text, colored by token
+const SQL_KW = new Set('select from where and or not in is null like order by group having limit offset as on join left right inner outer full cross distinct asc desc case when then else end union all with between exists'.split(' '));
+const SQL_FN = new Set('count sum avg min max round lower upper coalesce cast substr length date year'.split(' '));
+function hlSql(src) {
+  let out = '', last = 0, prev = '';
+  const re = /(--[^\n]*)|('(?:[^']|'')*'?)|(\b\d+(?:\.\d+)?\b)|("[^"\n]*"?|[A-Za-z_][\w.]*)|([=<>!]+|[*+\-\/%])|([(),;])/g;
+  for (let m; (m = re.exec(src));) {
+    out += esc(src.slice(last, m.index)); last = re.lastIndex;
+    const [t, com, str, num, word, op] = m;
+    let c = com ? 'c' : str ? 's' : num ? 'n' : op ? 'o' : word ? '' : 'p';
+    if (word) { const w = word.toLowerCase(); c = SQL_KW.has(w) ? 'k' : SQL_FN.has(w) && src[re.lastIndex] === '(' ? 'f' : (prev === 'from' || prev === 'join') ? 't' : 'i'; prev = w; }
+    out += `<span class="q${c}">${esc(t)}</span>`;
+  }
+  return out + esc(src.slice(last));
+}
+function syncSql() { $('sql-hl').innerHTML = hlSql($('sql').value) + '\n'; $('sql-hl').scrollTop = $('sql').scrollTop; }
+{ const ta = $('sql'), vd = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+  Object.defineProperty(ta, 'value', { get() { return vd.get.call(this); }, set(v) { vd.set.call(this, v); syncSql(); }, configurable: true }); }
+$('sql').addEventListener('input', syncSql);
+$('sql').addEventListener('scroll', () => { $('sql-hl').scrollTop = $('sql').scrollTop; });
+$('sql-copy').addEventListener('click', () => copy($('sql').value, 'SQL copied'));
+$('sql').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); runSql(); } });
+// Format: Studio's Tidy, for SQL
+$('format').addEventListener('click', () => {
+  $('sql').value = $('sql').value.replace(/\s+/g, ' ').trim()
+    .replace(/\b(select|from|where|and|or|order by|limit|asc|desc|like|count)\b/gi, w => w.toUpperCase())
+    .replace(/ (FROM|WHERE|ORDER BY|LIMIT) /g, '\n$1 ').replace(/ AND /g, '\n  AND ');
+});
+
+/* ── AI: a question in plain English becomes SQL (faked for the sketch: three templates over the table's real columns) ── */
+let aiLog = [];
+const aiCols = () => { const v = visIdx(); return v.slice(0, 4).map(j => F[j].name); };
+function aiPlan(q) {
+  const date = F.find(f => f.kind === 'date'), num = F.find(f => f.kind === 'num'), si = F.findIndex((f, j) => f.kind === 'str' && f.src === 'table' && new Set(rows.slice(0, 200).map(r => r[j])).size < 40);
+  const tbl = snake(T.t), cols = aiCols().join(', '), val = si >= 0 ? String(rows[0][si]).replace(/'/g, '') : '';
+  if (/recent|latest|newest|last/i.test(q) && date) return { text: `Here's a query for the newest rows, by ${date.name}. I kept it to 20 rows.`, sql: `SELECT ${cols}\nFROM ${tbl}\nORDER BY ${date.name} DESC\nLIMIT 20` };
+  if (/largest|top|most|highest|biggest/i.test(q) && num) return { text: `This sorts by ${num.name}, largest first, and keeps the top 10.`, sql: `SELECT ${cols}\nFROM ${tbl}\nORDER BY ${num.name} DESC\nLIMIT 10` };
+  if (/where|only| is /i.test(q) && si >= 0) return { text: `This keeps only the rows where ${F[si].name} is ${val}.`, sql: `SELECT ${cols}\nFROM ${tbl}\nWHERE ${F[si].name} = '${val}'\nLIMIT 100` };
+  return { text: `Here's a starting query with the first columns of ${T.t}. Tell me what to filter or sort by and I'll change it.`, sql: `SELECT ${cols}\nFROM ${tbl}\nLIMIT 20` };
+}
+function aiSuggest() {
+  const date = F.find(f => f.kind === 'date'), num = F.find(f => f.kind === 'num'), si = F.findIndex((f, j) => f.kind === 'str' && f.src === 'table' && new Set(rows.slice(0, 200).map(r => r[j])).size < 40);
+  return [date && `Show the 20 most recent rows by ${date.name}`, num && `Which rows have the largest ${num.name}?`, si >= 0 && `Only rows where ${F[si].name} is ${rows[0][si]}`, `What's in ${T.t}?`].filter(Boolean);
+}
+function renderAi() {
+  $('ai-log').innerHTML = `<div class="ai-col">${aiLog.length ? '' : `<p class="ai-intro">Ask for data in plain English to get SQL. Run it here on the sample, or on the full table through the API.</p><div class="ai-sugs">${aiSuggest().map(t => `<button type="button" data-sug>${esc(t)}</button>`).join('')}</div>`}${aiLog.map((m, i) =>
+    `<p class="ai-q">${esc(m.q)}</p><pre class="ai-out">${m.wait ? '<span class="cm">Writing SQL…</span>' : `<span class="cm">-- ${esc(m.text)}</span>\n${hlSql(m.sql)}<span class="ai-acts"><button data-airun="${i}" title="Run in SQL" aria-label="Run in SQL">${icon('play', 16)}</button><button data-aicopy="${i}" title="Copy" aria-label="Copy">${icon('copy', 16)}</button></span>`}</pre>`).join('')}</div>`;
+  $('ai-log').scrollTop = $('ai-log').scrollHeight;
+}
+function aiAsk(q) {
+  if (!q.trim()) return;
+  const m = { q, wait: true }; aiLog.push(m); renderAi();
+  setTimeout(() => { Object.assign(m, aiPlan(q), { wait: false }); renderAi(); }, 700);
+}
+$('ai-form').addEventListener('submit', e => { e.preventDefault(); aiAsk($('ai-in').value); $('ai-in').value = ''; });
+$('ai-log').addEventListener('click', e => {
+  const sg = e.target.closest('[data-sug]'); if (sg) return aiAsk(sg.textContent);
+  const r = e.target.closest('[data-airun]'); if (r) { $('sql').value = aiLog[+r.dataset.airun].sql; setTab('sql'); return runSql(); }
+  const c = e.target.closest('[data-aicopy]'); if (c) copy(aiLog[+c.dataset.aicopy].sql, 'SQL copied');
+});
+
+/* ── MCP: connect an AI agent to this table (made up: the server, its setup and its tools) ── */
+const MCP_URL = 'https://mcp.nysgpt.com/mcp';
+let mcpK = 'claude-code';
+function renderMcp() {
+  const setup = {
+    'claude-code': `claude mcp add --transport http nysgpt ${MCP_URL}`,
+    'claude': `Settings → Connectors → Add custom connector\nURL: ${MCP_URL}`,
+    'cursor': `// .cursor/mcp.json\n{\n  "mcpServers": {\n    "nysgpt": { "url": "${MCP_URL}" }\n  }\n}`,
+    'chatgpt': `Settings → Connectors → Create\nURL: ${MCP_URL}`,
+  };
+  const tools = [['get_sample', 'table', `The 1,000-row sample of ${T.t}.`, 'Free'], ['query_table', 'table, sql', 'Runs SQL on the sample.', 'Free'], ['profile_field', 'table, field', 'Type, empty values, distinct values, range, most common.', 'Free'], ['suggest_joins', 'table', 'Tables worth joining, and how they match.', 'Free'], ['download_table', 'table, where', 'The full table, filtered.', 'Paid']];
+  $('mcp').innerHTML = `<p>Connect Claude, ChatGPT, Cursor or any MCP client to NYSgpt and it can read ${esc(T.t)} and every other table here.</p>
+    <h5>Server</h5><pre>${MCP_URL}<button class="copy" data-copytext="${MCP_URL}" aria-label="Copy">${icon('copy', 20)}</button></pre>
+    <h5>Setup<div class="pills" id="mcp-tabs">${[['claude-code', 'Claude Code'], ['claude', 'Claude'], ['cursor', 'Cursor'], ['chatgpt', 'ChatGPT']].map(([k, l]) => `<button class="${k === mcpK ? 'on' : ''}" data-mk="${k}">${l}</button>`).join('')}</div></h5>
+    <pre>${esc(setup[mcpK])}<button class="copy" data-copytext="${esc(setup[mcpK])}" aria-label="Copy">${icon('copy', 20)}</button></pre>
+    <h5>Tools</h5><table class="dt"><tr><th>Tool</th><th>Takes</th><th>Does</th><th></th></tr>${tools.map(([n, a, d, p]) => `<tr><td><code>${n}</code></td><td class="m">${a}</td><td>${esc(d)}</td><td><span class="chip">${p}</span></td></tr>`).join('')}</table>
+    <h5>Try it</h5><pre>Using NYSgpt, get a sample of ${esc(T.t)} and tell me what stands out.<button class="copy" data-copytext="Using NYSgpt, get a sample of ${esc(T.t)} and tell me what stands out." aria-label="Copy">${icon('copy', 20)}</button></pre>
+    <p style="margin-top:14px"><button class="run" id="mcp-try">Try in Claude</button></p>`;
+}
+$('mcp').addEventListener('click', e => {
+  const k = e.target.closest('[data-mk]'); if (k) { mcpK = k.dataset.mk; return renderMcp(); }
+  const c = e.target.closest('[data-copytext]'); if (c) return copy(c.dataset.copytext, 'Copied');
+  if (e.target.closest('#mcp-try')) toast('Opening Claude with the NYSgpt connector');
+});
+
+/* ── Schema: the data dictionary, and a JSON Schema download ── */
+const jsonType = f => isNum(f) && f.kind !== 'id' ? (/int/i.test(f.type) || f.kind === 'year' ? 'integer' : 'number') : f.kind === 'bool' ? 'boolean' : 'string';
+function renderSchema() {
+  $('schema').innerHTML = `<h5>${fmt(F.length)} columns<button class="ghost" id="schema-dl" style="margin-left:auto">Download JSON Schema</button></h5>
+    <table class="dt"><tr><th>Column</th><th>Type</th><th>Key</th><th>Description</th><th>Example</th></tr>${F.map(f => `<tr><td><code>${esc(f.name)}</code></td><td class="m">${esc(f.type)}</td><td>${isKey(f) ? icon('key-round', 14) : ''}</td><td>${esc(f.desc || '')}</td><td class="m">${esc(String(rows[0]?.[F.indexOf(f)] ?? '').slice(0, 40))}</td></tr>`).join('')}</table>`;
+}
+$('schema').addEventListener('click', e => {
+  if (!e.target.closest('#schema-dl')) return;
+  const js = { $schema: 'https://json-schema.org/draft/2020-12/schema', title: T.t, description: T.a, type: 'object', properties: Object.fromEntries(F.map(f => [f.name, { type: jsonType(f), description: f.desc || '' }])) };
+  download(`${slugify(T.t)}.schema.json`, JSON.stringify(js, null, 2), 'application/json');
+});
+
+/* ── Changes: versions and refreshes (made up for the sketch) ── */
+function renderChanges() {
+  const added = F.filter(f => f.src === 'added').map(f => f.name), r = T.r || N;
+  $('changes').innerHTML = `<ul class="chg">
+    <li><span class="d">Nov 26, 2026</span><b>Refreshed</b><span>${fmt(r)} rows.</span></li>
+    <li><span class="d">Nov 26, 2026</span><b>v0.1.0, first release</b><span>${fmt(F.length)} columns${added.length ? `; added ${esc(added.join(', '))} so it joins other tables` : ''}. 1,000-row sample.</span></li>
+    <li><span class="d">Nov 19, 2026</span><b>Refreshed</b><span>${fmt(Math.round(r * .996))} rows.</span></li>
+    <li><span class="d">Nov 12, 2026</span><b>Refreshed</b><span>${fmt(Math.round(r * .991))} rows.</span></li>
+  </ul>`;
+}
+
+/* ── 1. Get the full table · 2. Use it · API ── */
+let getK = 'curl', useK = 'pandas';
+const apiUrl = (extra = '') => `https://api.nysgpt.com/v1/tables/${slugify(T.d)}/${slugify(T.t)}${extra}`;
+function renderSteps() {
+  const file = `${slugify(T.t)}.csv`, w = lastWhere || (stateCol() >= 0 ? `${F[stateCol()].name}='NY'` : `${F[visIdx()[0]]?.name}='…'`);
+  const filt = `<span class="edit">${esc(w)}</span>`, hint = '<span class="hint">← change filter here</span>';
+  const get = {
+    curl: `curl "${esc(apiUrl('?format=csv&where='))}${filt}" ${hint}\n  -H "x-api-key: $NYSGPT_API_KEY" -o ${file}`,
+    py: `import requests\nr = requests.get("${esc(apiUrl())}", params={"format": "csv", "where": "${filt}"}, ${hint}\n                 headers={"x-api-key": API_KEY})\nopen("${file}", "wb").write(r.content)`,
+    js: `const res = await fetch("${esc(apiUrl('?format=csv&where='))}" + encodeURIComponent("${filt}"), { ${hint}\n  headers: { "x-api-key": process.env.NYSGPT_API_KEY } });\nawait Bun.write("${file}", await res.text());`,
+    r: `library(httr2)\nrequest("${esc(apiUrl())}") |>\n  req_url_query(format = "csv", where = "${filt}") |> ${hint}\n  req_headers("x-api-key" = Sys.getenv("NYSGPT_API_KEY")) |>\n  req_perform(path = "${file}")`,
+  };
+  const use = {
+    pandas: `import pandas as pd\ndf = pd.read_csv("${file}")\ndf.head()`,
+    polars: `import polars as pl\ndf = pl.read_csv("${file}")\ndf.head()`,
+    duckdb: `SELECT * FROM '${file}' LIMIT 10;`,
+    excel: `Data → Get Data → From Text/CSV → ${file}`,
+  };
+  $('get-code').innerHTML = get[getK]; $('use-code').textContent = use[useK];
+}
+document.querySelectorAll('.pills').forEach(p => p.addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  p.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  if (p.id === 'get-tabs') getK = b.dataset.k; else useK = b.dataset.k;
+  renderSteps();
+}));
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => copy($(b.dataset.copy).textContent.replace(/ ← change filter here/g, ''), 'Copied')));
+function renderApi() {
+  const idx = visIdx().slice(0, 8), data = rows.slice(0, 3).map(r => '    {\n' + idx.map(j => `      <span class="k">"${esc(F[j].name)}"</span>: ${isNum(F[j]) && r[j] !== '' ? esc(r[j]) : `"${esc(String(r[j]).slice(0, 80))}"`}`).join(',\n') + '\n    }').join(',\n');
+  $('api').innerHTML = `<span class="m">GET</span> ${esc(apiUrl(`?limit=3${lastWhere ? '&where=' + encodeURIComponent(lastWhere) : ''}`))}\n<span class="m">x-api-key:</span> $NYSGPT_API_KEY\n\n<span class="m">200 OK</span>\n{\n  <span class="k">"table"</span>: "${esc(T.t)}",\n  <span class="k">"database"</span>: "${esc(T.d)}",\n  <span class="k">"rows"</span>: ${T.r || N},\n  <span class="k">"version"</span>: "0.1.0",\n  <span class="k">"data"</span>: [\n${data}\n  ]\n}`;
+}
+
+/* ── Join: tables that share a standard key; a join adds three of their columns ── */
+function candidates() {
+  const mine = F.filter(f => f.src !== 'join').map(f => f.name), ids = new Set(mine.filter(n => KEY_NAMES.has(n) || /_id$/.test(n)));
+  const ORG = /(assignee|company|owner|organi[sz]ation|employer|recipient|sponsor|vendor|institution|affiliation|lab|agency|issuer|filer|advertiser)/, PLACE = /(state|county|zip|city|fips)/, TIME = /(year|date|cycle)/;
+  const org = mine.find(n => ORG.test(n)), place = mine.find(n => PLACE.test(n)), time = mine.find(n => TIME.test(n)), via = org || place || time || mine[0];
+  const out = [];
+  CAT.tables.forEach(t => { if (t === T || out.length >= 6) return; const k = t.f.map(x => x[0]).find(n => ids.has(n)); if (k) out.push({ t, via: k, why: `on ${k}` }); });
+  const re = org ? ORG : place ? PLACE : time ? TIME : null, others = CAT.tables.filter(t => t.d !== T.d), pool = others.filter(t => !re || t.f.some(x => re.test(x[0])));
+  const R = rng(hash(T.d + '/' + T.t)), from = pool.length ? pool : others, why = org ? 'matches companies by name' : place ? `matches by ${place}` : time ? `matches by ${time}` : `matches on ${via}`;
+  for (let n = 0; out.length < 14 && n < 80; n++) { const t = from[Math.floor(R() * from.length)]; if (!out.some(o => o.t === t)) out.push({ t, via, why }); }
+  return out;
+}
+async function addJoin(c, record = true) {
+  const t = c.t;
+  if (joins.some(x => x.t === t)) return;
+  if (record) snap();
+  await LabCore.loadSample(t.d);
+  const smp = LabCore.sampleOf(t), kj = F.findIndex(f => f.name === c.via), prefix = snake(t.t);
+  const pick = t.f.filter(x => !KEY_NAMES.has(x[0]) && !/(^id$|_id$|ingested|created_at|updated_at|source_file|file_name|_seq$|^seq$)/.test(x[0])).slice(0, 3);
+  pick.forEach(([name, type, desc, ex]) => {
+    const k = smp ? smp.c.indexOf(name) : -1, vals = smp && k >= 0 ? smp.r.map(r => r[k]) : [ex];
+    const f = { name: `${prefix}.${name}`, type, desc: `${desc} From ${t.t}, ${c.why}.`, src: 'join', join: t.t, vals };
+    f.kind = kindOf(f); F.push(f);
+    rows.forEach(r => r.push(synth(f, 0, rng(hash(String(r[kj]) + '|' + name)))));   // the same key value always gets the same joined value
+  });
+  joins.push(c);
+  if (record) { renderAll(); toast(`Joined ${t.t}`); }
+}
+function removeJoin(i, record = true) {
+  if (record) snap();
+  const x = joins[i];
+  for (let j = F.length - 1; j >= 0; j--) if (F[j].join === x.t.t) { F.splice(j, 1); rows.forEach(r => r.splice(j, 1)); }
+  joins.splice(i, 1); if (sel >= F.length) sel = defaultSel();
+  if (record) renderAll();
+}
+$('joins').addEventListener('click', e => { const b = e.target.closest('[data-unjoin]'); if (b) removeJoin(+b.dataset.unjoin); });
+function renderJoinList() {
+  const c = candidates();
+  $('join-list').innerHTML = c.length ? c.map((x, i) => `<button class="jrow" data-ji="${i}"${joins.some(j => j.t === x.t) ? ' disabled' : ''}><b>${esc(x.t.t)}</b><span class="r">${x.t.r ? short(x.t.r) + ' rows' : ''}</span><span class="on">${esc(x.t.d)} · ${esc(x.why)}</span></button>`).join('')
+    : '<div class="pop-head" style="padding-top:0">No other table shares a key with this one yet.</div>';
+  $('join-list').onclick = e => { const b = e.target.closest('[data-ji]'); if (b && !b.disabled) { closePops(); addJoin(c[+b.dataset.ji]); } };
+}
+
+/* ── undo / redo: fields shown, joins, the selected field, the preview view ── */
+const state = () => ({ hidden: F.filter(f => f.hidden).map(f => f.name), joins: joins.map(x => x.t.t), sel: F[sel]?.name, view, showAll });
+function snap() { undoStack.push(state()); redoStack.length = 0; }
+async function restore(s) {
+  for (let i = joins.length - 1; i >= 0; i--) removeJoin(i, false);
+  for (const jn of s.joins) { const c = candidates().find(c => c.t.t === jn); if (c) await addJoin(c, false); }
+  F.forEach(f => { f.hidden = s.hidden.includes(f.name); });
+  showAll = s.showAll; view = s.view === 'joins' ? 'profile' : s.view; sel = Math.max(0, F.findIndex(f => f.name === s.sel));
+  renderAll();
+}
+async function undo() { if (!undoStack.length) return; redoStack.push(state()); await restore(undoStack.pop()); }
+async function redo() { if (!redoStack.length) return; undoStack.push(state()); await restore(redoStack.pop()); }
+
+/* ── menus ── */
+function closeMenus() { document.querySelectorAll('.menu.open').forEach(m => m.classList.remove('open')); }
+// SideBarMenu: File, Edit, View, Share — each opens its menu from its kebab (or its name)
+const MENUS = {
+  file: () => [{ label: 'Open table…', icon: 'folder-open', hint: '⌘O', act: 'open' }, '-', { label: 'Download sample as CSV', icon: 'download', act: 'csv' }, { label: 'Download sample as JSON', icon: 'braces', act: 'json' }, { label: 'Save as block', icon: 'layout-grid', act: 'block' }, '-', { label: 'Submit a dataset…', icon: 'upload', act: 'submit' }, '-', { label: 'Back to NYSgpt', icon: 'arrow-left', act: 'back' }],
+  edit: () => [{ label: 'Undo', icon: 'undo-2', hint: '⌘Z', act: 'undo', disabled: !undoStack.length }, { label: 'Redo', icon: 'redo-2', hint: '⇧⌘Z', act: 'redo', disabled: !redoStack.length }, '-', { label: 'Reset view', icon: 'rotate-ccw', act: 'reset' }],
+  view: () => [{ label: 'Joins', icon: 'merge', act: 'fj', checked: cpOpen && fv === 'joins' }].concat(['-', { label: 'Compact rows', icon: 'rows-3', act: 'compact', checked: compact }, { label: 'Show all fields', icon: 'eye', act: 'allf', checked: showAll }]),
+  share: () => [{ label: 'Copy link to this view', icon: 'link-2', act: 'link' }, { label: 'Copy API call', icon: 'code', act: 'apicopy' }, { label: 'Copy SQL', icon: 'database', act: 'sqlcopy' }],
+};
+const NAMES = { file: 'File', edit: 'Edit', view: 'View', share: 'Share' };
+$('side-menus').addEventListener('click', e => {
+  const row = e.target.closest('.sm-row'); if (!row) return; e.stopPropagation();
+  if (row.classList.contains('open')) return closeDD();
+  if (row.hasAttribute('data-home')) return void (location.href = 'index.html');
+  if (row.hasAttribute('data-browse')) return smView('browse');
+  if (row.hasAttribute('data-lab')) return;
+  const fk = row.dataset.fvopen;
+  if (fk) { if (e.target.closest('.sm-kb')) return fMenu(row.querySelector('.sm-kb'), fk, { align: 'left', row }); if (cpOpen && fv === fk) return setCp(false); setFv(fk); return setCp(true); }
+  const k = row.dataset.menu;
+  openDD(row.querySelector('.sm-kb'), MENUS[k]().map(it => it === '-' ? it : { ...it, run: () => act(it.act) }), { head: { title: NAMES[k], sub: T.t }, foot: { text: `/lab/${slugify(T.d)}/${slugify(T.t)}`, copy: viewLink() }, align: 'left', row });
+});
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+const csvCell = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? '');
+function sampleCsv() { const idx = visIdx(); return [idx.map(j => csvCell(F[j].name)).join(','), ...rows.map(r => idx.map(j => csvCell(r[j])).join(','))].join('\n'); }
+function viewLink() { const p = new URLSearchParams({ db: T.d, table: T.t, view, field: F[sel]?.name || '' }); if (joins.length) p.set('join', joins.map(x => x.t.t).join('|')); return location.href.split('?')[0] + '?' + p; }
+function act(a) {
+  if (a === 'block') { toast(`${T.t} added to Blocks`); return AppShell.openPanel({ kind: 'blocks' }); }
+  if (a === 'back') return void (location.href = 'index.html');
+  if (a === 'open') return openPicker();
+  if (a === 'csv') return download(`${slugify(T.t)}-sample.csv`, sampleCsv(), 'text/csv');
+  if (a === 'json') { const idx = visIdx(); return download(`${slugify(T.t)}-sample.json`, JSON.stringify(rows.map(r => Object.fromEntries(idx.map(j => [F[j].name, r[j]]))), null, 2), 'application/json'); }
+  if (a === 'submit') return $('dlg-submit').showModal();
+  if (a === 'undo') return undo();
+  if (a === 'redo') return redo();
+  if (a === 'reset') { snap(); for (let i = joins.length - 1; i >= 0; i--) removeJoin(i, false); F.forEach((f, j) => { f.hidden = f.src === 'table' && j >= 16; }); showAll = false; compact = false; view = 'profile'; sel = defaultSel(); return renderAll(); }
+  if (a === 'fj') { setCp(true); return setFv('joins'); }
+  if (a.startsWith('v-')) { snap(); return setView(a.slice(2)); }
+  if (a === 'compact') { compact = !compact; renderGrid(); return renderMenus(); }
+  if (a === 'allf') { snap(); showAll = !showAll; renderFields(); renderGrid(); renderApi(); return renderMenus(); }
+  if (a === 'link') return copy(viewLink(), 'Link copied');
+  if (a === 'apicopy') return copy($('get-code').textContent.replace(/ ← change filter here/g, ''), 'API call copied');
+  if (a === 'sqlcopy') return copy($('sql').value, 'SQL copied');
+}
+
+/* ── Open table ── */
+let pickMode = 'table';
+$('crumb-t').addEventListener('click', () => openPicker('table'));
+$('crumb-db').addEventListener('click', () => openPicker('db'));
+function openPicker(mode = 'table') {
+  pickMode = mode; $('open-title').textContent = mode === 'db' ? 'Open database' : 'Open table';
+  $('open-q').placeholder = mode === 'db' ? `Search ${new Set(CAT.tables.map(t => t.d)).size} databases…` : `Search ${fmt(CAT.tables.length)} tables…`;
+  $('open-q').value = ''; renderPicker(); $('dlg-open').showModal(); $('open-q').focus();
+}
+function renderPicker() {
+  const q = $('open-q').value.trim().toLowerCase();
+  if (pickMode === 'db') {
+    const by = {}; CAT.tables.forEach(t => { by[t.d] = (by[t.d] || 0) + 1; });
+    const ds = Object.keys(by).filter(d => !q || d.toLowerCase().includes(q)).sort((a, b) => (b === T.d) - (a === T.d) || a.localeCompare(b));
+    $('open-list').innerHTML = ds.map(d => `<button class="pick-t${d === T.d ? ' cur' : ''}" data-db="${esc(d)}">${esc(d)}<span>${by[d]} tables</span></button>`).join('') || '<p class="note" style="padding:12px 20px">No database matches.</p>';
+    return;
+  }
+  const list = CAT.tables.filter(t => !q || t.t.toLowerCase().includes(q) || t.d.toLowerCase().includes(q));
+  const dbs = [...new Set(list.map(t => t.d))].sort((a, b) => (b === T.d) - (a === T.d) || a.localeCompare(b));
+  let n = 0;
+  $('open-list').innerHTML = dbs.map(d => { if (n > 220) return ''; const ts = list.filter(t => t.d === d); n += ts.length;
+    return `<div class="pick-db">${esc(d)}</div>` + ts.map(t => `<button class="pick-t${t === T ? ' cur' : ''}" data-d="${esc(t.d)}" data-t="${esc(t.t)}">${esc(t.t)}<span>${t.r ? short(t.r) : ''}</span></button>`).join(''); }).join('') || '<p class="note" style="padding:12px 20px">No table matches.</p>';
+}
+$('open-q').addEventListener('input', renderPicker);
+$('open-list').addEventListener('click', e => { const d = e.target.closest('[data-db]'); if (d) { $('dlg-open').close(); return load(d.dataset.db); } const b = e.target.closest('[data-t]'); if (!b) return; $('dlg-open').close(); load(b.dataset.d, b.dataset.t); });
+
+function closePops() { document.querySelectorAll('.pop.open').forEach(p => p.classList.remove('open')); }
+
+/* ── Submit a dataset · Report a data issue ── */
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
+$('s-url').addEventListener('input', () => {
+  const ok = /^https?:\/\/\S+\.\S+/.test($('s-url').value.trim());
+  const keys = ['—', 'State', 'State FIPS', 'County FIPS', 'ZIP', 'Year', 'Company number', 'EIN'];
+  const found = [['district_name', '—'], ['st', 'State'], ['cnty_fips', 'County FIPS'], ['school_year', 'Year'], ['enrollment', '—']];
+  $('s-keys').innerHTML = ok ? '<p class="note">Columns found, and the key each one matches:</p>' + found.map(([c, k]) => `<div class="map-row"><span>${c}</span>${icon('arrow-left', 16).replace('<svg', '<svg style="transform:rotate(180deg)"')}<select class="in">${keys.map(o => `<option${o === k ? ' selected' : ''}>${o}</option>`).join('')}</select></div>`).join('') : '<p class="note">Columns appear here once a link is added.</p>';
+});
+$('submit-form').addEventListener('submit', e => { e.preventDefault(); $('s-go').click(); });
+$('s-go').addEventListener('click', () => { if (!$('s-url').value.trim()) { $('s-url').focus(); return; } $('dlg-submit').close(); $('submit-form').reset(); $('s-keys').innerHTML = '<p class="note">Columns appear here once a link is added.</p>'; toast('Submitted for review'); });
+$('report').addEventListener('click', () => { $('r-field').innerHTML = '<option>The whole table</option>' + F.map(f => `<option>${esc(f.name)}</option>`).join(''); $('dlg-report').showModal(); });
+$('r-go').addEventListener('click', () => { $('dlg-report').close(); $('r-text').value = ''; toast('Report sent'); });
+
+/* ── keys ── */
+document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeDD(); if (!e.target.closest('.menu')) closeMenus(); if (!e.target.closest('.pop, .dock')) closePops(); });
+document.addEventListener('keydown', e => {
+  if (tableKey(e)) return e.preventDefault();
+  const typing = e.target.closest('input, textarea, select');
+  if (e.key === 'Escape') { const menuOpen = !$('dd').hidden; closeMenus(); closePops(); closeDD(); if (!menuOpen && !typing && $('sm-q').value) smClear(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); openPicker(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+});
+
+// lists: once an item is clicked, the arrow keys move through the list and Enter or Space acts on the highlighted item (parts/appshell.js)
+AppShell.lists([
+  { list: '#fields', item: 'li[data-vis]' },
+  { list: '#fjoins', item: '.jrow' },
+  { list: '#sm-menu', item: '.sm-row' },
+  { list: '#sm-results', item: '.sm-res', from: '#sm-q' },
+  { list: '#open-list', item: '.pick-t', from: '#open-q' },
+  { list: '#dd', item: '.mi:not([disabled])', auto: () => !$('dd').hidden },
+]);
+
+/* ── LeftSidePanel: the four-block button opens it, the x closes it, the grip resizes it (300–640px, kept; a double click resets) ── */
+let cpOpen = false;
+const savedW = +localStorage.getItem('lab-ls-w'); if (savedW) $('ls-wrap').style.setProperty('--lsw', savedW + 'px');
+const markRows = () => document.querySelectorAll('[data-fvopen]').forEach(r => r.classList.toggle('on', cpOpen && fv === r.dataset.fvopen));
+function setCp(on) { cpOpen = on; $('ls-wrap').classList.toggle('open', on); renderTabs(); markRows(); }
+$('cp-x').addEventListener('click', () => setCp(false));
+{ const h = $('ls-handle'), shell = document.querySelector('.shell'), wrap = $('ls-wrap');
+  const to = x => { const w = Math.round(Math.max(300, Math.min(640, x - $('ls-panel').getBoundingClientRect().left))); wrap.style.setProperty('--lsw', w + 'px'); };
+  h.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); h.setPointerCapture(e.pointerId); shell.classList.add('ls-drag'); });
+  h.addEventListener('pointermove', e => { if (h.hasPointerCapture(e.pointerId)) to(e.clientX); });
+  const stop = () => { if (!shell.classList.contains('ls-drag')) return; shell.classList.remove('ls-drag'); localStorage.setItem('lab-ls-w', parseInt(getComputedStyle(wrap).getPropertyValue('--lsw')) || 400); };
+  h.addEventListener('pointerup', stop); h.addEventListener('lostpointercapture', stop);
+  h.addEventListener('dblclick', () => { wrap.style.removeProperty('--lsw'); localStorage.removeItem('lab-ls-w'); });
+  h.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); to($('ls-panel').getBoundingClientRect().right + (e.key === 'ArrowLeft' ? -24 : 24)); });
+}
+
+/* ── AppShell (parts/appshell.js): v3's shell, header, right panel and theme button ── */
+const NCARDS = window.NYSGPT?.cards || [];
+AppShell.init({
+  title: 'NYSgpt', themeRow: true, pageBite: '', onTheme: () => renderPreview(), onDesign: () => { renderGrid(); renderSqlOut(); },
+  storeKey: 'sketch-lucide-v2', root: '../../public/',
+  tileSelector: '.lab-no-tiles', keyOf: el => el.dataset.k, itemKey: c => c.slug,
+  get: k => { const c = NCARDS.find(x => x.slug === k); return c && { title: c.title, group: c.group || '', noun: c.kind, color: '#033882', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${window.NYSGPT.kindIcon?.[c.kind] || ''}</svg>`, desc: c.desc }; },
+  open: k => { location.href = `index.html#${k}`; },
+  tryApi: k => { location.href = `index.html#${k}`; },
+  copy: (t, label) => copy(t, label), copyAlt: () => {},
+  search: () => $('q'), refresh: () => {},
+  shortcuts: [['Open a table', '⌘', '+', 'O'], ['Search (the menu\'s quick search while the menu is open)', '/'], ['Run the SQL', '⌘', '+', '↵'], ['Undo', '⌘', '+', 'Z'], ['Redo', 'Shift', '+', '⌘', '+', 'Z']],
+});
+$('side-toggle').addEventListener('click', () => {
+  const open = $('side-wrap').classList.toggle('open');
+  AppShell.reflow();
+  $('side-toggle').innerHTML = icon(open ? 'panel-left-close' : 'panel-left-open');
+});
+$('sb-toggle').addEventListener('click', () => AppShell.togglePanel());
+// the NYSgpt title in the AppShellHeader opens and closes the SideBarMenu
+{ const ht = document.querySelector('.hdr-title'); if (ht) { ht.setAttribute('role', 'button'); ht.tabIndex = 0; ht.setAttribute('aria-label', 'Open the menu');
+  ht.addEventListener('click', () => $('side-toggle').click()); ht.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('side-toggle').click(); } }); } }
+/* ── SideBarMenu views: Menu, search results (typing in the quick search; the header stays Menu), Browse (v3's sidebar, with a back arrow) ── */
+let smv = 'menu';
+function smView(v) {
+  smv = v;
+  $('sm-menu').hidden = v !== 'menu'; $('sm-results').hidden = v !== 'search'; $('sm-browse').hidden = v !== 'browse'; $('sm-search').hidden = v === 'browse';
+  $('sm-title').textContent = v === 'browse' ? 'Browse' : 'Menu';
+  $('sm-lead').innerHTML = v !== 'browse' ? '<span class="sb-dot"></span>' : `<button type="button" class="sb-btn" id="sm-back" aria-label="Back to Menu">${icon('arrow-left', 16)}</button>`;
+  $('side-menus').scrollTop = 0;
+}
+$('sm-lead').addEventListener('click', e => { if (e.target.closest('#sm-back')) { $('sm-q').value = ''; smView('menu'); } });
+function renderSmResults() {
+  const q = $('sm-q').value.trim().toLowerCase(), hits = CAT.tables.filter(t => t.t.toLowerCase().includes(q) || t.d.toLowerCase().includes(q)).slice(0, 60);
+  const dbs = [...new Set(hits.map(t => t.d))];
+  $('sm-results').innerHTML = hits.length ? dbs.map(d => `<p class="sm-rh">${esc(d)}</p>` + hits.filter(t => t.d === d).map(t => `<button type="button" class="sm-res" data-d="${esc(t.d)}" data-t="${esc(t.t)}"><b>${esc(t.t)}</b><span>${t.r ? short(t.r) : ''}</span></button>`).join('')).join('') : `<p class="sm-none">No tables match “${esc($('sm-q').value)}”.</p>`;
+}
+$('sm-q').addEventListener('input', () => { if ($('sm-q').value.trim()) { if (smv !== 'search') smView('search'); renderSmResults(); } else smView('menu'); });
+$('sm-q').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); smClear(); $('sm-q').blur(); } });
+// the quick search's x clears it; Esc clears it too, even after the search box has lost focus
+function smClear() { $('sm-q').value = ''; $('sm-x').hidden = true; if ($('sm-k')) $('sm-k').hidden = false; smView('menu'); }
+$('sm-x').addEventListener('mousedown', e => e.preventDefault());
+$('sm-x').addEventListener('click', e => { e.preventDefault(); smClear(); $('sm-q').focus(); });
+$('sm-q').addEventListener('input', () => { const v = !!$('sm-q').value; $('sm-x').hidden = !v; if ($('sm-k')) $('sm-k').hidden = v; });
+$('sm-close').addEventListener('click', () => { if ($('side-wrap').classList.contains('open')) $('side-toggle').click(); });
+
+$('sm-results').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) load(b.dataset.d, b.dataset.t); });
+// Browse: v3's Filter, Type and View; a category opens it on the home page, a database or table opens here
+{ const NC = window.NYSGPT?.cards || [], DBG = Object.fromEntries(NC.filter(c => c.kind === 'data').map(c => [c.title, c.group])), T2D = {}; CAT.tables.forEach(t => { T2D[t.t] ??= t.d; });
+  const grpOf = c => c.group || DBG[c.kind === 'data' ? c.title : T2D[c.title]] || 'Other', GR = {}; NC.forEach(c => { const g = grpOf(c); GR[g] = (GR[g] || 0) + 1; });
+  $('h-grp').innerHTML = Object.keys(GR).sort().map(g => `<li><button type="button" data-hcat="category-${g.toLowerCase().replace(/[^a-z0-9]+/g, '-')}"><span class="cat-name">${esc(g)}</span><span class="n">${GR[g]}</span></button></li>`).join('');
+  const BYDB = {}; CAT.tables.forEach(t => { (BYDB[t.d] ||= []).push(t); });
+  $('h-db').innerHTML = Object.keys(BYDB).sort().map(d => `<li class="tree"><div class="row"><button type="button" data-hdb="${esc(d)}"><span class="cat-name">${esc(d)}</span><span class="n">${BYDB[d].length}</span></button><button type="button" class="chev" data-hchev aria-label="Show tables">${icon('chevron-up', 16)}</button></div><div class="tree-body"><div><ul class="cat-list tbl-list">${BYDB[d].map(t => `<li><button type="button" data-hdb="${esc(d)}" data-ht="${esc(t.t)}"><span class="cat-name">${esc(t.t)}</span></button></li>`).join('')}</ul></div></div></li>`).join('');
+}
+$('sm-browse').addEventListener('click', e => {
+  const tr = e.target.closest('[data-htree]'); if (tr) return tr.closest('.tree').classList.toggle('open');
+  const cg = e.target.closest('[data-hcat]'); if (cg) return void (location.href = `index.html#${cg.dataset.hcat}`);
+  const ch = e.target.closest('[data-hchev]'); if (ch) return ch.closest('.tree').classList.toggle('open');
+  const db = e.target.closest('[data-hdb]'); if (db) return load(db.dataset.hdb, db.dataset.ht || null);
+  const sw = e.target.closest('.switch'); if (sw) sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true'));
+});
+{ const REC = ['1K', '10K', '100K', '1M', '10M', '100M', '1B', 'All'];
+  const pct = r => r.style.setProperty('--pct', ((r.value - r.min) / (r.max - r.min) * 100) + '%');
+  const yrs = () => { const v = +$('h-years').value; $('h-years-val').textContent = v === 1 ? '2026' : `${2027 - v}–2026`; pct($('h-years')); };
+  const rec = () => { const v = +$('h-records').value; $('h-records-val').textContent = REC[v]; $('h-records-chip').textContent = v ? 'Paid' : 'Free'; pct($('h-records')); };
+  $('h-years').addEventListener('input', yrs); $('h-records').addEventListener('input', rec); yrs(); rec();
+  $('h-reset').addEventListener('click', () => { $('h-years').value = 1; $('h-records').value = 0; yrs(); rec(); $('h-all').setAttribute('aria-checked', 'false'); document.querySelectorAll('#sm-browse .type-check input').forEach(i => { i.checked = false; }); });
+}
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input, textarea, select')) { e.preventDefault(); ($('side-wrap').classList.contains('open') ? $('sm-q') : $('q')).focus(); } });   // "/": the menu's quick search while the menu is open, the Lab search otherwise
+
+// the SideBarMenu's and the LeftSidePanel's Split View corner tabs (AppShell's bite, nsrgpt's CornerClose): its x closes the panel
+$('ls-panel').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'left')); $('sidebar').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'side')); AppShell.fitBites();
+document.addEventListener('click', e => { if (e.target.closest('[data-bx="left"]')) setCp(false); if (e.target.closest('[data-bx="side"]') && $('side-wrap').classList.contains('open')) $('side-toggle').click(); });
+
+/* ── start: ?db=…&table=… (a database alone opens its largest table) ── */
+const P = new URLSearchParams(location.search);
+load(P.get('db') || 'Bills', P.get('table'), { view: P.get('view'), field: P.get('field'), joins: (P.get('join') || '').split('|').filter(Boolean) });
+</script>
+</body>
+</html>
