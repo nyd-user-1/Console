@@ -1345,5 +1345,6 @@ document.addEventListener('click', e => { if (e.target.closest('[data-bx="left"]
 const P = new URLSearchParams(location.search);
 load(P.get('db') || 'Bills', P.get('table'), { view: P.get('view'), field: P.get('field'), joins: (P.get('join') || '').split('|').filter(Boolean) });
 </script>
+<script src="parts/charts-menu.js?v=1795958972"></script>
 </body>
 </html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../../">
+<script>(t => document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)))(localStorage.getItem('theme') || 'dark');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heatmap · NYSgpt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="parts/nysgpt-cards-data.js"></script>
+<script src="parts/appshell.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<link rel="stylesheet" href="parts/sbm.css">
+<link rel="stylesheet" href="charts/lib/charts.css?v=1795958972">
+</head>
+<body>
+<div class="shell">
+<div class="side-wrap" id="side-wrap">
+  <aside class="sidebar" id="sidebar">
+    <header class="app-header side-header"><span id="sm-lead"><span class="sb-dot"></span></span><h2 class="sb-title" id="sm-title">Menu</h2><button type="button" class="sb-btn" id="sm-close" data-vi="x" aria-label="Close the menu"></button></header>
+    <div class="side-body thin-scrollbar" id="side-menus">
+      <label class="sm-search" id="sm-search"><span data-vi="search" data-s="15"></span><input id="sm-q" placeholder="Search..." autocomplete="off" spellcheck="false" aria-label="Quick search"><button type="button" class="sm-x" id="sm-x" data-vi="x" data-s="14" aria-label="Clear the search" hidden></button><kbd class="kbd" id="sm-k">/</kbd></label>
+      <div id="sm-menu">
+        <div class="sm-row" data-href="./"><button class="sm-label">Home</button></div>
+        <div class="sm-row" data-href="lab.html"><button class="sm-label">Lab</button></div>
+      </div>
+      <div class="sm-results" id="sm-results" hidden></div>
+    </div>
+    <button type="button" class="kbd-hint" id="kbd-hint" aria-label="Keyboard shortcuts"><span class="keys"><kbd class="kbd">Shift</kbd><span class="shortcut-plus">+</span><kbd class="kbd">?</kbd></span></button>
+  </aside>
+</div>
+  <main class="frame" id="frame">
+    <header class="app-header"><button class="round" id="side-toggle" aria-label="Toggle sidebar" data-vi="panel-left-open"></button><span class="sp"></span><button class="round" id="ch-prev" data-vi="chevron-left"></button><button class="round" id="ch-next" data-vi="chevron-right"></button><button class="round" id="sb-toggle" aria-label="Switchboard" data-vi="messages-square"></button></header>
+    <div class="frame-body"><div class="vz-frame" id="scroll">
+      <div class="vz-host" id="vz"></div>
+      <div class="vz-foot"><span class="vz-name">Heatmap</span><div class="vz-ctl" id="vz-ctl" hidden></div></div>
+    </div></div>
+  </main>
+</div>
+<script>window.CHART_ID = 'heatmap'; window.HOME = './';</script>
+<script src="parts/charts-menu.js?v=1795958972"></script>
+<script src="charts/lib/viz-core.js?v=1795958972"></script>
+<script src="charts/lib/viz-charts.js?v=1795958972"></script>
+<script src="charts/lib/page.js?v=1795958972"></script>
+</body>
+</html>
