@@ -18,7 +18,7 @@
   // the standard keys: the shared columns that let one table join another
   const KEY_NAMES = new Set(['state', 'state_code', 'state_fips', 'county', 'county_fips', 'fips', 'zip', 'zip_code', 'zipcode', 'year', 'fiscal_year', 'record_fiscal_year', 'record_date', 'cycle', 'ein', 'cik', 'company_id', 'npi', 'naics', 'bill_number', 'session', 'district', 'patent_id', 'nucid']);
   // each database's source (made up for the sketch; to be filled from the build)
-  const SOURCES = { 'AI Chips and Data Centers': 'Epoch AI', 'AI Models and Benchmarks': 'Epoch AI', 'Open-Source AI Models': 'Hugging Face', 'Bills': 'Congress.gov and state legislatures', 'Votes': 'Congress.gov and state legislatures', 'Legislators and Committees': 'Congress.gov and state legislatures', 'New York Bills': 'New York State Legislature', 'New York State Budget': 'New York State Division of the Budget', 'Campaign Donations': 'FEC', 'Campaign Spending': 'FEC', 'Candidates and Committees': 'FEC', 'Lobbying': 'U.S. Senate Lobbying Disclosure', 'Political Organizations': 'IRS', 'Nonprofits': 'IRS', 'Employee Benefit Plans': 'U.S. Department of Labor', 'Federal Contracts': 'USAspending.gov', 'Federal Grants and Loans': 'USAspending.gov', 'Federal Budget and Accounts': 'U.S. Treasury', 'Federal Debt and Interest Rates': 'U.S. Treasury', 'Federal Trust Funds': 'U.S. Treasury', 'Electricity Demand': 'EIA', 'Electricity Prices': 'EIA', 'Power Generation and Fuel Mix': 'EIA', 'Power Plants and Utilities': 'EIA', 'Solar Energy': 'NREL', 'Health Care Prices': 'CMS', 'Health Care Providers': 'CMS', 'Health Insurance Plans and Networks': 'CMS', 'Child Care': 'NYS OCFS', 'Eligible Voters': 'U.S. Census Bureau', 'Election Results': 'State election offices', 'Nuclear Experiments': 'IAEA', 'Nuclear Reaction Data': 'NNDC', 'Nuclear Structure and Decay': 'NNDC', 'Nuclear Science Papers': 'NNDC', 'Research Papers': 'arXiv', 'Tariffs and Trade': 'USITC', 'U.S. Law': 'Office of the Law Revision Counsel', 'Vehicle Safety': 'NHTSA', 'Political Advertising': 'Google and Meta ad libraries', 'SEC Filings': 'SEC EDGAR', 'SEC Financial Statements': 'SEC EDGAR', 'SEC Fund Holdings': 'SEC EDGAR', 'SEC Insider Trading': 'SEC EDGAR' };
+  const SOURCES = { 'AI Chips and Data Centers': 'Epoch AI', 'AI Models and Benchmarks': 'Epoch AI', 'Open-Source AI Models': 'Hugging Face', 'Bills': 'Congress.gov and state legislatures', 'Votes': 'Congress.gov and state legislatures', 'Legislators and Committees': 'Congress.gov and state legislatures', 'New York Bills': 'New York State Legislature', 'New York State Budget': 'New York State Division of the Budget', 'Campaign Donations': 'FEC', 'Campaign Spending': 'FEC', 'Candidates and Committees': 'FEC', 'Lobbying': 'U.S. Senate Lobbying Disclosure', 'Political Organizations': 'IRS', 'Nonprofits': 'IRS', 'Employee Benefit Plans': 'U.S. Department of Labor', 'Federal Contracts': 'USAspending.gov', 'Federal Grants and Loans': 'USAspending.gov', 'Federal Budget and Accounts': 'U.S. Treasury', 'Federal Debt and Interest Rates': 'U.S. Treasury', 'Federal Trust Funds': 'U.S. Treasury', 'Electricity Demand': 'EIA', 'Electricity Prices': 'EIA', 'Power Generation and Fuel Mix': 'EIA', 'Power Plants and Utilities': 'EIA', 'Solar Energy': 'NREL', 'Health Care Prices': 'CMS', 'Health Care Providers': 'CMS', 'Health Insurance Plans and Networks': 'CMS', 'Child Care': 'NYS OCFS', 'Eligible Voters': 'U.S. Census Bureau', 'Election Results': 'State election offices', 'Nuclear Experiments': 'IAEA', 'Nuclear Reaction Data': 'NNDC', 'Nuclear Structure and Decay': 'NNDC', 'Nuclear Science Papers': 'NNDC', 'Research Papers': 'arXiv', 'Tariffs and Trade': 'USITC', 'U.S. Law': 'Office of the Law Revision Counsel', 'Vehicle Safety': 'NHTSA', 'Political Advertising': 'Google and Meta ad libraries', 'SEC Filings': 'SEC EDGAR', 'SEC Financial Statements': 'SEC EDGAR', 'SEC Fund Holdings': 'SEC EDGAR', 'SEC Insider Trading': 'SEC EDGAR', 'Data Commons': 'Data Commons', 'Financial Surveys': 'CFPB', 'Consumer Credit': 'CFPB', 'Mortgage Lending': 'CFPB', 'Code of Federal Regulations': 'eCFR (NARA)', 'Government Domains and Websites': 'CISA', 'Disasters and Flood Insurance': 'FEMA', 'Consumer Complaints': 'CFPB', 'Federal Register': 'Federal Register (NARA)', 'NIH Research Grants': 'NIH', 'Cybersecurity': 'CISA', 'Banks': 'FDIC', 'Utility Rate Database': 'OpenEI', 'Federal Jobs': 'USAJOBS (OPM)', 'FERC Forms and Filings': 'FERC', 'DOE Research': 'OSTI (DOE Office of Scientific and Technical Information)' };
   const sourceOf = d => SOURCES[d] || (/^Patent/.test(d) ? 'USPTO' : 'NYSgpt');
   // source logos (2026-11-27): agency seals from govblock's bucket, repo logos from nsrgpt and NYSgpt; a parent agency's seal where the source is one of its offices
   const LOGOS = { 'AI Chips and Data Centers': 'epoch.svg', 'AI Models and Benchmarks': 'epoch.svg', 'Open-Source AI Models': 'huggingface.svg', 'Bills': 'us-congress.avif', 'Votes': 'us-congress.avif', 'Legislators and Committees': 'us-congress.avif',
@@ -27,7 +27,7 @@
     'Federal Debt and Interest Rates': 'treasury.avif', 'Federal Trust Funds': 'treasury.avif', 'Electricity Demand': 'doe.avif', 'Electricity Prices': 'doe.avif', 'Power Generation and Fuel Mix': 'doe.avif', 'Power Plants and Utilities': 'doe.avif',
     'Solar Energy': 'google.svg', 'Health Care Prices': 'hhs.avif', 'Health Care Providers': 'hhs.avif', 'Health Insurance Plans and Networks': 'hhs.avif', 'Eligible Voters': 'commerce.avif', 'Nuclear Experiments': 'iaea-nds.png',
     'Nuclear Reaction Data': 'nndc.jpg', 'Nuclear Structure and Decay': 'nndc.jpg', 'Nuclear Science Papers': 'nndc.jpg', 'Research Papers': 'arxiv.png', 'Tariffs and Trade': 'usitc.avif', 'U.S. Law': 'us-house.avif', 'Vehicle Safety': 'dot.avif',
-    'Political Advertising': 'google.svg', 'SEC Filings': 'sec.avif', 'SEC Financial Statements': 'sec.avif', 'SEC Fund Holdings': 'sec.avif', 'SEC Insider Trading': 'sec.avif', 'App Records': 'nysgpt.svg' };
+    'Political Advertising': 'google.svg', 'SEC Filings': 'sec.avif', 'SEC Financial Statements': 'sec.avif', 'SEC Fund Holdings': 'sec.avif', 'SEC Insider Trading': 'sec.avif', 'App Records': 'nysgpt.svg', 'Data Commons': 'datacommons.png', 'Financial Surveys': 'bureau-of-consumer-financial-protection.avif', 'Consumer Credit': 'bureau-of-consumer-financial-protection.avif', 'Mortgage Lending': 'bureau-of-consumer-financial-protection.avif', 'Code of Federal Regulations': 'national-archives-and-records-administration.avif', 'Government Domains and Websites': 'department-of-homeland-security.avif', 'Disasters and Flood Insurance': 'department-of-homeland-security.avif', 'Consumer Complaints': 'bureau-of-consumer-financial-protection.avif', 'Federal Register': 'national-archives-and-records-administration.avif', 'NIH Research Grants': 'hhs.avif', 'Cybersecurity': 'department-of-homeland-security.avif', 'Banks': 'federal-deposit-insurance-corporation.avif', 'Utility Rate Database': 'doe.avif', 'Federal Jobs': 'office-of-personnel-management.avif', 'FERC Forms and Filings': 'federal-energy-regulatory-commission.avif', 'DOE Research': 'doe.avif' };
   const logoOf = d => LOGOS[d] ? 'parts/logos/' + LOGOS[d] : /^Patent/.test(d) ? 'parts/logos/commerce.avif' : null;
 
   /* ── loading ── */
@@ -253,5 +253,37 @@
     .lp-tip span { opacity: .7; }`;
   document.head.appendChild(css);
 
-  window.LabCore = { esc, fmt, short, slugify, snake, hash, rng, STATES, ST, KEY_NAMES, sourceOf, logoOf, loadCatalog, loadSample, sampleOf, pickTable, kindOf, synth, build, isNum, stateCol, counts, bestField, render, tips };
+  /* ── Wikidata keys: the property behind a standard key column (checked on wikidata.org 2026-11-28); two tables whose columns share a property can join, even across databases ── */
+  const WIKIDATA = [
+    [/^(state_fips|statefp|state_fips_code|st_fips)$/, 'P5087', 'FIPS state code'], [/^(state_code|state_abbr|stusps|state_cd|state_postal)$/, 'P5086', 'state code'],
+    [/^(county_fips|countyfp|county_fips_code|fips)$/, 'P882', 'FIPS county code'], [/^(zip|zip_code|zipcode|zip5|postal_code)$/, 'P281', 'postal code'],
+    [/^(cik|cik_number|sec_cik)$/, 'P5531', 'SEC Central Index Key'], [/^(ein|irs_ein|employer_id_number)$/, 'P1297', 'IRS EIN'],
+    [/^(npi|npi_number)$/, 'P9450', 'National Provider Identifier'], [/^(naics|naics_code)$/, 'P3224', 'NAICS code'],
+    [/^(uei|recipient_uei|sam_uei|uei_sam)$/, 'P9955', 'SAM ID'], [/^(duns|duns_number|recipient_duns)$/, 'P2771', 'D-U-N-S number'],
+    [/^doi$/, 'P356', 'DOI'], [/^orcid$/, 'P496', 'ORCID iD'], [/^(ror|ror_id)$/, 'P6782', 'ROR ID'], [/^(issn|journal_issn)$/, 'P236', 'ISSN'],
+    [/^lei$/, 'P1278', 'Legal Entity Identifier'], [/^(ticker|ticker_symbol)$/, 'P249', 'ticker symbol'], [/^(bioguide|bioguide_id)$/, 'P1157', 'US Congress Bio ID'],
+    [/^(cand_id|candidate_id|fec_id|cmte_id|committee_id)$/, 'P1839', 'FEC ID'], [/^(eia_plant_id|plant_id|plant_code|orispl_code)$/, 'P10682', 'EIA plant ID'],
+    [/^(eiaid|eia_id|utility_id|utility_id_eia)$/, 'P10712', 'EIA utility ID'], [/^(iso2|iso_alpha2|country_iso2)$/, 'P297', 'ISO country code'], [/^(iso3|iso_alpha3|country_iso3)$/, 'P298', 'ISO 3-letter country code'],
+  ];
+  const wikidataOf = n => { const k = String(n).toLowerCase(), m = WIKIDATA.find(([re]) => re.test(k)); return m ? { pid: m[1], label: m[2] } : null; };
+  /* ── linked values: a value that names one of our sources (or another name for it) or a U.S. state points to its Wikipedia entry (parts/nysgpt-about.js) ── */
+  let ENT = null;
+  function entityOf(v) {
+    const A = window.NYS_ABOUT; if (!A) return null;
+    if (!ENT) {
+      ENT = new Map();
+      Object.entries(A.entities || {}).forEach(([k, e]) => [k, e.title, ...((e.wme && e.wme.aka) || [])].forEach(n => { if (n && n.length > 3) ENT.set(n.toLowerCase(), { kind: 'source', key: k }); }));
+      Object.keys(A.places || {}).forEach(k => ENT.set(k.toLowerCase(), { kind: 'place', key: k }));
+    }
+    const s = String(v ?? '').trim().toLowerCase();
+    return s.length > 3 && s.length < 90 ? ENT.get(s) || null : null;
+  }
+  function entityCard(x) {
+    const A = window.NYS_ABOUT || {};
+    if (x.kind === 'place') { const p = A.places[x.key]; return p && { title: p.title, text: p.abstract, img: p.img, url: p.url }; }
+    const e = A.entities[x.key]; if (!e) return null;
+    return { title: e.title, text: (e.wme && e.wme.abstract || (e.dbp && (e.dbp.facts.find(f => f[0] === 'Description') || [])[1]) || '').slice(0, 320), img: (e.wme && e.wme.img) || (e.dbp && e.dbp.thumb), url: (e.wme && e.wme.url) || (e.dbp && e.dbp.uri) };
+  }
+
+  window.LabCore = { wikidataOf, entityOf, entityCard, esc, fmt, short, slugify, snake, hash, rng, STATES, ST, KEY_NAMES, sourceOf, logoOf, loadCatalog, loadSample, sampleOf, pickTable, kindOf, synth, build, isNum, stateCol, counts, bestField, render, tips };
 })();

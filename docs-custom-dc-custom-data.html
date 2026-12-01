@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(t => document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)))(localStorage.getItem('theme') || 'dark');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prepare and load your own data · NYSgpt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="parts/nysgpt-cards-data.js"></script>
+<script src="parts/appshell.js"></script>
+<script src="parts/glossary.js"></script><script src="parts/docs-nav.js"></script><script src="parts/inset-panels.js"></script>
+<link rel="stylesheet" href="parts/sbm.css">
+<style>
+  :root {
+    --lp-text: rgb(var(--as-ink-rgb)); --lp-muted: rgba(var(--as-ink-rgb),.58); --lp-faint: rgba(var(--as-ink-rgb),.4); --lp-line: var(--as-line-2); --lp-tip-bg: var(--acc); --lp-tip-text: #fff;
+    --paper: var(--as-surface);
+    --paper-text: rgb(var(--as-ink-rgb));
+    --paper-muted: rgba(var(--as-ink-rgb),.58);
+    --paper-faint: rgba(var(--as-ink-rgb),.4);
+    --paper-rule: rgb(var(--as-ink-rgb));
+    --paper-rule-soft: rgba(var(--as-ink-rgb),.08);
+    --paper-quiet: rgba(var(--as-ink-rgb),.035);
+    --paper-strong: var(--as-strong);
+    --font-display: "Fraunces", Georgia, serif;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --col-max: 1200px;
+    --gutter: 48px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--paper-text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+
+  /* ── shell: log panel | frame | switchboard ── */
+  /* ── AppShell (components/AppLayout.tsx): 18px gutter, 240px sidebar, 500ms ease-in-out ── */
+  /* AppShellHeader: the frame's and the sidebar's top row, ruled off like the AppShell border */
+
+  .side-wrap { flex-shrink: 0; width: 0; margin-right: 0; overflow: hidden; display: flex; justify-content: flex-end; transition: width .5s ease-in-out, margin-right .5s ease-in-out; }
+  .side-wrap.open { width: 240px; margin-right: 18px; }
+  .sidebar { flex-shrink: 0; width: 240px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .side-header { gap: 10px; }
+  .sm-search [data-icon] svg { width: 15px; height: 15px; }
+  .brand-mark svg { display: block; width: 26px; height: 26px; }
+  .brand-word { font-family: "Fraunces", Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+  .side-body h3 { margin: 0; font-size: 15px; font-weight: 600; }
+
+  .side-sec { margin-top: 28px; }
+  #sm-browse .sb-count { max-width: 42%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #sm-browse { margin: 12px -20px -20px; border-top: 1px solid rgba(var(--as-ink-rgb),.08); }
+  .side-sec h3 { margin-bottom: 8px; }
+  .type-check { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; cursor: pointer; }
+  /* minimalist scrollbar (app/globals.css .thin-scrollbar) */
+  .thin-scrollbar { --thumb: rgba(0,0,0,.22); }
+  .thin-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-track, .thin-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-thumb { background: var(--thumb); background-clip: padding-box; border: 3px solid transparent; border-radius: 9999px; }
+  @supports not selector(::-webkit-scrollbar) { .thin-scrollbar { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } }
+  /* LeftSidePanel (2026-11-27): the RightSidePanel's mirror, pushed in between the SideBarMenu and the frame with the same width
+     animation; Fields and Joins live here. Its grip sits in the 18px gap and resizes it. */
+  .ls-wrap { position: relative; flex-shrink: 0; display: flex; justify-content: flex-end; width: 0; padding-right: 0; overflow: hidden; transition: width .5s ease-in-out, padding-right .5s ease-in-out; }
+  .ls-wrap.open { width: calc(var(--lsw, 400px) + 18px); padding-right: 18px; }
+  .shell.ls-drag .ls-wrap { transition: none; }
+  .shell.ls-drag, .shell.ls-drag * { cursor: col-resize !important; user-select: none; }
+  .ls-panel { position: relative; flex-shrink: 0; display: flex; flex-direction: column; width: var(--lsw, 400px); height: 100%; overflow: visible; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  html[data-radius] .ls-panel { border-radius: var(--as-r); }
+  .ls-header { gap: 4px; padding: 0 12px 0 10px; }
+  .ls-wrap.open .bite { display: block; }
+  .ls-handle { position: absolute; top: 50%; right: 0; z-index: 5; display: flex; align-items: center; justify-content: center; width: 18px; height: 64px; translate: 0 -50%; cursor: col-resize; touch-action: none; outline: none; }
+  .ls-handle span { width: 4px; height: 32px; border-radius: 999px; background: rgba(var(--as-ink-rgb),.18); transition: background-color .15s; }
+  .ls-handle:hover span, .ls-handle:focus-visible span, .shell.ls-drag .ls-handle span { background: var(--as-strong); }
+  .ls-body { flex: 1; min-height: 0; overflow-y: auto; border-radius: 0 0 15px 15px; }
+  /* the LeftSidePanel's Dictionary and Glossary (2026-11-29): tabs like the Lab's Fields | Joins, a search, the list */
+  .ls-tabs { display: flex; align-self: stretch; padding: 0 4px; }
+  .ls-tabs button { position: relative; padding: 0 14px; font-size: 15px; color: rgba(var(--as-ink-rgb),.58); transition: color .15s; }
+  .ls-tabs button:hover, .ls-tabs button.on { color: rgb(var(--as-ink-rgb)); }
+  .ls-tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: rgb(var(--as-ink-rgb)); }
+  .lx-search { position: sticky; top: 0; z-index: 1; padding: 14px 16px 10px; background: var(--as-surface); }
+  .lx-search input { width: 100%; height: 30px; padding: 0 12px; border: 1px solid var(--as-line); border-radius: 8px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font: inherit; font-size: 14px; outline: none; }
+  .lx-search input:focus { border-color: var(--acc-text); box-shadow: 0 0 0 3px var(--acc-ring); }
+  .lx-group { margin: 14px 16px 4px; font-size: 12px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; color: rgba(var(--as-ink-rgb),.5); }
+  .gl-item { border-bottom: 1px solid var(--as-line); margin: 0 16px; }
+  .gl-term { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 0; text-align: left; font-size: 14.5px; font-weight: 500; }
+  .gl-term .pm { margin-left: auto; color: rgba(var(--as-ink-rgb),.5); font-weight: 400; }
+  .gl-tag { padding: 1px 7px; border: 1px solid var(--acc-line); border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--acc-text); }
+  .gl-def { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: rgba(var(--as-ink-rgb),.78); }
+  .gl-item.hit { background: rgba(var(--as-ink-rgb),.035); }
+  .dx-f { margin: 0 16px; padding: 9px 0; border-bottom: 1px solid var(--as-line); }
+  .dx-f b { font: 500 13px var(--font-mono); }
+  .dx-f p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(var(--as-ink-rgb),.72); }
+  .lx-none { margin: 16px; font-size: 14px; color: rgba(var(--as-ink-rgb),.5); }
+  /* "click to define": a label with a glossary entry carries a book icon that opens it */
+  .def { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border-bottom: 1px dotted rgba(var(--as-ink-rgb),.4); }
+  .def svg { width: 14px; height: 14px; color: var(--acc-text); }
+  .def:hover { color: var(--acc-text); }
+
+  .scroll { height: 100%; overflow-y: auto; }
+  .col { width: min(var(--col-max), 100% - var(--gutter) * 2); margin: 0 auto; }
+
+
+  .ip-none { padding: 12px; font-size: 12px; color: var(--paper-muted); }
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="side-wrap" id="side-wrap"><script>document.write(AppShell.sideBarHtml({"lmp": true}))</script></div>
+<div class="ls-wrap" id="ls-wrap"><aside class="ls-panel" id="ls-panel" aria-label="Dictionary and Glossary">
+  <header class="app-header ls-header"><div class="ls-tabs" role="tablist"><button type="button" data-lt="dictionary" role="tab">Dictionary</button><button type="button" data-lt="glossary" role="tab">Glossary</button></div><span style="flex:1"></span><button type="button" class="sb-btn" id="cp-x" data-icon18="x" aria-label="Close the panel"></button></header>
+  <div class="ls-body thin-scrollbar" id="ls-body">
+    <div data-lp="dictionary" hidden><div class="lx-search"><input id="dx-q" placeholder="Search..." autocomplete="off" aria-label="Search the dictionary"></div><div id="dx-list"></div></div>
+    <div data-lp="glossary" hidden><div class="lx-search"><input id="gl-q" placeholder="Search..." autocomplete="off" aria-label="Search the glossary"></div><div id="gl-list"></div></div>
+  </div>
+</aside><div class="ls-handle" id="ls-handle" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0"><span></span></div></div>
+
+  <main class="frame" id="frame">
+    <header class="app-header"><script>document.write(AppShell.headerHtml({}))</script></header>
+    <div class="frame-body">
+      <div class="scroll thin-scrollbar" id="scroll">
+        <div class="ix dx">
+          <div class="ip ip-left open" data-side="left" data-title="Docs" data-docs-nav><script>document.write(AppShell.navHtml("Docs", [], { open: true }))</script></div>
+          <div class="ix-main thin-scrollbar" id="ix-main"><div class="dx-doc"><div id="main-doc-content">
+                <nav aria-label="Breadcrumb" id="main-breadcrumb">
+                  <ol class="breadcrumb">
+                      <li class="breadcrumb-item">
+                        <a href="docs-custom-dc.html">
+                          Build your own Data Commons
+                        </a>
+                      </li>
+                    <li class="breadcrumb-item active"><span>Prepare and load your own data </span></li>
+                  </ol>
+                </nav>
+            <h1 class="no_toc" id="prepare-and-load-your-own-data">Prepare and load your own data</h1>
+<p>This page shows you how to format and load your own custom data into your local instance. This is step 2 of the <a href="docs-custom-dc.html#workflow">recommended workflow</a>.</p>
+<p>Please also see the sample data and files provided in <a href="https://github.com/datacommonsorg/website/tree/master/custom_dc/sample" target="_blank" rel="noopener">custom_dc/sample</a>.</p>
+<ul id="markdown-toc">
+  <li><a href="#overview" id="markdown-toc-overview">Overview</a>    <ul>
+      <li><a href="#dir" id="markdown-toc-dir">Files and directory structure</a></li>
+    </ul>
+  </li>
+  <li><a href="#prerequisite-steps" id="markdown-toc-prerequisite-steps">Prerequisite steps</a>    <ul>
+      <li><a href="#step-01-determine-whether-you-need-new-entities-or-entity-types" id="markdown-toc-step-01-determine-whether-you-need-new-entities-or-entity-types">Step 0.1: Determine whether you need new entities or entity types</a>        <ul>
+          <li><a href="#entities-and-entity-types" id="markdown-toc-entities-and-entity-types">Entities and entity types</a></li>
+          <li><a href="#search" id="markdown-toc-search">Search for an existing entity / entity type</a></li>
+        </ul>
+      </li>
+      <li><a href="#step-02-identify-your-statistical-variables" id="markdown-toc-step-02-identify-your-statistical-variables">Step 0.2: Identify your statistical variables</a>        <ul>
+          <li><a href="#variable-schema" id="markdown-toc-variable-schema">Variable schema</a></li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+  <li><a href="#prepare-your-data" id="markdown-toc-prepare-your-data">Prepare your data</a>    <ul>
+      <li><a href="#mcf" id="markdown-toc-mcf">Step 1: Define statistical variables in MCF</a>        <ul>
+          <li><a href="#constraint-properties" id="markdown-toc-constraint-properties">Constraint properties</a></li>
+          <li><a href="#naming" id="markdown-toc-naming">Variable DCID naming conventions</a></li>
+        </ul>
+      </li>
+      <li><a href="#statvar-group" id="markdown-toc-statvar-group">Step 2 (optional): Define a statistical variable group</a></li>
+      <li><a href="#exp_csv" id="markdown-toc-exp_csv">Step 3: Prepare the CSV observation files</a>        <ul>
+          <li><a href="#obs" id="markdown-toc-obs">Observation values</a></li>
+        </ul>
+      </li>
+      <li><a href="#json" id="markdown-toc-json">Step 4: Write the JSON config file</a></li>
+    </ul>
+  </li>
+  <li><a href="#loadlocal" id="markdown-toc-loadlocal">Load local custom data</a>    <ul>
+      <li><a href="#env" id="markdown-toc-env">Configure environment variables</a></li>
+      <li><a href="#docker-data" id="markdown-toc-docker-data">Start the Docker containers with local custom data</a></li>
+      <li><a href="#verify" id="markdown-toc-verify">Verify your data</a></li>
+      <li><a href="#inspect-the-sqlite-database" id="markdown-toc-inspect-the-sqlite-database">Inspect the SQLite database</a></li>
+    </ul>
+  </li>
+</ul>
+<h2 id="overview">Overview</h2>
+<p>Custom Data Commons requires that you provide your data in a specific schema, format, and file structure. We strongly recommend that, before proceeding, you familiarize yourself with the basics of the Data Commons data model by reading through <a href="docs-data-model.html">Key concepts</a>, in particular, <em>entities</em>, <em>statistical variables</em>, and <em>observations</em>.</p>
+<p>At a high level, you need to provide the following:</p>
+<ul>
+  <li>If you need to define your own statistical variables (metrics), you need to provide <a href="https://en.wikipedia.org/wiki/Meta_Content_Framework" target="_blank" rel="noopener">MCF (Meta Content Framework)</a> files.</li>
+  <li>All observations data must be in CSV format, using the schema described later.</li>
+  <li>You must also provide a JSON configuration file, named <code class="language-plaintext highlighter-rouge">config.json</code>, that specifies how to map and resolve the CSV contents to the Data Commons schema knowledge graph. The contents of the JSON file are described below.</li>
+</ul>
+<p>If you need to define new entities, please see <a href="docs-custom-dc-custom-entities.html">Define custom entities</a> for details.</p>
+<h3 id="dir">Files and directory structure</h3>
+<p>You can have as many CSV and MCF files as you like, and they can be in multiple subdirectories (with an additional <a href="#subdirs">configuration option</a>). There must only be one JSON config file, in the top-level input directory. For example:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>my_data/
+├── config.json
+├── nodes1.mcf
+├── datafile1.csv
+├── datafile2.csv
+└── some_more_data/
+    ├── nodes2.mcf
+    ├── datafile3.csv
+    └── datafile4.csv
+</code></pre></div></div>
+<p>The top-level directory (e.g. <code class="language-plaintext highlighter-rouge">my_data</code>) can live anywhere in the file system; you will specify the full path to it when you <a href="#env">configure your input directory</a>. When you set up your files in Google Cloud Storage using the Terraform script, it will automatically create a top-level directory in your bucket called <code class="language-plaintext highlighter-rouge">input</code>.</p>
+<p>The following sections walk you through the process of setting up your data.</p>
+<h2 id="prerequisite-steps">Prerequisite steps</h2>
+<p>The following sections describe the high-level conceptual work you need to do before starting to write your data and config files.</p>
+<h3 id="step-01-determine-whether-you-need-new-entities-or-entity-types">Step 0.1: Determine whether you need new entities or entity types</h3>
+<p>Data Commons is optimized to support aggregations of data at geographical levels, such as city, state, country, and so on. If your data is aggregated by place, these are supported as entities out of the box. If, however, you want to aggregate data for entities that are <em>not</em> places, then you may need to define new entities, and possibly even entity types.</p>
+<p>In addition, even if you aggregate by geographical area, you may want to measure things (known as a “population type” in the graph) that are not already in the graph. In that case, you might want to to define a new entity type, so that you can join with other data sets that measure the same thing. For example, let’s say you have a metric that counts the number of beds in hospitals. The existence of the <code class="language-plaintext highlighter-rouge">Bed</code> entity type allows you to join your data with other sources with a similar metric.</p>
+<h4 id="entities-and-entity-types">Entities and entity types</h4>
+<p>Schema.org and the base Data Commons knowledge graph define entity types for just about everything in the world. An <em>entity type</em> is a high-level concept, and is derived directly from a <a href="https://datacommons.org/browser/Class" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">Class</code></a> type. Non-place entities are of two types:</p>
+<ul>
+  <li>The thing you are measuring, known as the <code class="language-plaintext highlighter-rouge">populationType</code> in Data Commons. Often this is a <code class="language-plaintext highlighter-rouge">Person</code>, which is a commonly used population in Data Commons. But it could be something else entirely, such as hospital beds, consumer commodities, Olympic medals, oceans, etc..</li>
+  <li>The level at which you want to aggregate the data. Most commonly in Data Commons this is a place type such as <code class="language-plaintext highlighter-rouge">City</code>, <code class="language-plaintext highlighter-rouge">Country</code>, <code class="language-plaintext highlighter-rouge">AdministrativeArea1</code>, etc. Examples of other entity types are <code class="language-plaintext highlighter-rouge">Hospital</code>, <code class="language-plaintext highlighter-rouge">PublicSchool</code>, <code class="language-plaintext highlighter-rouge">Company</code>, <code class="language-plaintext highlighter-rouge">BusStation</code>, <code class="language-plaintext highlighter-rouge">Campground</code>, <code class="language-plaintext highlighter-rouge">Library</code> etc.
+It is rare that you would need to create a new entity type, unless you are working in a highly specialized domain.</li>
+</ul>
+<p>An <em>entity</em> is an instance of an entity type. For example, for <code class="language-plaintext highlighter-rouge">PublicSchool</code>, base Data Commons has many U.S. schools in its knowledge graph, such as <a href="https://datacommons.org/browser/nces/010162001665" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">nces/010162001665</code></a> (Adams Elementary School) or <a href="https://datacommons.org/browser/nces/010039000201" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">nces/010039000201</code></a> (Wylam Elementary School). Base Data Commons contains thousands of places and other entities, but it’s possible that it does not have specific entities that you need. For example, it has about 100 instances of <code class="language-plaintext highlighter-rouge">Company</code>, but you may want data for other companies besides those. As another example, let’s say your organization wants to collect (possibly private) data about different divisions or departments of your org; in this case you would need to define entities for them.</p>
+<blockquote>
+  <p><strong>Note:</strong> You should always reuse existing entity types and entities from base Data Commons rather than re-defining them. This way, you get all the properties already defined for those entities and all their linked nodes, and can more easily join with base data if needed.</p>
+</blockquote>
+<h4 id="search">Search for an existing entity / entity type</h4>
+<p>It is currently not possible to get a full list of entity types or entities in the Data Commons UI. To do a complete search for an entity type or entity, you need to use the REST or Python APIs.</p>
+<p>To search using the REST APIs:</p>
+<ol>
+  <li>Use the Node API through your browser to get a complete list of entity types: see <a href="docs-api-rest-v2-node.html#list-entity-types">Get a list of all existing entity types</a> in the REST API V2 reference. Be sure to set the <code class="language-plaintext highlighter-rouge">nextToken</code> parameter until you find the relevant entity type or no <code class="language-plaintext highlighter-rouge">nextToken</code> is returned in the response. If you don’t find an entity type that matches your needs (very rare), you will need to <a href="docs-custom-dc-custom-entities.html">create one</a>.</li>
+  <li>If you find a relevant entity type, note the DCID of the entity type of interest. The DCID of entity types is usually a meaningful name, capitalized, such as <code class="language-plaintext highlighter-rouge">Hospital</code> or <code class="language-plaintext highlighter-rouge">PowerPlant</code> or <code class="language-plaintext highlighter-rouge">PublicSchool</code>.</li>
+  <li>
+    <p>Use the Node API through your browser to look up all incoming arcs by the <code class="language-plaintext highlighter-rouge">typeof</code> property:</p>
+    <pre>https://api.datacommons.org/v2/node?key=AIzaSyCTI4Xz-UW_G2Q2RfknhcfdAnTHq5X5XuI&amp;nodes=<var>ENTITY_TYPE</var>&amp;property=&lt;-typeOf</pre>
+    <p><em>ENTITY_TYPE</em> is the DCID you’ve obtained in the previous step, such as <code class="language-plaintext highlighter-rouge">Hospital</code> or <code class="language-plaintext highlighter-rouge">PublicSchool</code>. For example:</p>
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code> https://api.datacommons.org/v2/node?key=AIzaSyCTI4Xz-UW_G2Q2RfknhcfdAnTHq5X5XuI&amp;nodes=PublicSchool&amp;property=&lt;-typeOf
+</code></pre></div>    </div>
+  </li>
+  <li>If your entity is listed, note its DCID. If you are unable to find a relevant entity, you will need to create one. See <a href="docs-custom-dc-custom-entities.html">Work with custom entities</a> for complete information.</li>
+</ol>
+<p>To search using the Python APIs:</p>
+<ol>
+  <li>Start your Python interactive environment and <a href="docs-api-python-v2.html">create a client for the base Data Commons</a>.</li>
+  <li>Call the <code class="language-plaintext highlighter-rouge">Node</code> method <code class="language-plaintext highlighter-rouge">fetch_all_classes</code>: see <a href="docs-api-python-v2-node.html#fetch_all_classes">Get node properties</a> for details. (Tip: Use the <code class="language-plaintext highlighter-rouge">to_dict()</code> method on the response to get readable output.) If you don’t find an entity type that matches your needs (very rare), you will need to <a href="docs-custom-dc-custom-entities.html">create one</a>.</li>
+  <li>If you find a relevant entity type, note the DCID of the entity type of interest. The DCID of entity types is usually a meaningful name, capitalized, such as <code class="language-plaintext highlighter-rouge">Hospital</code> or <code class="language-plaintext highlighter-rouge">PowerPlant</code> or <code class="language-plaintext highlighter-rouge">PublicSchool</code>.</li>
+  <li>
+    <p>Use the <code class="language-plaintext highlighter-rouge">fetch_property_values</code> method to find all the instances of the type:</p>
+    <pre>client.node.fetch_property_values(node_dcids="<var>ENTITY_TYPE</var>", properties="typeOf", out=False)</pre>
+    <p><em>ENTITY_TYPE</em> is the DCID you’ve obtained in the previous step. For example:</p>
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code> client.node.fetch_property_values(node_dcids="PublicSchool", properties="typeOf", out=False)
+</code></pre></div>    </div>
+  </li>
+  <li>If your entity is listed, note its DCID. If you are unable to find a relevant entity, you will need to create one. See <a href="docs-custom-dc-custom-entities.html">Work with custom entities</a> for complete information.</li>
+</ol>
+<h3 id="step-02-identify-your-statistical-variables">Step 0.2: Identify your statistical variables</h3>
+<p>Your data undoubtedly contains metrics and observed values. In Data Commons, the metrics themselves are known as statistical variables, and the time series data, or values over time, are known as observations. While observations are always numeric, statistical variables must be defined as <em>nodes</em> in the Data Commons knowledge graph.</p>
+<p>Data Commons already has thousands of statistical variables in its knowledge graph; you may be able to simply reuse or extend existing ones. Before creating a new variable, take a look at the <a href="https://datacommons.org/tools/statvar" target="_blank" rel="noopener">Statistical Variable Explorer</a> to check if you can use an existing variable to represent the data you are importing. This is important if you want to correctly link your data to data in base Data Commons. In addition, if you ever plan to contribute your data to datacommons.org, it’s very important to reuse variables as much as possible, to avoid creating unnecessary duplication that can lead to misleading query results.</p>
+<p>If you do need to define new variables, they must follow a certain model. The variable consists of a measure (e.g. “median age”) on a set of things of a certain type (e.g. “persons”) that satisfy some set of constraints (e.g. “gender is female”). To explain what this means, consider the following example. Let’s say your dataset contains the number of schools in U.S. cities, broken down by level (elementary, middle, secondary) and type (private, public), reported for each year (numbers are not real, but are just made up for the sake of example):</p>
+<table>
+  <thead>
+    <tr>
+      <th>CITY</th>
+      <th>YEAR</th>
+      <th>SCHOOL_TYPE</th>
+      <th>SCHOOL_LEVEL</th>
+      <th>COUNT</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>San Francisco</td>
+      <td>2023</td>
+      <td>public</td>
+      <td>elementary</td>
+      <td>300</td>
+    </tr>
+    <tr>
+      <td>San Francisco</td>
+      <td>2023</td>
+      <td>public</td>
+      <td>middle</td>
+      <td>300</td>
+    </tr>
+    <tr>
+      <td>San Francisco</td>
+      <td>2023</td>
+      <td>public</td>
+      <td>secondary</td>
+      <td>200</td>
+    </tr>
+    <tr>
+      <td>San Francisco</td>
+      <td>2023</td>
+      <td>private</td>
+      <td>elementary</td>
+      <td>100</td>
+    </tr>
+    <tr>
+      <td>San Francisco</td>
+      <td>2023</td>
+      <td>private</td>
+      <td>middle</td>
+      <td>100</td>
+    </tr>
+    <tr>
+      <td>San Francisco</td>
+      <td>2023</td>
+      <td>private</td>
+      <td>secondary</td>
+      <td>50</td>
+    </tr>
+    <tr>
+      <td>San Jose</td>
+      <td>2023</td>
+      <td>public</td>
+      <td>elementary</td>
+      <td>400</td>
+    </tr>
+    <tr>
+      <td>San Jose</td>
+      <td>2023</td>
+      <td>public</td>
+      <td>middle</td>
+      <td>400</td>
+    </tr>
+    <tr>
+      <td>San Jose</td>
+      <td>2023</td>
+      <td>public</td>
+      <td>secondary</td>
+      <td>300</td>
+    </tr>
+    <tr>
+      <td>San Jose</td>
+      <td>2023</td>
+      <td>private</td>
+      <td>elementary</td>
+      <td>200</td>
+    </tr>
+    <tr>
+      <td>San Jose</td>
+      <td>2023</td>
+      <td>private</td>
+      <td>middle</td>
+      <td>200</td>
+    </tr>
+    <tr>
+      <td>San Jose</td>
+      <td>2023</td>
+      <td>private</td>
+      <td>secondary</td>
+      <td>100</td>
+    </tr>
+  </tbody>
+</table>
+<p>The measure here is a simple count; the set of things is “schools”; and the constraints are the type and levels of the schools, namely “public”, “private”, “elementary”, “middle” and “secondary”. All of these things must be encoded as separate variables. Therefore, although the <em>properties</em> of school type and school level may already be defined in the Data Commons knowledge graph (or you may need to define them), they <em>cannot</em> be present as columns in the CSV files that you store in Data Commons. Instead, you must create separate “count” variables to represent each case. In our example, you would actually need 6 different variables:</p>
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">Count_School_Public_Elementary</code></li>
+  <li><code class="language-plaintext highlighter-rouge">Count_School_Public_Middle</code></li>
+  <li><code class="language-plaintext highlighter-rouge">Count_School_Public_Secondary</code></li>
+  <li><code class="language-plaintext highlighter-rouge">Count_School_Private_Elementary</code></li>
+  <li><code class="language-plaintext highlighter-rouge">Count_School_Private_Middle</code></li>
+  <li><code class="language-plaintext highlighter-rouge">Count_School_Private_Secondary</code></li>
+</ul>
+<p>If you wanted totals or subtotals of combinations, you would need to create additional variables for these as well.</p>
+<p>If you plan to contribute your data to base Data Commons, you’ll also need to ensure that they conform to <a href="#naming-conventions">naming conventions</a>.</p>
+<h4 id="variable-schema">Variable schema</h4>
+<p>Data Commons uses a schema that is called “variable-per-row”. This means that every distinct entity-variable pair must appear in a different row. Here’s an example:</p>
+<p><strong>Variable-per-row schema</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>CITY</th>
+      <th>YEAR</th>
+      <th>VARIABLE</th>
+      <th>OBSERVATION</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>geoId/0667000</td>
+      <td>2023</td>
+      <td>Count_School_Public_Elementary</td>
+      <td>300</td>
+    </tr>
+    <tr>
+      <td>geoId/0667000</td>
+      <td>2023</td>
+      <td>Count_School_Public_Middle</td>
+      <td>300</td>
+    </tr>
+    <tr>
+      <td>geoId/0667000</td>
+      <td>2023</td>
+      <td>Count_School_Public_Secondary</td>
+      <td>200</td>
+    </tr>
+    <tr>
+      <td>geoId/0667000</td>
+      <td>2023</td>
+      <td>Count_School_Private_Elementary</td>
+      <td>100</td>
+    </tr>
+    <tr>
+      <td>geoId/0667000</td>
+      <td>2023</td>
+      <td>Count_School_Private_Middle</td>
+      <td>100</td>
+    </tr>
+    <tr>
+      <td>geoId/0667000</td>
+      <td>2023</td>
+      <td>Count_School_Private_Secondary</td>
+      <td>50</td>
+    </tr>
+    <tr>
+      <td>geoId/06085</td>
+      <td>2023</td>
+      <td>Count_School_Public_Elementary</td>
+      <td>400</td>
+    </tr>
+    <tr>
+      <td>geoId/06085</td>
+      <td>2023</td>
+      <td>Count_School_Public_Middle</td>
+      <td>400</td>
+    </tr>
+    <tr>
+      <td>geoId/06085</td>
+      <td>2023</td>
+      <td>Count_School_Public_Secondary</td>
+      <td>300</td>
+    </tr>
+    <tr>
+      <td>geoId/06085</td>
+      <td>2023</td>
+      <td>Count_School_Private_Elementary</td>
+      <td>200</td>
+    </tr>
+    <tr>
+      <td>geoId/06085</td>
+      <td>2023</td>
+      <td>Count_School_Private_Middle</td>
+      <td>200</td>
+    </tr>
+    <tr>
+      <td>geoId/06085</td>
+      <td>2023</td>
+      <td>Count_School_Private_Secondary</td>
+      <td>100</td>
+    </tr>
+  </tbody>
+</table>
+<p>The names and order of the columns aren’t important, as you can map them to the expected columns in the JSON file. However, the city and variable names must be existing DCIDs. If such DCIDs don’t already exist in the base Data Commons, you must provide definitions of them in MCF files.</p>
+<blockquote>
+  <p><strong>Tip:</strong> If your raw data does not conform to this structure (which is typically the case if you have relational data), you can usually easily convert the data by creating a pivot table (and renaming some columns) in a tool like Google Sheets or Microsoft Excel.</p>
+</blockquote>
+<h2 id="prepare-your-data">Prepare your data</h2>
+<p>In this section, we will walk you through a concrete example of how to go about setting up your MCF, CSV, and JSON files.</p>
+<h3 id="mcf">Step 1: Define statistical variables in MCF</h3>
+<p>If you are only reusing existing variables, you can skip this step entirely.</p>
+<p>Nodes in the Data Commons knowledge graph are defined in Metadata Content Format (MCF) files. If you need to define new statistical variables, you must define them as new <em>nodes</em> using MCF. When you define any variable in MCF, you explicitly assign it a DCID.</p>
+<blockquote>
+  <p><strong>Note:</strong> You cannot “override” a variable definition by changing the value of existing fields. If you need to override the values of existing fields, you should create a new variable, with a new DCID.</p>
+</blockquote>
+<p>You can define your statistical variables in a single MCF file, or split them into as many separate MCF files as you like. MCF files must have a <code class="language-plaintext highlighter-rouge">.mcf</code> suffix. The importer will automatically find them when you start the Docker data container.</p>
+<p>Let’s look at an example from a WHO dataset that reports the <a href="https://platform.who.int/data/maternal-newborn-child-adolescent-ageing/indicator-explorer-new/MCA/prevalence-of-current-cigarette-smoking-among-adolescents" target="_blank" rel="noopener">prevalence of smoking among adolescents</a> (adolescents are age 13 - 17).</p>
+<table>
+  <thead>
+    <tr>
+      <th>Indicator</th>
+      <th>Year</th>
+      <th>Country code</th>
+      <th>Country</th>
+      <th>Sex</th>
+      <th>Value</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Prevalence of current cigarette smoking among adolescents</td>
+      <td>2018</td>
+      <td>ARG</td>
+      <td>Argentina</td>
+      <td>Male</td>
+      <td>15.5</td>
+    </tr>
+    <tr>
+      <td>Prevalence of current cigarette smoking among adolescents</td>
+      <td>2018</td>
+      <td>ARG</td>
+      <td>Argentina</td>
+      <td>Female</td>
+      <td>20</td>
+    </tr>
+    <tr>
+      <td>Prevalence of current cigarette smoking among adolescents</td>
+      <td>2018</td>
+      <td>ARG</td>
+      <td>Argentina</td>
+      <td>Both sexes</td>
+      <td>18</td>
+    </tr>
+    <tr>
+      <td>Prevalence of current cigarette smoking among adolescents</td>
+      <td>2022</td>
+      <td>ARM</td>
+      <td>Armenia</td>
+      <td>Male</td>
+      <td>17</td>
+    </tr>
+    <tr>
+      <td>Prevalence of current cigarette smoking among adolescents</td>
+      <td>2022</td>
+      <td>ARM</td>
+      <td>Armenia</td>
+      <td>Female</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>Prevalence of current cigarette smoking among adolescents</td>
+      <td>2024</td>
+      <td>AUT</td>
+      <td>Austria</td>
+      <td>Male</td>
+      <td>17.2</td>
+    </tr>
+    <tr>
+      <td>Prevalence of current cigarette smoking among adolescents</td>
+      <td>2024</td>
+      <td>AUT</td>
+      <td>Austria</td>
+      <td>Female</td>
+      <td>21.3</td>
+    </tr>
+    <tr>
+      <td>Prevalence of current cigarette smoking among adolescents</td>
+      <td>2024</td>
+      <td>AUT</td>
+      <td>Austria</td>
+      <td>Both sexes</td>
+      <td>19.5</td>
+    </tr>
+  </tbody>
+</table>
+<p>The first thing to notice is that there is a breakdown by sex. Therefore, we’ll need 3 different variables to represent that dimension: 1 variable for males, 1 variable for females, and 1 variable for both.</p>
+<p>The second thing is figure out if there are existing entities or properties we can use to represent cigarette smoking, adolescents, and sex. It turns out that there are!</p>
+<ul>
+  <li>Adolescence is represented by <a href="https://datacommons.org/browser/Adolescents" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">Adolescents</code></a>, which is a member of the <a href="https://datacommons.org/browser/AgeGroupClassificationEnum" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">AgeGroupClassificationEnum</code></a>.</li>
+  <li>Sex is represented by an existing property, <a href="https://datacommons.org/browser/gender" target="_blank" rel="noopener">gender</a>, which is of type <a href="https://datacommons.org/browser/GenderType" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">GenderType</code></a>, an enumeration. Its members <a href="https://datacommons.org/browser/Female" target="_blank" rel="noopener">Female</a> and <a href="https://datacommons.org/browser/Male" target="_blank" rel="noopener">Male</a> already exist as well.</li>
+  <li><a href="https://datacommons.org/browser/Smoking" target="_blank" rel="noopener">Smoking</a>, which is a member of the enumeration <a href="https://datacommons.org/browser/HealthBehaviorEnum" target="_blank" rel="noopener">HealthBehaviorEnum</a>.</li>
+</ul>
+<p>The MCF would therefore look like this:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Node: dcid:who/Ratio_Smokers_Adolescents
+typeOf: schema:StatisticalVariable
+name: "Prevalence of current cigarette smoking among adolescents"
+description: "Percentage of all adolescents who are current cigarette smokers"
+populationType: dcid:Adolescents
+measuredProperty: dcid:Smoking
+statType: dcid:Ratio
+measurementDenominator: dcid:Count_Person_13To17Years
+Node: dcid:who/Ratio_Smokers_Adolescents_Female
+typeOf: schema:StatisticalVariable
+name: "Prevalence of current cigarette smoking among adolescents (female)"
+description: "Percentage of adolescents who are current cigarette smokers among all female adolescents"
+populationType: schema:Adolescents
+measuredProperty: dcid:Smoking
+statType: dcs:Ratio
+constraintProperties: dcid:gender
+gender: dcid:Female
+measurementDenominator: dcid:Count_Person_13To17Years_Female
+Node: dcid:who/Ratio_Smokers_Adolescents_Male
+typeOf: schema:StatisticalVariable
+name: "Prevalence of current cigarette smoking among adolescents (male)"
+description: "Percentage of adolescents who are current cigarette smokers among all male adolescents"
+populationType: schema:Adolescents
+measuredProperty: dcid:Smoking
+statType: dcs:Ratio
+constraintProperties: dcid:gender
+gender: dcid:Male
+measurementDenominator: dcid:Count_Person_13To17Years_Male
+</code></pre></div></div>
+<p>The order of nodes and fields within nodes does not matter.</p>
+<p>The following fields are always required:</p>
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">Node</code>: This is the DCID of the entity you are defining. DCIDs can be a maximum of 256 characters long. It must be preceded by the prefix <code class="language-plaintext highlighter-rouge">dcid:</code>. We recommend that you add an optional prefix, separated by a slash (/), for example, <code class="language-plaintext highlighter-rouge">who/</code>, to differentiate your custom variables from base DC variables. The prefix acts as a namespace, and should represent your organization, dataset, project, or whatever makes sense for you.
+    <blockquote>
+      <p>Note: If you plan to contribute your data to base Data Commons, DCIDs should follow the <a href="#naming">DCID naming conventions</a>. Otherwise, you can name them however you want.</p>
+    </blockquote>
+  </li>
+  <li><code class="language-plaintext highlighter-rouge">typeOf</code>: In the case of statistical variable, this is always <code class="language-plaintext highlighter-rouge">schema:StatisticalVariable</code>.</li>
+  <li><code class="language-plaintext highlighter-rouge">name</code>: This is the descriptive name of the variable, that is displayed in the Statistical Variable Explorer and various other places in the UI.</li>
+  <li><code class="language-plaintext highlighter-rouge">populationType</code>: This is the type of the thing being measured, and its value must be an existing <code class="language-plaintext highlighter-rouge">Class</code> or <code class="language-plaintext highlighter-rouge">Enumeration</code> type. In this example it is <code class="language-plaintext highlighter-rouge">schema:Person</code>. To get a full list of existing entity types, see the section on <a href="#search">searching</a> above. If the thing you are measuring does not exist in the knowledge graph, you will need to create a new <a href="docs-custom-dc-custom-entities.html#entity-type">entity type</a> for it.</li>
+  <li><code class="language-plaintext highlighter-rouge">measuredProperty</code>: This is a property of the thing being measured. It must be defined as a <code class="language-plaintext highlighter-rouge">schema:Property</code> of the <code class="language-plaintext highlighter-rouge">populationType</code> you have specified. In this example, it is the prevalence of smoking. The node <a href="https://datacommons.org/browser/Smoking" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">Smoking</code></a> is a member of the <a href="https://datacommons.org/browser/HealthBehaviorEnum" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">HealthBehaviorEnum</code></a>, which is a property of <code class="language-plaintext highlighter-rouge">Person</code>. To view the list of properties for a given <code class="language-plaintext highlighter-rouge">populationType</code>, use either of the following methods:
+    <ul>
+      <li>
+        <p>Go to <code>https://datacommons.org/browser/<var>POPULATION_TYPE</var></code>, e.g. <a href="https://datacommons.org/browser/Person" target="_blank" rel="noopener">https://datacommons.org/browser/Person</a> and scroll to the <strong>domainIncludes</strong> section of the page. For example:</p>
+        <p><img src="https://docs.datacommons.org/assets/images/custom_dc/customdc_screenshot9.png" alt="domain incudes" width="800" /></p>
+      </li>
+      <li>
+        <p>Use the <a href="docs-api-rest-v2-node.html#wildcard">Node API</a>, filtering on <code class="language-plaintext highlighter-rouge">domainIncludes</code> incoming arcs: <code>https://api.datacommons.org/v2/node?key=AIzaSyCTI4Xz-UW_G2Q2RfknhcfdAnTHq5X5XuI&amp;nodes=<var>POPULATION_TYPE</var>&amp;property=%3C-domainIncludes</code>, e.g. <a href="https://api.datacommons.org/v2/node?key=AIzaSyCTI4Xz-UW_G2Q2RfknhcfdAnTHq5X5XuI&amp;nodes=Person&amp;property=%3C-domainIncludes" target="_blank" rel="noopener">https://api.datacommons.org/v2/node?key=AIzaSyCTI4Xz-UW_G2Q2RfknhcfdAnTHq5X5XuI&amp;nodes=Person&amp;property=%3C-domainIncludes</a>.
+If the <code class="language-plaintext highlighter-rouge">measuredProperty</code> is essentially the same thing as the <code class="language-plaintext highlighter-rouge">populationType</code> omit it. For example, <code class="language-plaintext highlighter-rouge">Count_Person</code> has no property being measured; it is just a count of the population.</p>
+      </li>
+    </ul>
+  </li>
+  <li><code class="language-plaintext highlighter-rouge">statType</code>: This is the measurement represented by this variable. It could be a count, an average, a rate, a ratio, etc. For historical reasons, stat type properties are dispersed around the graph: you can see some at  <a href="https://datacommons.org/browser/StatisticalVariable" target="_blank" rel="noopener">https://datacommons.org/browser/StatisticalVariable</a> and its older, deprecated counterpart <a href="https://datacommons.org/browser/StatisticalPopulation" target="_blank" rel="noopener">https://datacommons.org/browser/StatisticalPopulation</a>, under the <strong>domainIncludes</strong> section of the page. Some stat types are part of various enums, such as <a href="https://datacommons.org/browser/BinaryOperatorEnum" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">BinaryOperatorEnum</code></a>.</li>
+</ul>
+<p>Note that all fields that reference another node in the graph must be prefixed by <code class="language-plaintext highlighter-rouge">dcid:</code> or <code class="language-plaintext highlighter-rouge">dcs:</code> or <code class="language-plaintext highlighter-rouge">schema:</code>. Use the following guidelines to determine which to use:</p>
+<ul>
+  <li>If the node exists in <a href="https://schema.org/docs/schemas.html" target="_blank" rel="noopener">schema.org</a> (you can look them up in the <strong>Term Finder</strong>), use <code class="language-plaintext highlighter-rouge">schema</code>.</li>
+  <li>If the node exists in the core Data Commons schema, <a href="https://github.com/datacommonsorg/schema/blob/main/core/dcschema.mcf" target="_blank" rel="noopener" target="blank">dcschema.mcf</a>, use <code class="language-plaintext highlighter-rouge">dcs</code>.</li>
+  <li>Otherwise, use <code class="language-plaintext highlighter-rouge">dcid</code> for all others.
+All fields that do not reference another node must be in quotation marks.</li>
+</ul>
+<p>The following fields are optional:</p>
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">description</code>: A more detailed textual description of the variable. Although this is optional, it is highly recommended, as the description is used to generate embeddings for natural-language search.</li>
+  <li><code class="language-plaintext highlighter-rouge">measurementQualifier</code>: This is used to qualify the measurement in a more specific way, to express aspects such as temporal adjustments, aggregation periods, financial specifications, and so on. The value should be a member of an enumeration, such as:
+    <ul>
+      <li>Members of the <a href="https://datacommons.org/browser/StatAccumulationPeriodEnum" target="_blank" rel="noopener">StatAccumulationPeriodEnum</a> type: <code class="language-plaintext highlighter-rouge">dcid:Weekly</code>, <code class="language-plaintext highlighter-rouge">dcid:Monthly</code>, and <code class="language-plaintext highlighter-rouge">dcid:Annual</code></li>
+      <li>Members of the <a href="https://datacommons.org/browser/CurrencyUnitStandardizationEnum" target="_blank" rel="noopener">CurrencyUnitStandardizationEnum</a> type: <code class="language-plaintext highlighter-rouge">dcid:LocalCurrency</code>, <code class="language-plaintext highlighter-rouge">dcid:StandardizedCurrency</code>.</li>
+      <li>Members of the <a href="https://datacommons.org/browser/EconomicMetricEnum" target="_blank" rel="noopener">EconomicMetricEnum</a> type: <code class="language-plaintext highlighter-rouge">dcid:Nominal</code>, <code class="language-plaintext highlighter-rouge">dcid:Gross</code>, <code class="language-plaintext highlighter-rouge">dcid:RealValue</code>, etc.
+Note: Don’t use this field for additional constraints that should be specifed as <code class="language-plaintext highlighter-rouge">constraintProperties</code>.</li>
+    </ul>
+  </li>
+  <li><code class="language-plaintext highlighter-rouge">measurementDenominator</code>: For ratios or rates, this refers to another statistical variable DCID. For example, for per-capita, the <code class="language-plaintext highlighter-rouge">measurementDenominator</code> is <code class="language-plaintext highlighter-rouge">Count_Person</code>.</li>
+  <li><code class="language-plaintext highlighter-rouge">comparisonPeriod</code>: For a variable measuring a change over time, such as a price or a growth rate, you can use members of the <a href="https://datacommons.org/browser/ComparisonPeriodEnum" target="_blank" rel="noopener">ComparisonPeriodEnum)</a> to specify the time period. Supported values are <code class="language-plaintext highlighter-rouge">dcid:MonthOnChange</code>, <code class="language-plaintext highlighter-rouge">dcid:QuarterOnChange</code>, and <code class="language-plaintext highlighter-rouge">dcid:YearOnChange</code>.</li>
+</ul>
+<h4 id="constraint-properties">Constraint properties</h4>
+<p>Additionally, you can specify any number of property-value pairs representing the constraints (known as <code class="language-plaintext highlighter-rouge">constraintProperties</code> in the schema) on the type identified by <code class="language-plaintext highlighter-rouge">populationType</code>. In our examples above, we use the constraint property <code class="language-plaintext highlighter-rouge">gender</code> which is an indirect property. Constraint property values are typically enumerations: <a href="https://datacommons.org/browser/GenderType" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">GenderType</code></a> is an enum that serves as the type of <code class="language-plaintext highlighter-rouge">gender</code>.</p>
+<blockquote>
+  <p><strong>Tip:</strong> If you’re not sure whether a property should be a <code class="language-plaintext highlighter-rouge">measuredProperty</code> or a constraint property, use this rule of thumb: <code class="language-plaintext highlighter-rouge">measuredProperty</code> is the key attribute that’s being measured, while constraint properties are ways of slicing the data into segments, but aren’t key attributes. For example, if you were measuring the average age of a population, “age” would be a measured property because it is the main metric. But for a metric that counts the number of smokers in a population, it’s the smoking behavior that is the key metric; the age is a secondary dimension and is hence a constraint property.</p>
+</blockquote>
+<h4 id="naming">Variable DCID naming conventions</h4>
+<ul>
+  <li>Variable DCIDs should be in PascalCase with underscores between properties.</li>
+  <li>
+    <p>For a basic variable without <code class="language-plaintext highlighter-rouge">measurementQualifier</code> or <code class="language-plaintext highlighter-rouge">measurementDenominator</code> properties, it should look like this:</p>
+    <p><em><code class="language-plaintext highlighter-rouge">[measurementQualifier]_statType_[measuredProperty]_populationType[_constraintValue1_constraintValue2]</code></em></p>
+    <p>Example: <code class="language-plaintext highlighter-rouge">GrowthRate_Amount_GrossDomesticProduction_</code></p>
+  </li>
+  <li>For a variable with a <code class="language-plaintext highlighter-rouge">measurementQualifier</code> property, add the value to the prefix. Examples:
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">Annual_Average_RetailPrice_Electricity</code></li>
+      <li><code class="language-plaintext highlighter-rouge">Annual_Average_Wage</code></li>
+    </ul>
+  </li>
+  <li>For a variable with a <code class="language-plaintext highlighter-rouge">measurementDenominator</code> property, add the suffix <code class="language-plaintext highlighter-rouge">AsAFractionOf_</code><em><code class="language-plaintext highlighter-rouge">measurementDenominator</code></em>. Examples:
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">Count_Death_Female_AsAFractionOf_Count_Person_Female</code></li>
+      <li><code class="language-plaintext highlighter-rouge">Difference_Between_Median_Male_And_Female_Wages_AsAFractionOf_Median_Male_Wages</code></li>
+    </ul>
+  </li>
+  <li>Multiple constraint values should be ordered according to the alphabetical precedence of the property name. For example, the property <code class="language-plaintext highlighter-rouge">gender</code> precedes <code class="language-plaintext highlighter-rouge">race</code> alphabetically, so constraint value <code class="language-plaintext highlighter-rouge">Male</code> would come before constraint value <code class="language-plaintext highlighter-rouge">AsianAlone</code>. For example: <code class="language-plaintext highlighter-rouge">Count_Person_Male_AsianAlone</code>.</li>
+</ul>
+<h3 id="statvar-group">Step 2 (optional): Define a statistical variable group</h3>
+<p>By default, existing variables are shown in the Statistical Variable Explorer in preset categories. If you would like to more easily discover any variables you reuse/extend or new custom variables, you can create a <em>statistical variable group</em> and assign variables to it. You can even define a hierarchical tree of categories this way.</p>
+<p>Here is an example that defines a single group node with the heading “WHO” and assigns all 3 statistical variables to the same group.</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Node: dcid:who/Ratio_Smokers_Adolescents
+...
+memberOf: dcid:who/g/WHO
+Node: dcid:who/Ratio_Smokers_Adolescents_Female
+...
+memberOf:dcid:who/g/WHO
+Node: dcid:who/Ratio_Smokers_Adolescents_Male
+...
+memberOf: dcid:who/g/WHO
+Node: dcid:who/g/WHO
+typeOf: dcid:StatVarGroup
+name: "WHO"
+specializationOf: dcid:dc/g/Root
+</code></pre></div></div>
+<p>You can define as many statistical variable group nodes as you like. Each must include the following fields:</p>
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">Node</code>: This is the DCID of the group you are defining. It must be prefixed by <code class="language-plaintext highlighter-rouge">g/</code> and may include an additional prefix before the <code class="language-plaintext highlighter-rouge">g</code>.</li>
+  <li><code class="language-plaintext highlighter-rouge">typeOf</code>: In the case of statistical variable group, this is always <code class="language-plaintext highlighter-rouge">dcid:StatVarGroup</code>.</li>
+  <li><code class="language-plaintext highlighter-rouge">name</code>: This is the name of the heading that will appear in the Statistical Variable Explorer.</li>
+  <li>
+    <p><code class="language-plaintext highlighter-rouge">specializationOf</code>: For a top-level group, this must be <code class="language-plaintext highlighter-rouge">dcid:dc/g/Root</code>, which is the root group in the statistical variable hierarchy in the Knowledge Graph.To create a sub-group, specify the DCID of another node you have already defined. For example, if you wanted to create a sub-group of <code class="language-plaintext highlighter-rouge">WHO</code> called <code class="language-plaintext highlighter-rouge">Smoking</code>, you would create a “Smoking” node with <code class="language-plaintext highlighter-rouge">specializationOf: dcid:who/g/WHO</code>. Here’s an example:</p>
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Node: dcid:who/g/WHO
+typeOf: dcs:StatVarGroup
+name: "WHO"
+specializationOf: dcid:dc/g/Root
+Node: dcid:who/g/Smoking
+typeOf: dcs:StatVarGroup
+name: "Smoking"
+specializationOf: dcid:who/g/WHO
+</code></pre></div>    </div>
+  </li>
+</ul>
+<p>You can also assign a variable to as many group nodes as you like: simply specify a comma-separated list of group DCIDs in the <code class="language-plaintext highlighter-rouge">memberOf</code>. For example, to assign the 3 variables to both groups:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Node: dcid:who/Ratio_Smokers_Adolescents
+...
+memberOf: dcid:who/g/WHO, dcid:who/g/Smoking
+Node: dcid:who/Ratio_Smokers_Adolescents_Female
+...
+memberOf: dcid:who/g/WHO, dcid:who/g/Smoking
+Node: dcid:who/Ratio_Smokers_Adolescents_Male
+...
+memberOf: dcid:who/g/WHO, dcid:who/g/Smoking
+</code></pre></div></div>
+<p>Similarly, you can assign an existing variable to a new statistical variable group; it will appear in both its original category and in your new group. When you select one in the Statistical Variable Explorer, the other will automatically be selected too. To do this, you must specify the variable’s DCID and type. For example, let’s say you wanted to add  <a href="https://datacommons.org/browser/GenderIncomeInequality_Person_15OrMoreYears_WithIncome" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">GenderIncomeInequality_Person_15OrMoreYears_WithIncome</code></a> (by default in the <strong>Demographics</strong> category) to a new top-level group called <code class="language-plaintext highlighter-rouge">My variables</code>, you would use the following:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Node: dcid:MyVariables
+typeOf: dcs:StatVarGroup
+name: "My variables"
+specializationOf: dcid:dc/g/Root
+Node: dcid:GenderIncomeInequality_Person_15OrMoreYears_WithIncome
+typeOf: schema:StatisticalVariable
+memberOf: dcid:MyVariables
+</code></pre></div></div>
+<h3 id="exp_csv">Step 3: Prepare the CSV observation files</h3>
+<p>CSV files contain the following columns using the following headings:</p>
+<p><code class="language-plaintext highlighter-rouge">entity, variable, date, value</code> [<code class="language-plaintext highlighter-rouge">, unit</code>] [<code class="language-plaintext highlighter-rouge">, scalingFactor</code>] [<code class="language-plaintext highlighter-rouge">, measurementMethod</code>] [<code class="language-plaintext highlighter-rouge">, observationPeriod</code>]</p>
+<p>The columns can be in any order, and you can specify custom names for the headings and use the <code class="language-plaintext highlighter-rouge">columnMappings</code> field in the JSON file to map them accordingly (see below for details).</p>
+<p>These columns are required:</p>
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">entity</code>: The DCID of an existing entity in the Data Commons knowledge graph, typically a place.</li>
+  <li><code class="language-plaintext highlighter-rouge">variable</code>: The DCID of an existing variable or the node you have defined in the MCF</li>
+  <li><code class="language-plaintext highlighter-rouge">date</code>: The date of the observation. This should be in the format <em>YYYY</em>, <em>YYYY</em>-<em>MM</em>, or <em>YYYY</em>-<em>MM</em>-<em>DD</em>.</li>
+  <li><code class="language-plaintext highlighter-rouge">value</code>: See <a href="#obs">Observation values</a> for valid values of this column.</li>
+</ul>
+<blockquote>
+  <p><strong>Note:</strong> The type of the entities in a single file should be unique; do not mix multiple entity types in the same CSV file. For example, if you have observations for cities and counties, put all the city data in one CSV file and all the county data in another one.</p>
+</blockquote>
+<p>These columns are optional, and allow you to specify additional per-observation properties:</p>
+<ul>
+  <li><a href="docs-glossary.html#unit"><code class="language-plaintext highlighter-rouge">unit</code></a>: The unit of measurement used in the observations. This is a string representing a currency, area, weight, volume, etc. For example, <code class="language-plaintext highlighter-rouge">SquareFoot</code>, <code class="language-plaintext highlighter-rouge">USD</code>, <code class="language-plaintext highlighter-rouge">Barrel</code>, etc.</li>
+  <li><a href="docs-glossary.html#observation-period"><code class="language-plaintext highlighter-rouge">observationPeriod</code></a>: The period of time in which the observations were recorded. This must be in ISO duration format, namely <code class="language-plaintext highlighter-rouge">P[0-9][Y|M|D|h|m|s]</code>. For example, <code class="language-plaintext highlighter-rouge">P1Y</code> is 1 year, <code class="language-plaintext highlighter-rouge">P3M</code> is 3 months, <code class="language-plaintext highlighter-rouge">P3h</code> is 3 hours.</li>
+  <li><a href="docs-glossary.html#measurement-method"><code class="language-plaintext highlighter-rouge">measurementMethod</code></a>: The method used to gather the observations. This can be a random string or an existing DCID of <a href="https://datacommons.org/browser/MeasurementMethodEnum" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">MeasurementMethodEnum</code></a> type; for example, <code class="language-plaintext highlighter-rouge">EDA_Estimate</code> or <code class="language-plaintext highlighter-rouge">WorldBankEstimate</code>.</li>
+  <li><a href="docs-glossary.html#scaling-factor"><code class="language-plaintext highlighter-rouge">scalingFactor</code></a>: An integer representing the denominator used in measurements involving ratios or percentages. For example, for percentages, the denominator would be <code class="language-plaintext highlighter-rouge">100</code>.</li>
+</ul>
+<p>Here is our above example in the correct CSV format:</p>
+<pre><code class="language-csv">Indicator,Year,Country,Value
+Ratio_Smokers_Adolescents_Female,2022,country/ALB,8
+Ratio_Smokers_Adolescents_Male,2022,country/ALB,18
+Ratio_Smokers_Adolescents,2016,country/ARE,8.1
+Ratio_Smokers_Adolescents_Female,2016,country/ARE,5
+Ratio_Smokers_Adolescents_Male,2016,country/ARE,11.3
+Ratio_Smokers_Adolescents,2018,country/ARG,18
+Ratio_Smokers_Adolescents_Female,2018,country/ARG,20
+Ratio_Smokers_Adolescents_Male,2018,country/ARG,15.5
+Ratio_Smokers_Adolescents_Female,2022,country/ARM,0
+Ratio_Smokers_Adolescents_Male,2022,country/ARM,17
+Ratio_Smokers_Adolescents,2017,country/ATG,1.4
+Ratio_Smokers_Adolescents_Female,2017,country/ATG,1.2
+Ratio_Smokers_Adolescents_Male,2017,country/ATG,1.5
+Ratio_Smokers_Adolescents,2024,country/AUT,19.5
+Ratio_Smokers_Adolescents_Female,2024,country/AUT,21.3
+Ratio_Smokers_Adolescents_Male,2024,country/AUT,17.2
+...
+</code></pre>
+<p>In this case, the columns need to be mapped to the expected columns listed above; see below for details.</p>
+<h4 id="obs">Observation values</h4>
+<p>Here are the rules for observation values:</p>
+<ul>
+  <li>Variable values must be numeric. Do not include any special characters such as <code class="language-plaintext highlighter-rouge">*</code> or <code class="language-plaintext highlighter-rouge">#</code>.</li>
+  <li>Zeros are accepted and recorded.</li>
+  <li>For null or not-a-number values, we recommend that you use blanks. (The strings <code class="language-plaintext highlighter-rouge">NaN</code>, <code class="language-plaintext highlighter-rouge">NA</code>, and <code class="language-plaintext highlighter-rouge">N/A</code> are also accepted.) These values will be ignored and not displayed in any charts or tables.</li>
+  <li>Do not use negative numbers or inordinately large numbers to represent NaNs or nulls.</li>
+</ul>
+<h3 id="json">Step 4: Write the JSON config file</h3>
+<p>You must define a <code class="language-plaintext highlighter-rouge">config.json</code> in the top-level directory where your CSV files are located. You need to provide these specifications:</p>
+<ul>
+  <li>The input files location and entity type</li>
+  <li>The sources and provenances of the data</li>
+  <li>Column mappings, if you are using custom names for the column headings</li>
+</ul>
+<p>Here is an example of how the config file would look for the CSV file we defined above. More details are below.</p>
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+  </span><span class="nl">"inputFiles"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"adolescent_smoking.csv"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+      </span><span class="nl">"provenance"</span><span class="p">:</span><span class="w"> </span><span class="s2">"UN_WHO"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"variablePerRow"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"columnMappings"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+        </span><span class="nl">"variable"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Indicator"</span><span class="p">,</span><span class="w">
+        </span><span class="nl">"entity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Country"</span><span class="p">,</span><span class="w">
+        </span><span class="nl">"date"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Year"</span><span class="p">,</span><span class="w">
+        </span><span class="nl">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Value"</span><span class="w">
+      </span><span class="p">}</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+  </span><span class="p">},</span><span class="w">
+  </span><span class="nl">"groupStatVarsByProperty"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"sources"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"custom.who.int"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+      </span><span class="nl">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://custom.who.int"</span><span class="p">,</span><span class="w">
+        </span><span class="nl">"provenances"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+          </span><span class="nl">"UN_WHO"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://custom.who.int/data/gho/indicator-metadata-registry/imr-details/6128"</span><span class="w">
+        </span><span class="p">}</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+  </span><span class="p">}</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div></div>
+<p>The following fields are required:</p>
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">input_files</code>:
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">format</code> must be <code class="language-plaintext highlighter-rouge">variablePerRow</code></li>
+      <li><code class="language-plaintext highlighter-rouge">columnMappings</code> are required if you have used custom column heading names. The format is <var>DEFAULT_NAME</var> : <var>CUSTOM_NAME</var>.</li>
+    </ul>
+  </li>
+</ul>
+<p>The following is optional:</p>
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">groupStatVarsByProperty</code> allows you to group your variables together according to population type. They will be displayed together in the Statistical Variable Explorer.</li>
+</ul>
+<p>Note that you don’t specify your MCF files as input files; the Data Commons importer will identify them automatically.</p>
+<p>The other fields are explained in the <a href="docs-custom-dc-config.html">Data config file specification reference</a>.</p>
+<h2 id="loadlocal">Load local custom data</h2>
+<p>The following procedures show you how to load and serve your custom data locally.</p>
+<p>To load data in Google Cloud, see instead <a href="docs-custom-dc-deploy-cloud.html">Load data in Google Cloud</a> for procedures.</p>
+<h3 id="env">Configure environment variables</h3>
+<p>Edit the <code class="language-plaintext highlighter-rouge">env.list</code> file you created <a href="docs-custom-dc-quickstart.html#env-vars">previously</a> as follows:</p>
+<ul>
+  <li>Set the <code class="language-plaintext highlighter-rouge">INPUT_DIR</code> variable to the full path to the directory where your input files are stored.</li>
+  <li>Set the <code class="language-plaintext highlighter-rouge">OUTPUT_DIR</code> variable to the full path to the directory where you would like the output files to be stored. This can be the same or different from the input directory. When you rerun the Docker data management container, it will create a <code class="language-plaintext highlighter-rouge">datacommons</code> subdirectory under this directory.</li>
+</ul>
+<h3 id="docker-data">Start the Docker containers with local custom data</h3>
+<p>Once you have configured everything, just run the <code class="language-plaintext highlighter-rouge">run_cdc_dev_docker.sh</code> script again. For reference, we provide the Docker commands invoked by the script below.</p>
+<div class="gcp-tab-group">
+  <ul class="gcp-tab-headers">
+    <li class="active">Bash script</li>
+    <li>Docker commands</li>
+  </ul>
+  <div class="gcp-tab-content">
+      <div class="active">
+       <pre>./run_cdc_dev_docker.sh</pre>
+      </div>
+    <div>
+    <pre>
+    docker run \
+    --env-file $PWD/custom_dc/env.list \
+    -v <var>INPUT_DIRECTORY</var>:<var>INPUT_DIRECTORY</var> \
+    -v <var>OUTPUT_DIRECTORY</var>:<var>OUTPUT_DIRECTORY</var> \
+    gcr.io/datcom-ci/datacommons-data:stable
+    </pre>
+    <pre>
+    docker run -it \
+    -p 8080:8080 \
+    -e DEBUG=true \
+    --env-file $PWD/custom_dc/env.list \
+    -v <var>INPUT_DIRECTORY</var>:<var>INPUT_DIRECTORY</var> \
+    -v <var>OUTPUT_DIRECTORY</var>:<var>OUTPUT_DIRECTORY</var> \
+    gcr.io/datcom-ci/datacommons-services:stable
+    </pre>
+   </div>
+  </div>
+</div>
+<blockquote>
+  <p><strong>Note:</strong> Any time you make changes to the CSV or JSON files and want to reload the data, you need to restart both containers.</p>
+</blockquote>
+<h4 id="schema-update-mode" class="no_toc">(Optional) Start the data management container in schema update mode</h4>
+<p>If you have tried to start a container, and have received a <code class="language-plaintext highlighter-rouge">SQL check failed</code> error, this indicates that a database schema update is needed. You need to restart the data management container, and you can specify an additional, optional, flag. This mode updates the database schema without re-importing data or re-building natural language embeddings. This is the quickest way to resolve a SQL check failed error during services container startup.</p>
+<div class="gcp-tab-group">
+  <ul class="gcp-tab-headers">
+    <li class="active">Bash script</li>
+    <li>Docker commands</li>
+  </ul>
+  <div class="gcp-tab-content">
+      <div class="active">
+       <pre>./run_cdc_dev_docker.sh --schema_update</pre>
+      </div>
+    <div>
+    <pre>
+    docker run \
+    --env-file $PWD/custom_dc/env.list \
+    -v <var>INPUT_DIRECTORY</var>:<var>INPUT_DIRECTORY</var> \
+    -v <var>OUTPUT_DIRECTORY</var>:<var>OUTPUT_DIRECTORY</var> \
+    -e DATA_RUN_MODE=schemaupdate
+    gcr.io/datcom-ci/datacommons-data:stable
+    </pre>
+    <pre>
+    docker run -it \
+    -p 8080:8080 \
+    -e DEBUG=true \
+    --env-file $PWD/custom_dc/env.list \
+    -v <var>INPUT_DIRECTORY</var>:<var>INPUT_DIRECTORY</var> \
+    -v <var>OUTPUT_DIRECTORY</var>:<var>OUTPUT_DIRECTORY</var> \
+    gcr.io/datcom-ci/datacommons-services:stable
+    </pre>
+   </div>
+  </div>
+</div>
+<h3 id="verify">Verify your data</h3>
+<p>If the servers have started up without errors, check to ensure that your data is showing up as expected.</p>
+<ol>
+  <li>Verify statistical variables: go to the <a href="https://localhost:8080/tools/statvar" target="_blank" rel="noopener">Statistical Variable Explorer</a> to verify that your statistical variables are showing up correctly. You should see something like this:</li>
+</ol>
+<p><img src="https://docs.datacommons.org/assets/images/custom_dc/customdc_screenshot11.png" alt="" width="400" /></p>
+<ol>
+  <li>Click on a variable name to get more information on the right panel.</li>
+  <li>Verify that your observations are loaded: Click on an <strong>Example Place</strong> link to open the detailed page for that place. Scroll to the bottom, where you should see a timeline graph of observations for the selected place.</li>
+  <li>Verify natural-language querying: go to the <a href="https://localhost:8080/tools/explore" target="_blank" rel="noopener">Search page</a> and enter a query related to your data. You should get relevant graphs using your data.</li>
+</ol>
+<h3 id="inspect-the-sqlite-database">Inspect the SQLite database</h3>
+<p>If you need to troubleshoot custom data, it is helpful to inspect the contents of the generated SQLite database.</p>
+<p>To do so, from a terminal window, open the database:</p>
+<pre>sqlite3 <var>OUTPUT_DIRECTORY</var>/datacommons/datacommons.db
+</pre>
+<p>This starts the interactive SQLite shell. To view a list of tables, at the prompt type <code class="language-plaintext highlighter-rouge">.tables</code>. The relevant table is <code class="language-plaintext highlighter-rouge">observations</code>.</p>
+<p>At the prompt, enter SQL queries. For example, for the sample OECD data, this query:</p>
+<div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code>sqlite&gt; <span class="k">select</span> <span class="k">*</span> from observations limit 10<span class="p">;</span>
+</code></pre></div></div>
+<p>returns output like this:</p>
+<div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code>country/BEL|average_annual_wage|2000|54577.62735|c/p/1
+country/BEL|average_annual_wage|2001|54743.96009|c/p/1
+country/BEL|average_annual_wage|2002|56157.24355|c/p/1
+country/BEL|average_annual_wage|2003|56491.99591|c/p/1
+country/BEL|average_annual_wage|2004|56195.68432|c/p/1
+country/BEL|average_annual_wage|2005|55662.21541|c/p/1
+...
+</code></pre></div></div>
+<p>To exit the sqlite shell, press <code class="language-plaintext highlighter-rouge">Ctrl-D</code>.</p>
+          </div>
+          <div style="text-align:center" id="metadata">
+            <p>
+             Page last updated: November 16, 2026 &#8226; <a target="_blank" href="https://docs.google.com/forms/d/e/1FAIpQLSf23mC17idzIpzg6v4frCh8iWTl9dxeb4iSTVgo0WiBvnv5ZA/viewform?usp=pp_url&amp;entry.871991796=/custom_dc/custom_data.html" target="_blank" rel="noopener">
+              Send feedback about this page
+              </a>
+            </p>
+          </div></div></div>
+          <div class="ip ip-right" data-side="right" data-title="On this page"><script>document.write(AppShell.navHtml("On this page", [["Overview", "#overview", [["Files and directory structure", "#dir"]]], ["Prerequisite steps", "#prerequisite-steps", [["Step 0.1: Determine whether you need new entities or entity types", "#step-01-determine-whether-you-need-new-entities-or-entity-types"], ["Step 0.2: Identify your statistical variables", "#step-02-identify-your-statistical-variables"]]], ["Prepare your data", "#prepare-your-data", [["Step 1: Define statistical variables in MCF", "#mcf"], ["Step 2 (optional): Define a statistical variable group", "#statvar-group"], ["Step 3: Prepare the CSV observation files", "#exp_csv"], ["Step 4: Write the JSON config file", "#json"]]], ["Load local custom data", "#loadlocal", [["Configure environment variables", "#env"], ["Start the Docker containers with local custom data", "#docker-data"], ["Verify your data", "#verify"], ["Inspect the SQLite database", "#inspect-the-sqlite-database"]]]], { open: true }))</script></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const L = {"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"chevron-left":[["path",{"d":"m15 18-6-6 6-6"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-up":[["path",{"d":"m18 15-6-6-6 6"}]],"arrow-left":[["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-down":[["path",{"d":"M12 5v14"}],["path",{"d":"m19 12-7 7-7-7"}]],"compass":[["path",{"d":"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"}],["circle",{"cx":"12","cy":"12","r":"10"}]],"notebook-pen":[["path",{"d":"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{"d":"M2 6h4"}],["path",{"d":"M2 10h4"}],["path",{"d":"M2 14h4"}],["path",{"d":"M2 18h4"}],["path",{"d":"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]],"audio-lines":[["path",{"d":"M2 10v3"}],["path",{"d":"M6 6v11"}],["path",{"d":"M10 3v18"}],["path",{"d":"M14 8v7"}],["path",{"d":"M18 5v13"}],["path",{"d":"M22 10v3"}]],"film":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M7 3v18"}],["path",{"d":"M3 7.5h4"}],["path",{"d":"M3 12h18"}],["path",{"d":"M3 16.5h4"}],["path",{"d":"M17 3v18"}],["path",{"d":"M17 7.5h4"}],["path",{"d":"M17 16.5h4"}]],"shapes":[["path",{"d":"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"}],["rect",{"x":"3","y":"14","width":"7","height":"7","rx":"1"}],["circle",{"cx":"17.5","cy":"17.5","r":"3.5"}]],"monitor-play":[["path",{"d":"M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"}],["path",{"d":"M12 17v4"}],["path",{"d":"M8 21h8"}],["rect",{"x":"2","y":"3","width":"20","height":"14","rx":"2"}]],"paperclip":[["path",{"d":"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"}]],"video":[["path",{"d":"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"}],["rect",{"x":"2","y":"6","width":"14","height":"12","rx":"2"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"thumbs-up":[["path",{"d":"M7 10v12"}],["path",{"d":"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"}]],"thumbs-down":[["path",{"d":"M17 14V2"}],["path",{"d":"M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"sliders-horizontal":[["line",{"x1":"21","x2":"14","y1":"4","y2":"4"}],["line",{"x1":"10","x2":"3","y1":"4","y2":"4"}],["line",{"x1":"21","x2":"12","y1":"12","y2":"12"}],["line",{"x1":"8","x2":"3","y1":"12","y2":"12"}],["line",{"x1":"21","x2":"16","y1":"20","y2":"20"}],["line",{"x1":"12","x2":"3","y1":"20","y2":"20"}],["line",{"x1":"14","x2":"14","y1":"2","y2":"6"}],["line",{"x1":"8","x2":"8","y1":"10","y2":"14"}],["line",{"x1":"16","x2":"16","y1":"18","y2":"22"}]],"clapperboard":[["path",{"d":"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"}],["path",{"d":"m6.2 5.3 3.1 3.9"}],["path",{"d":"m12.4 3.4 3.1 4"}],["path",{"d":"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"}]],"user":[["path",{"d":"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"}],["circle",{"cx":"12","cy":"7","r":"4"}]],"messages-square":[["path",{"d":"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"}],["path",{"d":"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"}]],"database":[["ellipse",{"cx":"12","cy":"5","rx":"9","ry":"3"}],["path",{"d":"M3 5V19A9 3 0 0 0 21 19V5"}],["path",{"d":"M3 12A9 3 0 0 0 21 12"}]],"table":[["path",{"d":"M12 3v18"}],["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M3 9h18"}],["path",{"d":"M3 15h18"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"at-sign":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"}]],"sparkles":[["path",{"d":"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"}],["path",{"d":"M20 3v4"}],["path",{"d":"M22 5h-4"}],["path",{"d":"M4 17v2"}],["path",{"d":"M5 18H3"}]],"volume-2":[["path",{"d":"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"}],["path",{"d":"M16 9a5 5 0 0 1 0 6"}],["path",{"d":"M19.364 18.364a9 9 0 0 0 0-12.728"}]],"square-play":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"m9 8 6 4-6 4Z"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]]};
+const lu = (n, s = 16) => `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${L[n].map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')}</svg>`;
+L['book-open'] = [['path', { d: 'M12 7v14' }], ['path', { d: 'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z' }]];
+const UI = window.NYSGPT.ui;
+Object.assign(L, Object.fromEntries(Object.entries(UI).filter(([k]) => !L[k])));
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = lu(el.dataset.icon, 24); });
+document.querySelectorAll('[data-icon18]').forEach(el => { el.innerHTML = lu(el.dataset.icon18, 18); });
+const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const reflowed = () => {  };
+
+
+/* ── LeftSidePanel (the Lab's): the menu row opens it, the x and the corner tab close it, the grip resizes it (300–640px, kept; a double click resets) ── */
+const savedW = +localStorage.getItem('lab-ls-w'); if (savedW) $('ls-wrap').style.setProperty('--lsw', savedW + 'px');
+let lsTab = localStorage.getItem('ls-tab') || 'glossary', glOpen = new Set();
+const DICT = [];
+function setCp(on) { $('ls-wrap').classList.toggle('open', on); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', on && r.dataset.lsp === lsTab)); setTimeout(reflowed, 520); }
+function lsShow(tab) { lsTab = tab; localStorage.setItem('ls-tab', tab); document.querySelectorAll('[data-lt]').forEach(b => b.classList.toggle('on', b.dataset.lt === tab)); document.querySelectorAll('[data-lp]').forEach(p => { p.hidden = p.dataset.lp !== tab; }); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', $('ls-wrap').classList.contains('open') && r.dataset.lsp === tab)); }
+function glRender(hit) {
+  const q = $('gl-q').value.trim().toLowerCase(), G = (window.GLOSSARY || []).filter(g => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+  const groups = [...new Set(G.map(g => g.group))];
+  $('gl-list').innerHTML = G.length ? groups.map(gr => `<p class="lx-group">${esc(gr)}</p>` + G.filter(g => g.group === gr).map(g => { const o = glOpen.has(g.term) || !!q; return `<div class="gl-item${hit === g.term ? ' hit' : ''}" data-gt="${esc(g.term)}"><button type="button" class="gl-term" aria-expanded="${o}">${esc(g.term)}${g.proposed ? '<span class="gl-tag">Proposed</span>' : ''}<span class="pm">${o ? '−' : '+'}</span></button>${o ? `<p class="gl-def">${esc(g.def)}</p>` : ''}</div>`; }).join('')).join('') : '<p class="lx-none">No terms match.</p>';
+}
+function dxRender() {
+  const q = $('dx-q').value.trim().toLowerCase(), F = DICT.filter(x => !q || (x.f + ' ' + x.d + ' ' + x.t).toLowerCase().includes(q)), ts = [...new Set(F.map(x => x.t))];
+  $('dx-list').innerHTML = DICT.length ? (F.length ? ts.map(t => `<p class="lx-group">${esc(t)}</p>` + F.filter(x => x.t === t).map(x => `<div class="dx-f"><b>${esc(x.f)}</b><p>${esc(x.d)}</p></div>`).join('')).join('') : '<p class="lx-none">No fields match.</p>') : '<p class="lx-none">This page has no tables.</p>';
+}
+function define(term) { glOpen.add(term); $('gl-q').value = ''; lsShow('glossary'); glRender(term); setCp(true); setTimeout(() => document.querySelector(`[data-gt="${CSS.escape(term)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); }
+$('gl-list').addEventListener('click', e => { const b = e.target.closest('.gl-term'); if (!b) return; const t = b.parentElement.dataset.gt; glOpen.has(t) ? glOpen.delete(t) : glOpen.add(t); glRender(); });
+$('gl-q').addEventListener('input', () => glRender()); $('dx-q').addEventListener('input', dxRender);
+document.querySelectorAll('[data-lt]').forEach(b => b.addEventListener('click', () => lsShow(b.dataset.lt)));
+document.addEventListener('click', e => { const d = e.target.closest('[data-term]'); if (d) { e.preventDefault(); define(d.dataset.term); } });
+document.querySelectorAll('[data-term]').forEach(d => { d.classList.add('def'); d.title = 'Click to define'; d.insertAdjacentHTML('afterbegin', lu('book-open', 14)); });
+glRender(); dxRender(); lsShow(lsTab);
+$('cp-x').addEventListener('click', () => setCp(false));
+{ const h = $('ls-handle'), shell = document.querySelector('.shell'), wrap = $('ls-wrap');
+  const to = x => { const w = Math.round(Math.max(300, Math.min(640, x - $('ls-panel').getBoundingClientRect().left))); wrap.style.setProperty('--lsw', w + 'px'); };
+  h.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); h.setPointerCapture(e.pointerId); shell.classList.add('ls-drag'); });
+  h.addEventListener('pointermove', e => { if (h.hasPointerCapture(e.pointerId)) to(e.clientX); });
+  const stop = () => { if (!shell.classList.contains('ls-drag')) return; shell.classList.remove('ls-drag'); localStorage.setItem('lab-ls-w', parseInt(getComputedStyle(wrap).getPropertyValue('--lsw')) || 400); reflowed(); };
+  h.addEventListener('pointerup', stop); h.addEventListener('lostpointercapture', stop);
+  h.addEventListener('dblclick', () => { wrap.style.removeProperty('--lsw'); localStorage.removeItem('lab-ls-w'); });
+  h.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); to($('ls-panel').getBoundingClientRect().right + (e.key === 'ArrowLeft' ? -24 : 24)); });
+}
+
+/* ── the shell: Home's SideBarMenu, AppShellHeader and RightSidePanel ── */
+$('sm-menu').addEventListener('click', e => { const r = e.target.closest('.sm-row'); if (!r) return; if (r.dataset.lsp) { const open = $('ls-wrap').classList.contains('open'); if (open && lsTab === r.dataset.lsp) return setCp(false); lsShow(r.dataset.lsp); return setCp(true); } location.href = r.dataset.href; });
+$('sm-close').addEventListener('click', () => $('side-toggle').click());
+$('side-toggle').addEventListener('click', () => { const open = $('side-wrap').classList.toggle('open'); AppShell.reflow(); $('side-toggle').innerHTML = lu(open ? 'panel-left-close' : 'panel-left-open', 24); setTimeout(reflowed, 520); });
+AppShell.lists([{ list: '#sm-menu', item: '.sm-row' }]);
+if (location.hash === '#glossary' || location.hash === '#dictionary') { lsShow(location.hash.slice(1)); setCp(true); }
+AppShell.init({
+  title: '', themeRow: true, pageBite: '', storeKey: 'sketch-lucide-v2', root: '../../public/', kebabClick: true, onTheme: () => {  },
+  tileSelector: '.page-no-tiles', keyOf: el => el.dataset.k, itemKey: c => c.slug,
+  get: k => { const c = window.NYSGPT.cards.find(x => x.slug === k); return c && { title: c.title, group: c.group || '', noun: c.kind, color: '#033882', icon: '', desc: c.desc }; },
+  open: k => { location.href = `index.html#${k}`; }, tryApi: k => { location.href = `index.html#${k}`; },
+  copy: t => navigator.clipboard.writeText(t), copyAlt: () => {}, search: () => $('sm-q'), refresh: () => {},
+  shortcuts: [['Search (the menu\'s quick search)', '/']],
+});
+{ const ht = document.querySelector('.hdr-title'); if (ht) { ht.setAttribute('role', 'button'); ht.tabIndex = 0; ht.setAttribute('aria-label', 'Open the menu'); ht.addEventListener('click', () => $('side-toggle').click()); ht.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('side-toggle').click(); } }); } }
+$('sb-toggle').addEventListener('click', () => AppShell.togglePanel());
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input, textarea')) { e.preventDefault(); if (!$('side-wrap').classList.contains('open')) $('side-toggle').click(); $('sm-q').focus(); } });
+// the SideBarMenu's and the LeftSidePanel's corner tabs (AppShell's bite): the x closes the panel
+$('ls-panel').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'left')); $('sidebar').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'side')); AppShell.fitBites();
+document.addEventListener('click', e => { if (e.target.closest('[data-bx="left"]')) setCp(false); if (e.target.closest('[data-bx="side"]') && $('side-wrap').classList.contains('open')) $('side-toggle').click(); });
+</script>
+<script src="parts/charts-menu.js"></script>
+</body>
+</html>

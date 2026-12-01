@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(t => document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)))(localStorage.getItem('theme') || 'dark');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat · NYSgpt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="parts/nysgpt-cards-data.js"></script>
+<script src="parts/appshell.js"></script>
+<script src="parts/strands.js"></script>
+<link rel="stylesheet" href="parts/sbm.css">
+<style>
+  :root {
+    --lp-text: rgb(var(--as-ink-rgb)); --lp-muted: rgba(var(--as-ink-rgb),.58); --lp-faint: rgba(var(--as-ink-rgb),.4); --lp-line: var(--as-line-2); --lp-tip-bg: var(--acc); --lp-tip-text: #fff;
+    --paper: var(--as-surface);
+    --paper-text: rgb(var(--as-ink-rgb));
+    --paper-muted: rgba(var(--as-ink-rgb),.58);
+    --paper-faint: rgba(var(--as-ink-rgb),.4);
+    --paper-rule: rgb(var(--as-ink-rgb));
+    --paper-rule-soft: rgba(var(--as-ink-rgb),.08);
+    --paper-quiet: rgba(var(--as-ink-rgb),.035);
+    --paper-strong: var(--as-strong);
+    --font-display: "Fraunces", Georgia, serif;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --col-max: 1200px;
+    --gutter: 48px;
+    --drawer-h: 288px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--paper-text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+
+  /* ── shell: log panel | frame | switchboard ── */
+  /* ── AppShell (components/AppLayout.tsx): 18px gutter, 240px sidebar, 500ms ease-in-out ── */
+  /* AppShellHeader: the frame's and the sidebar's top row, ruled off like the AppShell border */
+
+  .side-wrap { flex-shrink: 0; width: 0; margin-right: 0; overflow: hidden; display: flex; justify-content: flex-end; transition: width .5s ease-in-out, margin-right .5s ease-in-out; }
+  .side-wrap.open { width: 240px; margin-right: 18px; }
+  .sidebar { flex-shrink: 0; width: 240px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .side-header { gap: 10px; }
+  .sm-search [data-icon] svg { width: 15px; height: 15px; }
+  .brand-mark svg { display: block; width: 26px; height: 26px; }
+  .brand-word { font-family: "Fraunces", Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+  .side-body h3 { margin: 0; font-size: 15px; font-weight: 600; }
+
+  .side-sec { margin-top: 28px; }
+  #sm-browse .sb-count { max-width: 42%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #sm-browse { margin: 12px -20px -20px; border-top: 1px solid rgba(var(--as-ink-rgb),.08); }
+  .side-sec h3 { margin-bottom: 8px; }
+  .type-check { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; cursor: pointer; }
+  /* minimalist scrollbar (app/globals.css .thin-scrollbar) */
+  .thin-scrollbar { --thumb: rgba(0,0,0,.22); }
+  .thin-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-track, .thin-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-thumb { background: var(--thumb); background-clip: padding-box; border: 3px solid transparent; border-radius: 9999px; }
+  @supports not selector(::-webkit-scrollbar) { .thin-scrollbar { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } }
+  /* ── /chat (nysgpt components/chat/chat.tsx, pax2-chat.css): the conversation and its input box, in the same shell ── */
+  /* fonts loaded in head */ /* "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap */
+  .pax-chat { --t-surface: #fff; --t-tint: #eef2f8; --t-rule: #dce3ec; --t-ink: #0f172a; --t-ink-2: #475569; --t-ink-3: #64748b; --t-ink-4: #94a3b8; --t-accent: #1e3a8a; --t-accent-2: #2563eb; --t-wash: #dbeafe; --t-shadow: 1.2; --t-shadow-rgb: 15 23 42; }
+  html.dark .pax-chat { --t-surface: var(--paper); --t-tint: color-mix(in oklab, var(--paper) 94%, var(--paper-text)); --t-rule: color-mix(in oklab, var(--paper) 84%, var(--paper-text)); --t-ink: var(--paper-text); --t-ink-2: color-mix(in oklab, var(--paper-text) 82%, var(--paper)); --t-ink-3: color-mix(in oklab, var(--paper-text) 62%, var(--paper)); --t-ink-4: color-mix(in oklab, var(--paper-text) 44%, var(--paper)); --t-accent: #3b82f6; --t-accent-2: var(--paper-strong); --t-wash: color-mix(in oklab, #3b82f6 18%, var(--paper)); --t-shadow: 5; --t-shadow-rgb: 0 0 0; }
+  .pax-chat { --txt: var(--t-ink); --muted: var(--t-ink-3); --muted2: var(--t-ink-4); --border: var(--t-rule); --inp-bg: var(--t-surface); --blue: var(--t-accent); --lblue: var(--t-accent-2); --lav: var(--t-wash);
+    --s700: color-mix(in oklab, var(--t-ink-2) 60%, var(--t-ink)); --s100: color-mix(in oklab, var(--t-tint), var(--t-rule)); --e1: 0 1px 2px rgb(var(--t-shadow-rgb) / calc(.04 * var(--t-shadow))), 0 1px 1px rgb(var(--t-shadow-rgb) / calc(.03 * var(--t-shadow)));
+    position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--t-surface); color: var(--txt); font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  .c-msgs { flex: 1; overflow-y: auto; }
+  .c-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100%; padding: 32px 16px; }
+  .c-col { display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 773px; }
+  .c-list { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 773px; margin: 0 auto; padding: 24px 16px; }
+  .c-turn { display: flex; } .c-turn.u { justify-content: flex-end; }
+  .c-user { max-width: 80%; white-space: pre-wrap; padding: 12px 16px; border-radius: 16px 16px 6px 16px; background: var(--inp-bg); color: var(--txt); font-size: 17px; line-height: 1.625; box-shadow: var(--e1); }
+  .c-reply { position: relative; flex: 1; min-width: 0; padding-top: 2px; font-size: 17px; }
+  .c-reply p { margin: 0 0 12px; line-height: 1.625; } .c-reply p:last-child { margin-bottom: 0; }
+  .c-reply ul { margin: 0 0 12px; padding-left: 20px; } .c-reply li { margin-top: 4px; line-height: 1.625; }
+  .c-reply strong { font-weight: 600; }
+  .c-reply .tb { margin-bottom: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; }
+  .c-reply table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+  .c-reply th { padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--inp-bg); font-size: 12px; font-weight: 600; letter-spacing: .025em; text-transform: uppercase; color: var(--muted); }
+  .c-reply td { padding: 8px 12px; border-bottom: 1px solid var(--border); } .c-reply tr:last-child td { border-bottom: 0; }
+  .c-foot { display: flex; gap: 2px; margin-top: 8px; }
+  .c-foot button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; color: var(--t-ink-4); transition: background-color .15s, color .15s; }
+  .c-foot button:hover { background: var(--s100); color: var(--s700); } .c-foot svg { width: 14px; height: 14px; }
+  .c-rest { display: block; margin-top: 16px; }
+  .agent-orb { position: relative; display: block; flex-shrink: 0; border-radius: 9999px; }
+  .strands-container { position: relative; width: 100%; height: 100%; } .strands-container canvas { display: block; width: 100%; height: 100%; }
+  .orb-perch { position: relative; display: inline-block; } .orb-stage { position: relative; display: inline-block; border-radius: 9999px; overflow: hidden; }
+  .orb-perch::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 72%; height: 7px; transform: translateX(-50%); border-radius: 9999px; background: radial-gradient(ellipse at center, rgba(15,23,42,.35), transparent 70%); pointer-events: none; }
+  .orb-dots { display: inline-flex; align-items: center; gap: 6px; margin-left: 14px; animation: orb-dots-hue 5.6s linear infinite; }
+  @keyframes orb-dots-hue { 0%, 100% { color: #dc2626; } 25% { color: #2563eb; } 50% { color: #60a5fa; } 75% { color: #991b1b; } }
+  .orb-dots i { width: 7px; height: 7px; border-radius: 9999px; background: currentColor; box-shadow: 0 0 10px currentColor; opacity: 0; animation: orb-dot-type 1.8s ease-in-out infinite; }
+  .orb-dots i:nth-child(2) { animation-delay: .22s; } .orb-dots i:nth-child(3) { animation-delay: .44s; }
+  @keyframes orb-dot-type { 0% { opacity: 0; transform: translateY(4px) scale(.6); filter: blur(2px); } 18% { opacity: 1; transform: none; filter: blur(0); } 70% { opacity: 1; } 88%, 100% { opacity: 0; } }
+  .c-thinking { display: inline-flex; align-items: center; padding-top: 6px; }
+  .c-dock { flex-shrink: 0; padding: 8px 16px 16px; } .c-dock > div { max-width: 773px; margin: 0 auto; }
+  /* the input box */
+  .c-box { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--inp-bg); box-shadow: var(--e1); transition: all .15s; }
+  .c-box.empty { border-color: var(--lblue); box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+  .c-box:focus-within { box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+  .c-light { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; filter: drop-shadow(0 0 5px rgb(37 99 235 / .8)); }
+  .c-light span { position: absolute; inset: -1px; padding: 1.5px; border-radius: inherit; background: conic-gradient(from var(--pax2-spin), transparent 0deg, #60a5fa 30deg, #1d4ed8 66deg, transparent 106deg, transparent 360deg); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: pax2-spin 2.4s linear infinite; }
+  .c-box:not(.empty) .c-light { display: none; }
+  @property --pax2-spin { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+  @keyframes pax2-spin { to { --pax2-spin: 360deg; } }
+  .c-ta { flex: 1; min-height: 40px; height: 40px; padding: 4px 0; border: 0; outline: 0; resize: none; background: transparent; font: inherit; font-size: 17px; line-height: 1.625; color: var(--txt); }
+  .c-ta::placeholder { color: var(--muted2); }
+  .c-tools { display: flex; align-items: center; padding-top: 4px; }
+  .c-ib { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9999px; color: var(--muted); transition: background-color .15s, color .15s; }
+  .c-ib + .c-ib { margin-left: 8px; } .c-ib:hover { background: rgba(0,0,0,.07); color: var(--txt); } html.dark .c-ib:hover { background: rgb(255 255 255 / .08); }
+  .c-ib svg, .c-send svg { width: 16px; height: 16px; }
+  .c-pick { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 9999px; font-size: 13px; font-weight: 500; color: var(--s700); transition: background-color .15s; }
+  .c-pick:hover { background: var(--s100); } .c-pick .mk { width: 16px; height: 16px; color: var(--t-ink-3); } .c-pick .mk svg { width: 100%; height: 100%; }
+  .c-pick img { width: 16px; height: 16px; border-radius: 6px; object-fit: contain; } html.dark .c-pick img { filter: invert(1); }
+  .c-pick .cv { width: 14px; height: 14px; color: var(--t-ink-4); }
+  .c-send { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-left: 4px; border-radius: 14px; background: var(--blue); color: #fff; transition: opacity .15s; }
+  .c-send:disabled { opacity: .25; cursor: default; } .c-send:not(:disabled):hover { opacity: .8; }
+
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="side-wrap" id="side-wrap"><script>document.write(AppShell.sideBarHtml({}))</script></div>
+
+
+  <main class="frame" id="frame">
+    <header class="app-header"><script>document.write(AppShell.headerHtml({}))</script></header>
+    <div class="frame-body">
+      <div class="pax-chat" id="chat">
+        <div class="c-msgs thin-scrollbar" id="c-msgs">
+          <div class="c-empty" id="c-empty"><div class="c-col">
+            <span class="c-rest"><span class="orb-perch"><span class="orb-stage"><span id="c-orb0"></span></span></span></span>
+            <div id="c-slot0"></div>
+          </div></div>
+          <div class="c-list" id="c-list" hidden></div>
+        </div>
+        <div class="c-dock" id="c-dock" hidden><div id="c-slot1"></div></div>
+      </div>
+    </div>
+  </main>
+</div>
+<div hidden>
+  <div class="c-box empty" id="c-box"><span class="c-light"><span></span></span>
+    <div style="display:flex;align-items:flex-start"><textarea class="c-ta" id="c-ta" rows="1" placeholder="Ask about the records."></textarea></div>
+    <div class="c-tools">
+      <button type="button" class="c-ib" aria-label="More" data-l="plus"></button><button type="button" class="c-ib" title="Record mode" data-l="video"></button><button type="button" class="c-ib" title="Search this chat" data-l="search"></button>
+      <span style="flex:1"></span>
+      <button type="button" class="c-pick" id="c-scope"><span class="mk" data-l="database"></span><span id="c-scope-l">All records</span><span class="cv" data-l="chevron-down"></span></button>
+      <button type="button" class="c-pick" title="Claude Sonnet 4.6"><img src="parts/logos/models/anthropic.webp" alt=""><span class="cv" data-l="chevron-down"></span></button>
+      <button type="button" class="c-send" id="c-send" disabled data-l="arrow-up"></button>
+    </div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const L = {"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"chevron-left":[["path",{"d":"m15 18-6-6 6-6"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-up":[["path",{"d":"m18 15-6-6-6 6"}]],"arrow-left":[["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-down":[["path",{"d":"M12 5v14"}],["path",{"d":"m19 12-7 7-7-7"}]],"compass":[["path",{"d":"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"}],["circle",{"cx":"12","cy":"12","r":"10"}]],"notebook-pen":[["path",{"d":"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{"d":"M2 6h4"}],["path",{"d":"M2 10h4"}],["path",{"d":"M2 14h4"}],["path",{"d":"M2 18h4"}],["path",{"d":"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]],"audio-lines":[["path",{"d":"M2 10v3"}],["path",{"d":"M6 6v11"}],["path",{"d":"M10 3v18"}],["path",{"d":"M14 8v7"}],["path",{"d":"M18 5v13"}],["path",{"d":"M22 10v3"}]],"film":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M7 3v18"}],["path",{"d":"M3 7.5h4"}],["path",{"d":"M3 12h18"}],["path",{"d":"M3 16.5h4"}],["path",{"d":"M17 3v18"}],["path",{"d":"M17 7.5h4"}],["path",{"d":"M17 16.5h4"}]],"shapes":[["path",{"d":"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"}],["rect",{"x":"3","y":"14","width":"7","height":"7","rx":"1"}],["circle",{"cx":"17.5","cy":"17.5","r":"3.5"}]],"monitor-play":[["path",{"d":"M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"}],["path",{"d":"M12 17v4"}],["path",{"d":"M8 21h8"}],["rect",{"x":"2","y":"3","width":"20","height":"14","rx":"2"}]],"paperclip":[["path",{"d":"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"}]],"video":[["path",{"d":"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"}],["rect",{"x":"2","y":"6","width":"14","height":"12","rx":"2"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"thumbs-up":[["path",{"d":"M7 10v12"}],["path",{"d":"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"}]],"thumbs-down":[["path",{"d":"M17 14V2"}],["path",{"d":"M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"sliders-horizontal":[["line",{"x1":"21","x2":"14","y1":"4","y2":"4"}],["line",{"x1":"10","x2":"3","y1":"4","y2":"4"}],["line",{"x1":"21","x2":"12","y1":"12","y2":"12"}],["line",{"x1":"8","x2":"3","y1":"12","y2":"12"}],["line",{"x1":"21","x2":"16","y1":"20","y2":"20"}],["line",{"x1":"12","x2":"3","y1":"20","y2":"20"}],["line",{"x1":"14","x2":"14","y1":"2","y2":"6"}],["line",{"x1":"8","x2":"8","y1":"10","y2":"14"}],["line",{"x1":"16","x2":"16","y1":"18","y2":"22"}]],"clapperboard":[["path",{"d":"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"}],["path",{"d":"m6.2 5.3 3.1 3.9"}],["path",{"d":"m12.4 3.4 3.1 4"}],["path",{"d":"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"}]],"user":[["path",{"d":"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"}],["circle",{"cx":"12","cy":"7","r":"4"}]],"messages-square":[["path",{"d":"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"}],["path",{"d":"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"}]],"database":[["ellipse",{"cx":"12","cy":"5","rx":"9","ry":"3"}],["path",{"d":"M3 5V19A9 3 0 0 0 21 19V5"}],["path",{"d":"M3 12A9 3 0 0 0 21 12"}]],"table":[["path",{"d":"M12 3v18"}],["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M3 9h18"}],["path",{"d":"M3 15h18"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"at-sign":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"}]],"sparkles":[["path",{"d":"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"}],["path",{"d":"M20 3v4"}],["path",{"d":"M22 5h-4"}],["path",{"d":"M4 17v2"}],["path",{"d":"M5 18H3"}]],"volume-2":[["path",{"d":"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"}],["path",{"d":"M16 9a5 5 0 0 1 0 6"}],["path",{"d":"M19.364 18.364a9 9 0 0 0 0-12.728"}]],"square-play":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"m9 8 6 4-6 4Z"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]]};
+const lu = (n, s = 16) => `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${L[n].map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')}</svg>`;
+const UI = window.NYSGPT.ui;
+Object.assign(L, Object.fromEntries(Object.entries(UI).filter(([k]) => !L[k])));
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = lu(el.dataset.icon, 24); });
+document.querySelectorAll('[data-l]').forEach(el => { el.innerHTML = lu(el.dataset.l); });
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const P = new URLSearchParams(location.search), seed = P.get('seed'), item = P.get('item');
+
+/* the orb at rest above the box (orbs.tsx RestOrb, 32px) */
+let orb0 = Strands.orb($('c-orb0'), { size: 32 }), live = null;
+$('c-slot0').appendChild($('c-box'));
+const ta = $('c-ta'), send = $('c-send');
+const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 147) + 'px'; };
+ta.addEventListener('input', () => { grow(); send.disabled = !ta.value.trim(); });
+ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(ta.value); } });
+send.addEventListener('click', () => ask(ta.value));
+if (item) $('c-scope-l').textContent = (window.NYSGPT.cards.find(c => c.slug === item) || {}).title || item.replace(/^(table|source)-/, '').replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
+
+/* the stream: a made-up answer, half a second behind (STREAM_LAG), word by word, the orb below it moving while it streams */
+const reply = q => `**${q.replace(/[.?]$/, '')}**: the sketch answers here once an inference engine is connected.\n\nThis reply stands in for the real one, which reads the tables in scope and cites them.\n\n| Table | Rows | Fields |\n|---|---|---|\n| Bills | 2,129,003 | 31 |\n| Bill History | 18,115,699 | 8 |\n| Bill Text | 3,491,211 | 14 |`;
+const md = s => s.split('\n\n').map(b => b.startsWith('|') ? (r => `<div class="tb"><table><thead><tr>${r[0].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${r.slice(2).map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`)(b.split('\n').map(l => l.split('|').slice(1, -1).map(c => esc(c.trim()))))
+  : `<p>${esc(b).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>`).join('');
+function ask(q) {
+  q = q.trim(); if (!q) return;
+  if (!$('c-list').children.length) { $('c-empty').hidden = true; $('c-list').hidden = false; $('c-dock').hidden = false; orb0.destroy(); $('c-box').classList.remove('empty'); $('c-slot1').appendChild($('c-box')); }
+  ta.value = ''; grow(); send.disabled = true; ta.focus();
+  live?.destroy(); document.querySelector('.c-rest.live')?.remove();
+  $('c-list').insertAdjacentHTML('beforeend', `<div class="c-turn u"><div class="c-user">${esc(q)}</div></div><div class="c-turn"><div class="c-reply"><span class="c-thinking"><span class="orb-stage"><span class="o"></span></span><span class="orb-dots"><i></i><i></i><i></i></span></span></div></div>`);
+  const box = $('c-list').lastElementChild.firstElementChild, think = Strands.orb(box.querySelector('.o'), { size: 32, speaking: true });
+  const words = reply(q).split(/(\s+)/); let i = 0;
+  $('c-msgs').scrollTop = 1e9;
+  setTimeout(() => {
+    think.destroy(); box.innerHTML = '<div class="c-md"></div><span class="c-rest live"><span class="orb-perch"><span class="orb-stage"><span class="o"></span></span></span></span>';
+    live = Strands.orb(box.querySelector('.o'), { size: 32, speaking: true });
+    const t = setInterval(() => {
+      i += 3; box.querySelector('.c-md').innerHTML = md(words.slice(0, i).join(''));
+      $('c-msgs').scrollTop = 1e9;
+      if (i >= words.length) { clearInterval(t); live.speak(false); box.querySelector('.c-rest').insertAdjacentHTML('beforebegin', `<div class="c-foot">${['copy', 'thumbs-up', 'thumbs-down', 'rotate-ccw'].map(n => `<button type="button" aria-label="${n}">${lu(n)}</button>`).join('')}</div>`); }
+    }, 40);
+  }, 1400);
+}
+if (seed) ask(seed);
+
+/* the shell: the same SideBarMenu, AppShellHeader and right panel as Home */
+$('sm-menu').addEventListener('click', e => { const r = e.target.closest('.sm-row'); if (!r) return; location.href = r.dataset.href; });
+$('sm-close').addEventListener('click', () => $('side-toggle').click());
+$('side-toggle').addEventListener('click', () => { const open = $('side-wrap').classList.toggle('open'); AppShell.reflow(); $('side-toggle').innerHTML = lu(open ? 'panel-left-close' : 'panel-left-open', 24); });
+AppShell.lists([{ list: '#sm-menu', item: '.sm-row' }]);
+AppShell.init({
+  title: '', themeRow: true, pageBite: '', storeKey: 'sketch-lucide-v2', root: '../../public/', kebabClick: true,
+  tileSelector: '.chat-no-tiles', keyOf: el => el.dataset.k, itemKey: c => c.slug,
+  get: k => { const c = window.NYSGPT.cards.find(x => x.slug === k); return c && { title: c.title, group: c.group || '', noun: c.kind, color: '#033882', icon: '', desc: c.desc }; },
+  open: k => { location.href = `index.html#${k}`; }, tryApi: k => { location.href = `index.html#${k}`; },
+  copy: t => navigator.clipboard.writeText(t), copyAlt: () => {}, search: () => ta, refresh: () => {},
+  shortcuts: [['Search (the menu\'s quick search while the menu is open)', '/'], ['Send', '↵'], ['New line', 'Shift', '+', '↵']],
+});
+{ const ht = document.querySelector('.hdr-title'); if (ht) { ht.setAttribute('role', 'button'); ht.tabIndex = 0; ht.addEventListener('click', () => $('side-toggle').click()); } }
+$('sb-toggle').addEventListener('click', () => AppShell.togglePanel());
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input, textarea')) { e.preventDefault(); ($('side-wrap').classList.contains('open') ? $('sm-q') : ta).focus(); } });
+</script>
+<script src="parts/charts-menu.js"></script>
+</body>
+</html>

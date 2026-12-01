@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(t => document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)))(localStorage.getItem('theme') || 'dark');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API explorer · NYSgpt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="parts/nysgpt-cards-data.js"></script>
+<script src="parts/lab-core.js"></script>
+<script src="parts/lab-ui.js"></script>
+<script src="parts/appshell.js"></script>
+<script src="parts/glossary.js"></script>
+<link rel="stylesheet" href="parts/sbm.css">
+<link rel="stylesheet" href="parts/lab-ui.css">
+<style>
+  :root {
+    --lp-text: rgb(var(--as-ink-rgb)); --lp-muted: rgba(var(--as-ink-rgb),.58); --lp-faint: rgba(var(--as-ink-rgb),.4); --lp-line: var(--as-line-2); --lp-tip-bg: var(--acc); --lp-tip-text: #fff;
+    --paper: var(--as-surface);
+    --paper-text: rgb(var(--as-ink-rgb));
+    --paper-muted: rgba(var(--as-ink-rgb),.58);
+    --paper-faint: rgba(var(--as-ink-rgb),.4);
+    --paper-rule: rgb(var(--as-ink-rgb));
+    --paper-rule-soft: rgba(var(--as-ink-rgb),.08);
+    --paper-quiet: rgba(var(--as-ink-rgb),.035);
+    --paper-strong: var(--as-strong);
+    --font-display: "Fraunces", Georgia, serif;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --col-max: 1200px;
+    --gutter: 48px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--paper-text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+
+  /* ── shell: log panel | frame | switchboard ── */
+  /* ── AppShell (components/AppLayout.tsx): 18px gutter, 240px sidebar, 500ms ease-in-out ── */
+  /* AppShellHeader: the frame's and the sidebar's top row, ruled off like the AppShell border */
+
+  .side-wrap { flex-shrink: 0; width: 0; margin-right: 0; overflow: hidden; display: flex; justify-content: flex-end; transition: width .5s ease-in-out, margin-right .5s ease-in-out; }
+  .side-wrap.open { width: 240px; margin-right: 18px; }
+  .sidebar { flex-shrink: 0; width: 240px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .side-header { gap: 10px; }
+  .sm-search [data-icon] svg { width: 15px; height: 15px; }
+  .brand-mark svg { display: block; width: 26px; height: 26px; }
+  .brand-word { font-family: "Fraunces", Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+  .side-body h3 { margin: 0; font-size: 15px; font-weight: 600; }
+
+  .side-sec { margin-top: 28px; }
+  #sm-browse .sb-count { max-width: 42%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #sm-browse { margin: 12px -20px -20px; border-top: 1px solid rgba(var(--as-ink-rgb),.08); }
+  .side-sec h3 { margin-bottom: 8px; }
+  .type-check { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; cursor: pointer; }
+  /* minimalist scrollbar (app/globals.css .thin-scrollbar) */
+  .thin-scrollbar { --thumb: rgba(0,0,0,.22); }
+  .thin-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-track, .thin-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-thumb { background: var(--thumb); background-clip: padding-box; border: 3px solid transparent; border-radius: 9999px; }
+  @supports not selector(::-webkit-scrollbar) { .thin-scrollbar { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } }
+  /* LeftSidePanel (2026-11-27): the RightSidePanel's mirror, pushed in between the SideBarMenu and the frame with the same width
+     animation; Fields and Joins live here. Its grip sits in the 18px gap and resizes it. */
+  .ls-wrap { position: relative; flex-shrink: 0; display: flex; justify-content: flex-end; width: 0; padding-right: 0; overflow: hidden; transition: width .5s ease-in-out, padding-right .5s ease-in-out; }
+  .ls-wrap.open { width: calc(var(--lsw, 400px) + 18px); padding-right: 18px; }
+  .shell.ls-drag .ls-wrap { transition: none; }
+  .shell.ls-drag, .shell.ls-drag * { cursor: col-resize !important; user-select: none; }
+  .ls-panel { position: relative; flex-shrink: 0; display: flex; flex-direction: column; width: var(--lsw, 400px); height: 100%; overflow: visible; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  html[data-radius] .ls-panel { border-radius: var(--as-r); }
+  .ls-header { gap: 4px; padding: 0 12px 0 10px; }
+  .ls-wrap.open .bite { display: block; }
+  .ls-handle { position: absolute; top: 50%; right: 0; z-index: 5; display: flex; align-items: center; justify-content: center; width: 18px; height: 64px; translate: 0 -50%; cursor: col-resize; touch-action: none; outline: none; }
+  .ls-handle span { width: 4px; height: 32px; border-radius: 999px; background: rgba(var(--as-ink-rgb),.18); transition: background-color .15s; }
+  .ls-handle:hover span, .ls-handle:focus-visible span, .shell.ls-drag .ls-handle span { background: var(--as-strong); }
+  .ls-body { flex: 1; min-height: 0; overflow-y: auto; border-radius: 0 0 15px 15px; }
+  /* the LeftSidePanel's Dictionary and Glossary (2026-11-29): tabs like the Lab's Fields | Joins, a search, the list */
+  .ls-tabs { display: flex; align-self: stretch; padding: 0 4px; }
+  .ls-tabs button { position: relative; padding: 0 14px; font-size: 15px; color: rgba(var(--as-ink-rgb),.58); transition: color .15s; }
+  .ls-tabs button:hover, .ls-tabs button.on { color: rgb(var(--as-ink-rgb)); }
+  .ls-tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: rgb(var(--as-ink-rgb)); }
+  .lx-search { position: sticky; top: 0; z-index: 1; padding: 14px 16px 10px; background: var(--as-surface); }
+  .lx-search input { width: 100%; height: 30px; padding: 0 12px; border: 1px solid var(--as-line); border-radius: 8px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font: inherit; font-size: 14px; outline: none; }
+  .lx-search input:focus { border-color: var(--acc-text); box-shadow: 0 0 0 3px var(--acc-ring); }
+  .lx-group { margin: 14px 16px 4px; font-size: 12px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; color: rgba(var(--as-ink-rgb),.5); }
+  .gl-item { border-bottom: 1px solid var(--as-line); margin: 0 16px; }
+  .gl-term { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 0; text-align: left; font-size: 14.5px; font-weight: 500; }
+  .gl-term .pm { margin-left: auto; color: rgba(var(--as-ink-rgb),.5); font-weight: 400; }
+  .gl-tag { padding: 1px 7px; border: 1px solid var(--acc-line); border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--acc-text); }
+  .gl-def { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: rgba(var(--as-ink-rgb),.78); }
+  .gl-item.hit { background: rgba(var(--as-ink-rgb),.035); }
+  .dx-f { margin: 0 16px; padding: 9px 0; border-bottom: 1px solid var(--as-line); }
+  .dx-f b { font: 500 13px var(--font-mono); }
+  .dx-f p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(var(--as-ink-rgb),.72); }
+  .lx-none { margin: 16px; font-size: 14px; color: rgba(var(--as-ink-rgb),.5); }
+  /* "click to define": a label with a glossary entry carries a book icon that opens it */
+  .def { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border-bottom: 1px dotted rgba(var(--as-ink-rgb),.4); }
+  .def svg { width: 14px; height: 14px; color: var(--acc-text); }
+  .def:hover { color: var(--acc-text); }
+
+  .scroll { height: 100%; overflow-y: auto; }
+  /* the ContextSwitcher (default variant) and its combobox DropDownMenu, from apitracker.io */
+  .cs { position: relative; }
+  .cs-btn { display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 6px; border-radius: 999px; background: rgba(var(--as-ink-rgb),.05); font-size: 16px; }
+  .cs-btn:hover, .cs.open .cs-btn { background: rgba(var(--as-ink-rgb),.09); }
+  .cs-lg { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px; font-weight: 600; }   /* the seal on its own, no box */
+  .cs-lg img { width: 100%; height: 100%; object-fit: contain; }
+  .cs-btn svg { width: 16px; height: 16px; color: rgba(var(--as-ink-rgb),.5); }
+  .cs-pop { position: absolute; top: calc(100% + 8px); left: 0; z-index: 50; display: none; width: 380px; padding: 8px; border: 1px solid rgba(var(--as-ink-rgb),.16); border-radius: 16px; background: var(--as-surface); box-shadow: 0 16px 40px rgba(0,0,0,.25); }
+  .cs.open .cs-pop { display: block; }
+  .cs-q { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border: 1px solid var(--acc-text); border-radius: 10px; box-shadow: 0 0 0 3px var(--acc-ring); }
+  .cs-q input { flex: 1; border: 0; outline: 0; background: none; font: inherit; color: inherit; }
+  .cs-h { margin: 12px 10px 6px; font-size: 13px; color: rgba(var(--as-ink-rgb),.55); }
+  .cs-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: 10px; text-align: left; }
+  .cs-row:hover, .cs-row.on { background: rgba(var(--as-ink-rgb),.06); }
+  .cs-row b { flex: 1; font-weight: 500; } .cs-row span.c { font-size: 13px; color: rgba(var(--as-ink-rgb),.55); }
+  .cs-foot { display: block; margin-top: 6px; padding: 12px 10px 6px; border-top: 1px solid rgba(var(--as-ink-rgb),.1); font-weight: 600; color: inherit; text-decoration: none; }
+  /* the explorer: a bar, then the LeftInsetPanel and two equal columns (apitracker.io's layout) */
+  .frame-body { display: flex; flex-direction: column; }
+  .ax-bar { display: flex; flex-shrink: 0; align-items: stretch; height: 65px; border-bottom: 1px solid var(--line); }
+  .ax-bar .cs { display: flex; flex-shrink: 0; width: var(--lif-w); border-right: 1px solid var(--line); }
+  .ax-bar .cs-btn { width: 100%; height: 100%; padding: 0 18px; border-radius: 0; background: none; font-size: 14px; }
+  .ax-bar .cs-btn .cs-lg { width: 24px; height: 24px; }
+  .ax-bar .cs-btn:hover, .ax-bar .cs.open .cs-btn { background: var(--panel-2); }
+  .ax-bar .cs-pop { top: calc(100% + 6px); left: 8px; right: 8px; width: auto; }
+  .ax-bar .cs-row { padding: 10px; font-size: 15px; }
+  .ax-bar .tl { border-right: 1px solid var(--line); }
+  .ax-bar .tr a { margin-left: 18px; font-size: 14px; color: var(--muted); } .ax-bar .tr a:hover { color: var(--text); }
+  .frame-body { --lif-w: 320px; }
+  .ax-cols { position: relative; display: grid; flex: 1; grid-template-columns: var(--lif-w) minmax(280px, var(--mid, 1fr)) minmax(280px, 1fr); min-width: 0; min-height: 0; overflow: hidden; }
+  .ax-grip { right: auto; z-index: 6; translate: -50% -50%; }   /* the grips on the dividing lines: the LeftSidePanel's grip */
+  .ax-cols .ax-lif { overflow: hidden; border-left: 0; }
+  .ax-lif #ax-eps { flex: 1; min-height: 0; overflow: auto; }   /* the LeftInFramePanel (new, 2026-11-30): a column of the frame-body */
+  .ax-lif .jrow.cur { background: var(--panel-2); }
+  .ax-lif .pop-head { font-size: 13px; }   /* the endpoint groups' names */
+  .ax-lif .jrow b { font-size: 13px; }   /* the endpoint's name */
+  .ax-lif .jrow .on code { font-size: 10px; }   /* its path */
+  /* each row ruled above and below; two rows that touch share one line */
+  .ax-lif .jrow { border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
+  .ax-lif .jrow + .jrow { border-top: 0; }
+  /* GET green, POST yellow (apitracker.io's) */
+  .ax-cols .GET { color: #15803d; } .ax-cols .POST { color: #a16207; }
+  html.dark .ax-cols .GET { color: #4ade80; } html.dark .ax-cols .POST { color: #facc15; }
+  /* the top row of each column: the same height and rule as the response's tabs */
+  .ax-top { display: flex; flex-shrink: 0; align-items: center; height: 52px; padding: 0 6px; border-bottom: 1px solid var(--line); }
+  /* the FieldSelector (new, 2026-11-30): the API's specification, a DropDownMenu of its versions; Import at the right opens the accordion under it */
+  .ax-fs { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; height: 40px; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; }
+  .ax-fs:hover, .ax-fs.open { background: var(--panel-2); }
+  .ax-fs b { flex: 1; min-width: 0; overflow: hidden; font-weight: 500; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
+  .ax-fs svg { flex-shrink: 0; color: var(--muted); }
+  .ax-top .tidy { padding: 0 12px; }
+  /* Import: one field in the SearchBar's style, a link icon, the URL, Upload and Load inside at the end; a muted line after loading */
+  .ax-lif .kc-sec { flex-shrink: 0; }
+  .ax-lif .kc-sec.open { border-bottom-color: var(--line); }
+  .ax-lif .kc-sec:not(.open) { border-bottom: 0; }
+  .ax-imp-b { padding: 12px 6px 0; }
+  .ax-imp-b .search-box { padding: 0; margin: 0; }
+  .ax-imp-b .fake-input.drop { border-color: var(--as-strong); }
+  .ax-imp-b .ax-sep { flex-shrink: 0; width: 1px; height: 20px; background: rgba(var(--as-ink-rgb),.16); }   /* the divider before Upload */
+  .ax-imp-b .note { margin: 8px 8px 0; font-size: 12.5px; }
+  .ax-col > .frail:first-child { margin-top: 0; }
+  .ax-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 0; border-left: 1px solid var(--line); border-radius: 0; }
+  .ax-head { padding: 18px 18px 0; } .ax-head h2 { margin: 0; font: 400 24px var(--font-display); } .ax-head p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+  .ax-req { display: flex; align-items: center; gap: 10px; margin: 16px 18px 0; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 8px; }
+  .ax-req .meta { flex: 1; min-width: 0; overflow: hidden; font: 13px var(--mono); white-space: nowrap; text-overflow: ellipsis; }
+  .ax-col .frail { height: 52px; margin-top: 12px; border-bottom: 1px solid var(--line); }
+  .ax-col .frail .n { margin-left: 6px; font: 12px var(--mono); color: var(--faint); }
+  .ax-body { flex: 1; min-height: 0; overflow: auto; }
+  .ax-body .fields { overflow: visible; }
+  .ax-body .fields li .d { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+  .ax-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; padding: 32px; text-align: center; font-size: 14px; color: var(--muted); }
+  .ax-empty b { font-size: 15px; color: var(--text); }
+  .col { width: min(var(--col-max), 100% - var(--gutter) * 2); margin: 0 auto; }
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="side-wrap" id="side-wrap"><script>document.write(AppShell.sideBarHtml({"lmp": true}))</script></div>
+<div class="ls-wrap" id="ls-wrap"><aside class="ls-panel" id="ls-panel" aria-label="Dictionary and Glossary">
+  <header class="app-header ls-header"><div class="ls-tabs" role="tablist"><button type="button" data-lt="dictionary" role="tab">Dictionary</button><button type="button" data-lt="glossary" role="tab">Glossary</button></div><span style="flex:1"></span><button type="button" class="sb-btn" id="cp-x" data-icon18="x" aria-label="Close the panel"></button></header>
+  <div class="ls-body thin-scrollbar" id="ls-body">
+    <div data-lp="dictionary" hidden><div class="lx-search"><input id="dx-q" placeholder="Search..." autocomplete="off" aria-label="Search the dictionary"></div><div id="dx-list"></div></div>
+    <div data-lp="glossary" hidden><div class="lx-search"><input id="gl-q" placeholder="Search..." autocomplete="off" aria-label="Search the glossary"></div><div id="gl-list"></div></div>
+  </div>
+</aside><div class="ls-handle" id="ls-handle" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0"><span></span></div></div>
+
+  <main class="frame" id="frame">
+    <header class="app-header"><script>document.write(AppShell.headerHtml({}))</script></header>
+    <div class="frame-body">
+      <div class="ax-bar">
+        <div class="cs" id="cs"></div>
+        <div class="tl" id="ax-modes"></div>
+        <div class="tr"><a id="ax-docs" href="#" target="_blank" rel="noopener">Docs ↗</a><a href="about.html">About</a></div>
+      </div>
+      <div class="ax-cols">
+        <section class="card ax-col ax-lif" id="ax-left" aria-label="Endpoints"><div class="ax-top" id="ax-spec"></div><div id="ax-imp-host"></div><div class="fjoins thin-scrollbar" id="ax-eps"></div></section>
+        <section class="card ax-col" id="ax-mid"></section>
+        <section class="card ax-col" id="ax-right"></section>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="dd" id="dd" hidden></div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const L = {"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"chevron-left":[["path",{"d":"m15 18-6-6 6-6"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-up":[["path",{"d":"m18 15-6-6-6 6"}]],"arrow-left":[["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-down":[["path",{"d":"M12 5v14"}],["path",{"d":"m19 12-7 7-7-7"}]],"compass":[["path",{"d":"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"}],["circle",{"cx":"12","cy":"12","r":"10"}]],"notebook-pen":[["path",{"d":"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{"d":"M2 6h4"}],["path",{"d":"M2 10h4"}],["path",{"d":"M2 14h4"}],["path",{"d":"M2 18h4"}],["path",{"d":"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]],"audio-lines":[["path",{"d":"M2 10v3"}],["path",{"d":"M6 6v11"}],["path",{"d":"M10 3v18"}],["path",{"d":"M14 8v7"}],["path",{"d":"M18 5v13"}],["path",{"d":"M22 10v3"}]],"film":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M7 3v18"}],["path",{"d":"M3 7.5h4"}],["path",{"d":"M3 12h18"}],["path",{"d":"M3 16.5h4"}],["path",{"d":"M17 3v18"}],["path",{"d":"M17 7.5h4"}],["path",{"d":"M17 16.5h4"}]],"shapes":[["path",{"d":"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"}],["rect",{"x":"3","y":"14","width":"7","height":"7","rx":"1"}],["circle",{"cx":"17.5","cy":"17.5","r":"3.5"}]],"monitor-play":[["path",{"d":"M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"}],["path",{"d":"M12 17v4"}],["path",{"d":"M8 21h8"}],["rect",{"x":"2","y":"3","width":"20","height":"14","rx":"2"}]],"paperclip":[["path",{"d":"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"}]],"video":[["path",{"d":"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"}],["rect",{"x":"2","y":"6","width":"14","height":"12","rx":"2"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"thumbs-up":[["path",{"d":"M7 10v12"}],["path",{"d":"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"}]],"thumbs-down":[["path",{"d":"M17 14V2"}],["path",{"d":"M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"sliders-horizontal":[["line",{"x1":"21","x2":"14","y1":"4","y2":"4"}],["line",{"x1":"10","x2":"3","y1":"4","y2":"4"}],["line",{"x1":"21","x2":"12","y1":"12","y2":"12"}],["line",{"x1":"8","x2":"3","y1":"12","y2":"12"}],["line",{"x1":"21","x2":"16","y1":"20","y2":"20"}],["line",{"x1":"12","x2":"3","y1":"20","y2":"20"}],["line",{"x1":"14","x2":"14","y1":"2","y2":"6"}],["line",{"x1":"8","x2":"8","y1":"10","y2":"14"}],["line",{"x1":"16","x2":"16","y1":"18","y2":"22"}]],"clapperboard":[["path",{"d":"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"}],["path",{"d":"m6.2 5.3 3.1 3.9"}],["path",{"d":"m12.4 3.4 3.1 4"}],["path",{"d":"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"}]],"user":[["path",{"d":"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"}],["circle",{"cx":"12","cy":"7","r":"4"}]],"messages-square":[["path",{"d":"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"}],["path",{"d":"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"}]],"database":[["ellipse",{"cx":"12","cy":"5","rx":"9","ry":"3"}],["path",{"d":"M3 5V19A9 3 0 0 0 21 19V5"}],["path",{"d":"M3 12A9 3 0 0 0 21 12"}]],"table":[["path",{"d":"M12 3v18"}],["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M3 9h18"}],["path",{"d":"M3 15h18"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"at-sign":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"}]],"sparkles":[["path",{"d":"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"}],["path",{"d":"M20 3v4"}],["path",{"d":"M22 5h-4"}],["path",{"d":"M4 17v2"}],["path",{"d":"M5 18H3"}]],"volume-2":[["path",{"d":"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"}],["path",{"d":"M16 9a5 5 0 0 1 0 6"}],["path",{"d":"M19.364 18.364a9 9 0 0 0 0-12.728"}]],"square-play":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"m9 8 6 4-6 4Z"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]]};
+const lu = (n, s = 16) => `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${L[n].map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')}</svg>`;
+L['book-open'] = [['path', { d: 'M12 7v14' }], ['path', { d: 'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z' }]];
+const UI = window.NYSGPT.ui;
+Object.assign(L, Object.fromEntries(Object.entries(UI).filter(([k]) => !L[k])));
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = lu(el.dataset.icon, 24); });
+document.querySelectorAll('[data-icon18]').forEach(el => { el.innerHTML = lu(el.dataset.icon18, 18); });
+const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const reflowed = () => {  };
+
+
+/* ── the API explorer (2026-11-30): apitracker.io's layout in our style. The ContextSwitcher picks an API; the LeftInsetPanel lists its
+   endpoints as Items and SubItems; the middle column builds the request, the right one shows the response (rows in the Lab's grid). ── */
+const icon = LabUI.icon;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 1400); }
+const copy = (t, label = 'Copied') => navigator.clipboard.writeText(t).then(() => toast(label));
+const APIS = [{"id": "fedreg", "logo": "parts/logos/national-archives-and-records-administration.avif", "name": "Federal Register", "cat": "National Archives", "base": "https://www.federalregister.gov", "docs": "https://www.federalregister.gov/developers/documentation/api/v1", "src": "source-national-archives-and-records-administration-nara", "groups": [["Documents", [{"m": "GET", "t": "Search documents", "p": "/api/v1/documents.json", "params": [["per_page", "integer", "20", "Documents per page, up to 1,000"], ["order", "string", "newest", "relevance, newest, oldest or executive_order_number"], ["conditions[term]", "string", "climate", "Full-text search"], ["conditions[type][]", "string", "", "RULE, PRORULE, NOTICE or PRESDOCU"]], "body": null, "d": ""}, {"m": "GET", "t": "Get a document", "p": "/api/v1/documents/2026-24311.json", "params": [], "body": null, "d": "One document by its document number."}]], ["Public inspection", [{"m": "GET", "t": "Current public inspection", "p": "/api/v1/public-inspection-documents/current.json", "params": [], "body": null, "d": "Documents on public inspection today, before they publish."}]], ["Agencies", [{"m": "GET", "t": "List agencies", "p": "/api/v1/agencies.json", "params": [], "body": null, "d": "Every agency that publishes in the Federal Register."}]]]}, {"id": "usaspending", "logo": "parts/logos/treasury.avif", "name": "USAspending", "cat": "Treasury", "base": "https://api.usaspending.gov", "docs": "https://api.usaspending.gov/docs/endpoints", "src": "source-usaspending-gov", "groups": [["Search", [{"m": "POST", "t": "Spending by award", "p": "/api/v2/search/spending_by_award/", "params": [], "body": {"filters": {"award_type_codes": ["A", "B", "C", "D"], "place_of_performance_locations": [{"country": "USA", "state": "NY"}], "time_period": [{"start_date": "2025-10-01", "end_date": "2026-09-30"}]}, "fields": ["Award ID", "Recipient Name", "Award Amount", "Awarding Agency"], "limit": 25, "page": 1, "sort": "Award Amount", "order": "desc"}, "d": "Contracts performed in New York, largest first."}, {"m": "POST", "t": "Spending by state", "p": "/api/v2/search/spending_by_geography/", "params": [], "body": {"scope": "place_of_performance", "geo_layer": "state", "filters": {"time_period": [{"start_date": "2025-10-01", "end_date": "2026-09-30"}]}}, "d": "Federal spending totals for every state."}]], ["Agencies", [{"m": "GET", "t": "List agencies", "p": "/api/v2/references/toptier_agencies/", "params": [], "body": null, "d": "Every top-tier agency with its budget and obligations."}, {"m": "GET", "t": "Get an agency", "p": "/api/v2/agency/020/", "params": [], "body": null, "d": "One agency by its toptier code (020 is Treasury)."}]]]}, {"id": "openfema", "logo": "parts/logos/department-of-homeland-security.avif", "name": "OpenFEMA", "cat": "Homeland Security", "base": "https://www.fema.gov", "docs": "https://www.fema.gov/about/openfema/api", "src": "source-federal-emergency-management-agency-fema", "groups": [["Disasters", [{"m": "GET", "t": "Disaster declarations", "p": "/api/open/v2/DisasterDeclarationsSummaries", "params": [["$top", "integer", "50", "Records to return"], ["$filter", "string", "state eq 'NY'", "OData filter"], ["$orderby", "string", "declarationDate desc", "Sort order"]], "body": null, "d": "Every declared disaster since 1953, one row per county."}, {"m": "GET", "t": "Web disaster declarations", "p": "/api/open/v1/FemaWebDisasterDeclarations", "params": [["$top", "integer", "50", "Records to return"]], "body": null, "d": "Declarations as shown on fema.gov."}]], ["Flood insurance", [{"m": "GET", "t": "NFIP claims", "p": "/api/open/v2/FimaNfipClaims", "params": [["$top", "integer", "50", "Records to return"], ["$filter", "string", "state eq 'NY'", "OData filter"]], "body": null, "d": "National Flood Insurance Program claims."}]]]}, {"id": "nhtsa", "logo": "parts/logos/dot.avif", "name": "NHTSA", "cat": "Transportation", "base": "https://api.nhtsa.gov", "docs": "https://www.nhtsa.gov/nhtsa-datasets-and-apis", "src": "source-national-highway-traffic-safety-administration-nhtsa", "groups": [["Recalls", [{"m": "GET", "t": "Recalls by vehicle", "p": "/recalls/recallsByVehicle", "params": [["make", "string", "honda", "Vehicle make"], ["model", "string", "accord", "Vehicle model"], ["modelYear", "integer", "2020", "Model year"]], "body": null, "d": "Every safety recall for one make, model and year."}]], ["Complaints", [{"m": "GET", "t": "Complaints by vehicle", "p": "/complaints/complaintsByVehicle", "params": [["make", "string", "honda", "Vehicle make"], ["model", "string", "accord", "Vehicle model"], ["modelYear", "integer", "2020", "Model year"]], "body": null, "d": "Owner complaints filed with NHTSA."}]], ["Ratings", [{"m": "GET", "t": "Safety ratings", "p": "/SafetyRatings/modelyear/2020/make/honda/model/accord", "params": [], "body": null, "d": "5-Star crash test ratings."}]]]}, {"id": "fdic", "logo": "parts/logos/federal-deposit-insurance-corporation.avif", "name": "FDIC BankFind", "cat": "FDIC", "base": "https://banks.data.fdic.gov", "docs": "https://banks.data.fdic.gov/docs/", "src": "source-federal-deposit-insurance-corporation-fdic", "groups": [["Institutions", [{"m": "GET", "t": "List institutions", "p": "/api/institutions", "params": [["filters", "string", "STALP:NY AND ACTIVE:1", "Elasticsearch filter"], ["fields", "string", "NAME,CITY,ASSET,CERT", "Fields to return"], ["sort_by", "string", "ASSET", "Sort field"], ["sort_order", "string", "DESC", "ASC or DESC"], ["limit", "integer", "25", "Records to return"]], "body": null, "d": "Every FDIC-insured bank, active or not."}, {"m": "GET", "t": "Branch locations", "p": "/api/locations", "params": [["filters", "string", "STALP:NY", "Elasticsearch filter"], ["limit", "integer", "25", "Records to return"]], "body": null, "d": "Every branch office."}]], ["Failures", [{"m": "GET", "t": "Bank failures", "p": "/api/failures", "params": [["sort_by", "string", "FAILDATE", "Sort field"], ["sort_order", "string", "DESC", "ASC or DESC"], ["limit", "integer", "25", "Records to return"]], "body": null, "d": "Every bank failure since 1934."}]], ["Financials", [{"m": "GET", "t": "Quarterly financials", "p": "/api/financials", "params": [["filters", "string", "CERT:628", "Elasticsearch filter"], ["fields", "string", "CERT,REPDTE,ASSET,DEP", "Fields to return"], ["limit", "integer", "25", "Records to return"]], "body": null, "d": "Call report data, by quarter."}]]]}, {"id": "cfpb", "logo": "parts/logos/bureau-of-consumer-financial-protection.avif", "name": "Consumer Complaints", "cat": "CFPB", "base": "https://www.consumerfinance.gov", "docs": "https://cfpb.github.io/api/ccdb/", "src": "source-consumer-financial-protection-bureau-cfpb", "groups": [["Complaints", [{"m": "GET", "t": "Search complaints", "p": "/data-research/consumer-complaints/search/api/v1/", "params": [["size", "integer", "25", "Complaints to return"], ["state", "string", "NY", "State"], ["product", "string", "", "Product, such as Mortgage"], ["sort", "string", "created_date_desc", "Sort order"]], "body": null, "d": "Consumer complaints about financial products."}, {"m": "GET", "t": "Complaints by state", "p": "/data-research/consumer-complaints/search/api/v1/geo/states", "params": [["product", "string", "Mortgage", "Product"]], "body": null, "d": "Complaint counts for every state."}]], ["Trends", [{"m": "GET", "t": "Trends by product", "p": "/data-research/consumer-complaints/search/api/v1/trends", "params": [["lens", "string", "product", "product or company"], ["trend_interval", "string", "year", "day, week, month, quarter or year"]], "body": null, "d": "Complaint counts over time."}]]]}, {"id": "nihreporter", "logo": "parts/logos/hhs.avif", "name": "NIH RePORTER", "cat": "Health and Human Services", "base": "https://api.reporter.nih.gov", "docs": "https://api.reporter.nih.gov/", "src": "source-national-institutes-of-health-nih", "groups": [["Projects", [{"m": "POST", "t": "Search projects", "p": "/v2/projects/search", "params": [], "body": {"criteria": {"org_states": ["NY"], "fiscal_years": [2026]}, "include_fields": ["ProjectNum", "ProjectTitle", "Organization", "AwardAmount", "FiscalYear"], "offset": 0, "limit": 25, "sort_field": "award_amount", "sort_order": "desc"}, "d": "NIH-funded research projects in New York, largest first."}]], ["Publications", [{"m": "POST", "t": "Search publications", "p": "/v2/publications/search", "params": [], "body": {"criteria": {"core_project_nums": ["R01CA204969"]}, "offset": 0, "limit": 25}, "d": "Publications linked to a project."}]]]}];
+const MODES = [['api', 'plug', 'API'], ['mcp', 'unplug', 'MCP'], ['tests', 'flask-conical', 'API tests']];
+const ax = { api: APIS[0], i: 0, mode: 'api', rtab: 'response', qtab: 'params', pv: {}, res: null, F: [], rows: [] };
+const eps = () => ax.api.groups.flatMap(([, l]) => l), ep = () => eps()[ax.i];
+const url = () => { const e = ep(), q = new URLSearchParams(e.params.map(([k, , v]) => [k, ax.pv[k] ?? v]).filter(([, v]) => v !== '')); return ax.api.base + e.p + ([...q].length ? '?' + q : ''); };
+const logo = a => `<span class="cs-lg">${a.logo ? `<img src="${a.logo}" alt="">` : esc(a.name[0])}</span>`;   // the agencies' logos (parts/logos)
+
+/* the ContextSwitcher and its combobox DropDownMenu: search, Popular, the API's profile */
+function drawCS() {
+  $('cs').innerHTML = `<button type="button" class="cs-btn" aria-haspopup="listbox">${logo(ax.api)}<span>${esc(ax.api.name)}</span>${icon('chevron-down', 16)}</button>` +
+    `<div class="cs-pop"><label class="cs-q">${icon('search', 16)}<input id="cs-q" placeholder="Switch to another API..." autocomplete="off"></label><p class="cs-h">Popular</p><div id="cs-list"></div>` +
+    `<a class="cs-foot" href="index.html#${ax.api.src}">View Detail Panel</a></div>`;
+  const list = () => { const q = $('cs-q').value.toLowerCase(); $('cs-list').innerHTML = APIS.filter(a => !q || (a.name + a.cat).toLowerCase().includes(q)).map(a => `<button type="button" class="cs-row${a === ax.api ? ' on' : ''}" data-api="${a.id}">${logo(a)}<b>${esc(a.name)}</b></button>`).join(''); };
+  list(); $('cs-q').addEventListener('input', list);
+}
+$('cs').addEventListener('click', e => { const r = e.target.closest('[data-api]'); if (r) { $('cs').classList.remove('open'); return pick(APIS.find(a => a.id === r.dataset.api)); }
+  if (e.target.closest('.cs-btn')) { $('cs').classList.toggle('open'); if ($('cs').classList.contains('open')) setTimeout(() => $('cs-q').focus(), 0); } });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#cs')) $('cs').classList.remove('open'); });
+
+/* API / MCP / API tests on the Lab's icon buttons */
+function drawModes() { $('ax-modes').innerHTML = MODES.map(([k, i, l]) => `<button class="tab ti-btn${ax.mode === k ? ' on' : ''}" data-mode="${k}" data-tip="${l}" aria-label="${l}">${icon(i, 18)}</button>`).join(''); }
+$('ax-modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) { ax.mode = b.dataset.mode; drawModes(); drawMid(); drawRight(); } });
+
+/* the LeftInFramePanel: the SearchBar (its filter picks a method), then each group's endpoints in the Joins panel's rows: the name, the method, the path */
+function drawSpec() {
+  $('ax-spec').innerHTML = `<button type="button" class="ax-fs" id="ax-fs" aria-haspopup="menu">${icon('file-text', 16)}<b>${esc(ax.api.name)} API v1</b>${icon('chevron-down', 16)}</button><button type="button" class="tidy" id="imp-btn" aria-expanded="${$('ax-imp').classList.contains('open')}">${$('ax-imp').classList.contains('open') ? 'Close' : 'Import'}</button>`;
+}
+$('ax-spec').addEventListener('click', e => {
+  const f = e.target.closest('#ax-fs'); if (f) { if (f.classList.contains('open')) return LabUI.closeDD(); return LabUI.openDD(f, [{ label: `${ax.api.name} API v1`, checked: true, run: () => {} }, '-', { label: 'Import a specification…', run: () => { $('ax-imp').classList.add('open'); drawSpec(); } }], { align: 'left', head: { title: 'Specification', sub: ax.api.base } }); }
+  if (e.target.closest('#imp-btn')) { $('ax-imp').classList.toggle('open'); drawSpec(); if ($('ax-imp').classList.contains('open')) setTimeout(() => $('imp-url').focus(), 300); }
+});
+$('ax-imp-host').outerHTML = AppShell.accordionHtml('', `<div class="ax-imp-b"><div class="search-box"><label class="fake-input" id="imp-field"><input id="imp-url" type="url" placeholder="Paste URL" autocomplete="off" spellcheck="false" aria-label="OpenAPI or Swagger URL"><span class="ax-sep" aria-hidden="true"></span><button type="button" class="fi-btn" id="imp-up" aria-label="Upload a JSON or YAML file" title="Upload a JSON or YAML file">${icon('upload', 16)}</button></label></div><input id="imp-file" type="file" accept=".json,.yaml,.yml" hidden><p class="note" id="imp-note">Add OpenAPI or Swagger URL</p></div>`, { id: 'ax-imp' });
+const impNote = t => { $('imp-note').textContent = t || 'Add OpenAPI or Swagger URL'; };
+const impLoad = () => { const u = $('imp-url').value.trim(); impNote(u ? `${Math.max(3, u.length % 40)} endpoints loaded` : 'Paste an OpenAPI or Swagger URL first.'); };
+$('imp-url').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); impLoad(); } });
+$('imp-up').addEventListener('click', e => { e.preventDefault(); $('imp-file').click(); });
+$('imp-file').addEventListener('change', e => { const f = e.target.files[0]; if (f) impNote(`${f.name} loaded`); });
+{ const f = $('imp-field'); ['dragenter', 'dragover'].forEach(t => f.addEventListener(t, e => { e.preventDefault(); f.classList.add('drop'); })); ['dragleave', 'drop'].forEach(t => f.addEventListener(t, e => { e.preventDefault(); f.classList.remove('drop'); }));
+  f.addEventListener('drop', e => { const x = e.dataTransfer.files[0]; if (x) impNote(`${x.name} loaded`); }); }
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.dd, #ax-fs')) LabUI.closeDD(); });
+function drawEps() {
+  const keep = () => true;
+  $('ax-eps').innerHTML = ax.api.groups.map(([g, l]) => [g, l.filter(keep)]).filter(([, l]) => l.length).map(([g, l]) => `<div class="pop-head">${esc(g)}</div>` + l.map(e => { const i = eps().indexOf(e); return `<button type="button" class="jrow${i === ax.i ? ' cur' : ''}" data-ep="${i}"><b>${esc(e.t)}</b><span class="r ${e.m}">${e.m}</span><span class="on"><code>${esc(e.p)}</code></span></button>`; }).join('')).join('');
+}
+$('ax-eps').addEventListener('click', e => { const b = e.target.closest('[data-ep]'); if (!b) return; ax.i = +b.dataset.ep; ax.pv = {}; ax.res = null; drawEps(); drawMid(); drawRight(); if (ax.mode === 'api') run(); });
+
+/* the grips on the frame-body's dividing lines: drag to resize, the arrow keys move 24px, a double click resets; kept in this browser */
+{
+  const cols = document.querySelector('.ax-cols'), fb = document.querySelector('.frame-body'), shell = document.querySelector('.shell'), K = 'apix-cols';
+  cols.insertAdjacentHTML('beforeend', ['the endpoints', 'the request and the response'].map((l, i) => `<div class="ls-handle ax-grip" data-g="${i}" role="separator" aria-orientation="vertical" aria-label="Resize ${l}" tabindex="0"><span></span></div>`).join(''));
+  const G = [...cols.querySelectorAll('.ax-grip')], C = [$('ax-mid'), $('ax-right')];
+  const lifW = () => $('ax-left').offsetWidth, W = () => cols.clientWidth;
+  const setLif = v => fb.style.setProperty('--lif-w', Math.round(Math.max(220, Math.min(v, 520, W() - 560))) + 'px');
+  const setMid = v => v == null ? cols.style.removeProperty('--mid') : cols.style.setProperty('--mid', Math.round(Math.max(280, Math.min(v, W() - lifW() - 280))) + 'px');
+  const place = () => G.forEach((g, i) => { g.style.left = C[i].offsetLeft + 'px'; });
+  const keep = () => localStorage.setItem(K, JSON.stringify({ lif: parseInt(fb.style.getPropertyValue('--lif-w')) || null, mid: parseInt(cols.style.getPropertyValue('--mid')) || null }));
+  const to = (i, x) => { i ? setMid(x - lifW()) : setLif(x); place(); };
+  { const k = JSON.parse(localStorage.getItem(K) || '{}'); if (k.lif) setLif(k.lif); if (k.mid) setMid(k.mid); }
+  new ResizeObserver(() => { const m = parseInt(cols.style.getPropertyValue('--mid')); if (m) setMid(m); place(); }).observe(cols);
+  G.forEach((g, i) => {
+    g.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); g.setPointerCapture(e.pointerId); shell.classList.add('ls-drag'); });
+    g.addEventListener('pointermove', e => { if (g.hasPointerCapture(e.pointerId)) to(i, e.clientX - cols.getBoundingClientRect().left); });
+    const stop = () => { if (!shell.classList.contains('ls-drag')) return; shell.classList.remove('ls-drag'); keep(); };
+    g.addEventListener('pointerup', stop); g.addEventListener('lostpointercapture', stop);
+    g.addEventListener('dblclick', () => { i ? setMid(null) : fb.style.removeProperty('--lif-w'); requestAnimationFrame(place); keep(); });
+    g.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); to(i, C[i].offsetLeft + (e.key === 'ArrowLeft' ? -24 : 24)); keep(); });
+  });
+  requestAnimationFrame(place);
+}
+
+/* the middle column: the endpoint, the request line with Run, Params | Auth | Headers | Body */
+function drawMid() {
+  const e = ep(), M = $('ax-mid');
+  if (ax.mode === 'mcp') { M.innerHTML = `<div class="frail"><button type="button" class="on" tabindex="-1">Connect ${esc(ax.api.name)}</button></div><div class="ax-body thin-scrollbar docb"><p>No MCP server is published for this API yet. NYSgpt's MCP server will serve it.</p><h5>Steps</h5><ul class="chg"><li><span class="d">1</span><b>Add the server</b><span>Paste the client config into Claude, Cursor or VS Code.</span></li><li><span class="d">2</span><b>Sign in</b><span>The client opens NYSgpt's sign-in.</span></li><li><span class="d">3</span><b>Ask</b><span>The ${esc(ax.api.name)} tools show in the client.</span></li></ul></div>`; return; }
+  if (ax.mode === 'tests') { M.innerHTML = `<div class="frail"><button type="button" class="on" tabindex="-1">Choose operations</button></div><div class="ax-body thin-scrollbar"><p class="note" style="margin:14px 18px">${eps().length} operations in ${esc(ax.api.name)}. Generating a collection does not run them.</p><ul class="fields">${eps().map(x => `<li><button class="chk${x.m === 'GET' ? ' is' : ''}" tabindex="-1">${x.m === 'GET' ? icon('check', 16) : ''}</button><div class="fname"><b>${x.m} ${esc(x.p)}</b><span class="ftype">${esc(x.t)}</span></div></li>`).join('')}</ul></div>`; return; }
+  const T = [['params', 'Params', e.params.length], ['auth', 'Auth', ''], ['headers', 'Headers', 1], ['body', 'Body', '']];
+  M.innerHTML = `<div class="frail"><button type="button" class="on" tabindex="-1">${esc(e.t)}</button></div>
+    <div class="ax-req"><span class="chip ${e.m}">${e.m}</span><span class="meta" title="${esc(url())}">${esc(url())}</span><button class="run" id="run" title="Run (⌘↵)">Run</button></div>
+    <div class="frail">${T.map(([k, l, n]) => `<button type="button" data-q="${k}" class="${ax.qtab === k ? 'on' : ''}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}</div>
+    <div class="ax-body thin-scrollbar">${ax.qtab === 'params' ? (e.params.length ? `<ul class="fields">${e.params.map(([k, t, v, d]) => `<li><span></span><div class="fname"><b>${esc(k)}</b><span class="ftype">query · ${t}</span><input class="in" style="margin:8px 0 0" data-p="${esc(k)}" value="${esc(ax.pv[k] ?? v)}"><span class="d">${esc(d)}</span></div></li>`).join('')}</ul>` : `<div class="ax-empty">No parameters.${e.body ? ' The request sends a JSON body.' : ''}</div>`)
+      : ax.qtab === 'auth' ? `<div class="ax-empty"><b>No key needed</b>${esc(ax.api.name)} is open to everyone.</div>`
+      : ax.qtab === 'headers' ? `<ul class="fields"><li><span></span><div class="fname"><b>Accept</b><span class="ftype">header · string</span><input class="in" style="margin:8px 0 0" value="application/json" readonly></div></li></ul>`
+      : `<div class="sql-wrap"><pre class="sql-hl" aria-hidden="true">${esc(e.body ? JSON.stringify(e.body, null, 2) : '')}\n</pre><textarea class="sql-ed thin" spellcheck="false" readonly>${esc(e.body ? JSON.stringify(e.body, null, 2) : '')}</textarea></div>`}</div>`;
+}
+$('ax-mid').addEventListener('click', e => { const q = e.target.closest('[data-q]'); if (q) { ax.qtab = q.dataset.q; drawMid(); } if (e.target.closest('#run')) run(); });
+$('ax-mid').addEventListener('input', e => { const i = e.target.closest('[data-p]'); if (i) { ax.pv[i.dataset.p] = i.value; const m = document.querySelector('.ax-req .meta'); m.textContent = m.title = url(); } });
+
+/* the right column: Response (the Lab's grid) | JSON | Headers | cURL | Python | JavaScript */
+function code(k) {
+  const e = ep(), u = url(), b = e.body ? JSON.stringify(e.body) : '';
+  if (k === 'curl') return `curl -X ${e.m} '${u}'` + (b ? ` \\\n  -H 'Content-Type: application/json' \\\n  -d '${b}'` : '');
+  if (k === 'python') return `import requests\n\nr = requests.${e.m.toLowerCase()}("${u}"${b ? `, json=${b}` : ''})\nprint(r.json())`;
+  return `const r = await fetch("${u}"${b ? `, {\n  method: "POST",\n  headers: { "Content-Type": "application/json" },\n  body: JSON.stringify(${b}),\n}` : ''});\nconsole.log(await r.json());`;
+}
+function drawRight() {
+  const R = $('ax-right');
+  if (ax.mode === 'mcp') { R.innerHTML = `<div class="frail"><button class="on">Client config</button></div><div class="ax-body thin-scrollbar docb"><pre>${esc(JSON.stringify({ mcpServers: { nysgpt: { serverUrl: 'https://api.nysgpt.com/mcp', tools: [ax.api.id] } } }, null, 2))}</pre></div>`; return; }
+  if (ax.mode === 'tests') { R.innerHTML = `<div class="frail"><button type="button" class="on" tabindex="-1">Choose contract checks</button></div><div class="ax-body thin-scrollbar"><p class="note" style="margin:14px 18px">Checks use the responses each operation returns.</p><ul class="fields">${['Successful status', 'Content type', 'Response schema', 'Response time'].map((l, i) => `<li><button class="chk${i < 3 ? ' is' : ''}" tabindex="-1">${i < 3 ? icon('check', 16) : ''}</button><div class="fname"><b>${l}</b></div></li>`).join('')}</ul><p style="padding:0 18px"><button class="run">Generate collection</button></p></div>`; return; }
+  const T = [['response', 'Response'], ['json', 'JSON'], ['headers', 'Headers'], ['curl', 'cURL'], ['python', 'Python'], ['javascript', 'JavaScript']], r = ax.res;
+  let body;
+  if (ax.rtab === 'response') body = !r ? `<div class="ax-empty">${icon('code', 20)}<b>No response yet</b>Press Run or ⌘ Enter. The request goes straight from the browser to the provider.</div>`
+    : ax.rows.length ? `<div class="grid-wrap thin thin-scrollbar"><table class="dg">${LabUI.gridHtml({ F: ax.F, idx: ax.F.map((_, j) => j), rs: ax.rows.map((row, i) => [i, row]), full: false, pin: -1, sort: {}, sel: -1, selOn: false, align: (j, f) => j === f ? 'l' : ax.F[j].num ? 'r' : 'l', width: () => '', isKey: () => false, cell: v => esc(v) })}</table></div>`
+    : `<div class="ax-empty"><b>${esc(r.status)}</b>No list of records in the response. See JSON.</div>`;
+  else if (ax.rtab === 'json') body = `<pre class="api thin thin-scrollbar">${esc(r ? r.text : 'No response yet.')}</pre>`;
+  else if (ax.rtab === 'headers') body = `<pre class="api thin thin-scrollbar">${esc(r ? r.headers : 'No response yet.')}</pre>`;
+  else body = `<pre class="api thin thin-scrollbar">${esc(code(ax.rtab))}</pre>`;
+  R.innerHTML = `<div class="frail">${T.map(([k, l]) => `<button type="button" data-r="${k}" class="${ax.rtab === k ? 'on' : ''}">${l}</button>`).join('')}${r ? `<span class="meta" style="margin-left:auto;align-self:center;font-size:13px;color:var(--muted)">${esc(r.status)} · ${r.ms} ms${ax.rows.length ? ` · ${ax.rows.length} rows` : ''}</span>` : ''}</div><div class="ax-body thin-scrollbar">${body}</div>`;
+}
+$('ax-right').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { ax.rtab = b.dataset.r; drawRight(); } });
+
+async function run() {
+  const e = ep(), t0 = performance.now();
+  try { const r = await fetch(url(), { method: e.m, headers: e.body ? { 'Content-Type': 'application/json' } : {}, body: e.body ? JSON.stringify(e.body) : undefined }), text = await r.text(); let j = null; try { j = JSON.parse(text); } catch {}
+    ax.res = { status: `${r.status} ${r.statusText}`.trim(), ms: Math.round(performance.now() - t0), text: j ? JSON.stringify(j, null, 2) : text, headers: [...r.headers].map(([k, v]) => `${k}: ${v}`).join('\n') }; rows(j);
+  } catch (err) { ax.res = { status: 'Request failed', ms: Math.round(performance.now() - t0), text: `${err.message || err}\n\nThe provider may not accept requests from a browser page.`, headers: '' }; ax.F = []; ax.rows = []; }
+  drawRight();
+}
+function rows(j) {
+  let best = []; const walk = (v, d = 0) => { if (d > 8 || !v || typeof v !== 'object') return; if (Array.isArray(v)) { const r = v.filter(x => x && typeof x === 'object' && !Array.isArray(x)); if (r.length > best.length) best = r; v.forEach(x => walk(x, d + 1)); } else Object.values(v).forEach(x => walk(x, d + 1)); };
+  walk(j); const flat = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v && typeof v === 'object' ? JSON.stringify(v) : v]));
+  const R = best.map(flat), names = [...new Set(R.flatMap(Object.keys))].slice(0, 40);
+  ax.F = names.map(n => ({ name: n, num: R.every(r => r[n] == null || typeof r[n] === 'number') })); ax.rows = R.map(r => names.map(n => r[n] ?? ''));
+}
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
+
+function pick(a) { ax.api = a; ax.i = 0; ax.pv = {}; ax.res = null; $('ax-docs').href = a.docs; drawCS(); drawSpec(); drawEps(); drawMid(); drawRight(); if (ax.mode === 'api') run(); }
+drawModes(); addEventListener('DOMContentLoaded', () => pick(APIS[0]));
+
+/* ── the LeftMiniPanel (Dictionary and Glossary) ── */
+const savedW = +localStorage.getItem('lab-ls-w'); if (savedW) $('ls-wrap').style.setProperty('--lsw', savedW + 'px');
+let lsTab = localStorage.getItem('ls-tab') || 'glossary', glOpen = new Set();
+const DICT = [];
+function setCp(on) { $('ls-wrap').classList.toggle('open', on); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', on && r.dataset.lsp === lsTab)); setTimeout(reflowed, 520); }
+function lsShow(tab) { lsTab = tab; localStorage.setItem('ls-tab', tab); document.querySelectorAll('[data-lt]').forEach(b => b.classList.toggle('on', b.dataset.lt === tab)); document.querySelectorAll('[data-lp]').forEach(p => { p.hidden = p.dataset.lp !== tab; }); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', $('ls-wrap').classList.contains('open') && r.dataset.lsp === tab)); }
+function glRender(hit) {
+  const q = $('gl-q').value.trim().toLowerCase(), G = (window.GLOSSARY || []).filter(g => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+  const groups = [...new Set(G.map(g => g.group))];
+  $('gl-list').innerHTML = G.length ? groups.map(gr => `<p class="lx-group">${esc(gr)}</p>` + G.filter(g => g.group === gr).map(g => { const o = glOpen.has(g.term) || !!q; return `<div class="gl-item${hit === g.term ? ' hit' : ''}" data-gt="${esc(g.term)}"><button type="button" class="gl-term" aria-expanded="${o}">${esc(g.term)}${g.proposed ? '<span class="gl-tag">Proposed</span>' : ''}<span class="pm">${o ? '−' : '+'}</span></button>${o ? `<p class="gl-def">${esc(g.def)}</p>` : ''}</div>`; }).join('')).join('') : '<p class="lx-none">No terms match.</p>';
+}
+function dxRender() {
+  const q = $('dx-q').value.trim().toLowerCase(), F = DICT.filter(x => !q || (x.f + ' ' + x.d + ' ' + x.t).toLowerCase().includes(q)), ts = [...new Set(F.map(x => x.t))];
+  $('dx-list').innerHTML = DICT.length ? (F.length ? ts.map(t => `<p class="lx-group">${esc(t)}</p>` + F.filter(x => x.t === t).map(x => `<div class="dx-f"><b>${esc(x.f)}</b><p>${esc(x.d)}</p></div>`).join('')).join('') : '<p class="lx-none">No fields match.</p>') : '<p class="lx-none">This page has no tables.</p>';
+}
+function define(term) { glOpen.add(term); $('gl-q').value = ''; lsShow('glossary'); glRender(term); setCp(true); setTimeout(() => document.querySelector(`[data-gt="${CSS.escape(term)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); }
+$('gl-list').addEventListener('click', e => { const b = e.target.closest('.gl-term'); if (!b) return; const t = b.parentElement.dataset.gt; glOpen.has(t) ? glOpen.delete(t) : glOpen.add(t); glRender(); });
+$('gl-q').addEventListener('input', () => glRender()); $('dx-q').addEventListener('input', dxRender);
+document.querySelectorAll('[data-lt]').forEach(b => b.addEventListener('click', () => lsShow(b.dataset.lt)));
+document.addEventListener('click', e => { const d = e.target.closest('[data-term]'); if (d) { e.preventDefault(); define(d.dataset.term); } });
+document.querySelectorAll('[data-term]').forEach(d => { d.classList.add('def'); d.title = 'Click to define'; d.insertAdjacentHTML('afterbegin', lu('book-open', 14)); });
+glRender(); dxRender(); lsShow(lsTab);
+$('cp-x').addEventListener('click', () => setCp(false));
+{ const h = $('ls-handle'), shell = document.querySelector('.shell'), wrap = $('ls-wrap');
+  const to = x => { const w = Math.round(Math.max(300, Math.min(640, x - $('ls-panel').getBoundingClientRect().left))); wrap.style.setProperty('--lsw', w + 'px'); };
+  h.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); h.setPointerCapture(e.pointerId); shell.classList.add('ls-drag'); });
+  h.addEventListener('pointermove', e => { if (h.hasPointerCapture(e.pointerId)) to(e.clientX); });
+  const stop = () => { if (!shell.classList.contains('ls-drag')) return; shell.classList.remove('ls-drag'); localStorage.setItem('lab-ls-w', parseInt(getComputedStyle(wrap).getPropertyValue('--lsw')) || 400); reflowed(); };
+  h.addEventListener('pointerup', stop); h.addEventListener('lostpointercapture', stop);
+  h.addEventListener('dblclick', () => { wrap.style.removeProperty('--lsw'); localStorage.removeItem('lab-ls-w'); });
+  h.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); to($('ls-panel').getBoundingClientRect().right + (e.key === 'ArrowLeft' ? -24 : 24)); });
+}
+
+/* ── the shell: Home's SideBarMenu, AppShellHeader and RightSidePanel ── */
+$('sm-menu').addEventListener('click', e => { const r = e.target.closest('.sm-row'); if (!r) return; if (r.dataset.lsp) { const open = $('ls-wrap').classList.contains('open'); if (open && lsTab === r.dataset.lsp) return setCp(false); lsShow(r.dataset.lsp); return setCp(true); } location.href = r.dataset.href; });
+$('sm-close').addEventListener('click', () => $('side-toggle').click());
+$('side-toggle').addEventListener('click', () => { const open = $('side-wrap').classList.toggle('open'); AppShell.reflow(); $('side-toggle').innerHTML = lu(open ? 'panel-left-close' : 'panel-left-open', 24); setTimeout(reflowed, 520); });
+AppShell.lists([{ list: '#sm-menu', item: '.sm-row' }]);
+if (location.hash === '#glossary' || location.hash === '#dictionary') { lsShow(location.hash.slice(1)); setCp(true); }
+AppShell.init({
+  title: '', themeRow: true, pageBite: '', storeKey: 'sketch-lucide-v2', root: '../../public/', kebabClick: true, onTheme: () => {  },
+  tileSelector: '.page-no-tiles', keyOf: el => el.dataset.k, itemKey: c => c.slug,
+  get: k => { const c = window.NYSGPT.cards.find(x => x.slug === k); return c && { title: c.title, group: c.group || '', noun: c.kind, color: '#033882', icon: '', desc: c.desc }; },
+  open: k => { location.href = `index.html#${k}`; }, tryApi: k => { location.href = `index.html#${k}`; },
+  copy: t => navigator.clipboard.writeText(t), copyAlt: () => {}, search: () => $('sm-q'), refresh: () => {},
+  shortcuts: [['Search (the menu\'s quick search)', '/']],
+});
+{ const ht = document.querySelector('.hdr-title'); if (ht) { ht.setAttribute('role', 'button'); ht.tabIndex = 0; ht.setAttribute('aria-label', 'Open the menu'); ht.addEventListener('click', () => $('side-toggle').click()); ht.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('side-toggle').click(); } }); } }
+$('sb-toggle').addEventListener('click', () => AppShell.togglePanel());
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input, textarea')) { e.preventDefault(); if (!$('side-wrap').classList.contains('open')) $('side-toggle').click(); $('sm-q').focus(); } });
+// the SideBarMenu's and the LeftSidePanel's corner tabs (AppShell's bite): the x closes the panel
+$('ls-panel').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'left')); $('sidebar').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'side')); AppShell.fitBites();
+document.addEventListener('click', e => { if (e.target.closest('[data-bx="left"]')) setCp(false); if (e.target.closest('[data-bx="side"]') && $('side-wrap').classList.contains('open')) $('side-toggle').click(); });
+</script>
+<script src="parts/charts-menu.js"></script>
+</body>
+</html>

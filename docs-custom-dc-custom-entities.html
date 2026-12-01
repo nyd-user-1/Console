@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(t => document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)))(localStorage.getItem('theme') || 'dark');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Define custom (non-place) entities · NYSgpt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="parts/nysgpt-cards-data.js"></script>
+<script src="parts/appshell.js"></script>
+<script src="parts/glossary.js"></script><script src="parts/docs-nav.js"></script><script src="parts/inset-panels.js"></script>
+<link rel="stylesheet" href="parts/sbm.css">
+<style>
+  :root {
+    --lp-text: rgb(var(--as-ink-rgb)); --lp-muted: rgba(var(--as-ink-rgb),.58); --lp-faint: rgba(var(--as-ink-rgb),.4); --lp-line: var(--as-line-2); --lp-tip-bg: var(--acc); --lp-tip-text: #fff;
+    --paper: var(--as-surface);
+    --paper-text: rgb(var(--as-ink-rgb));
+    --paper-muted: rgba(var(--as-ink-rgb),.58);
+    --paper-faint: rgba(var(--as-ink-rgb),.4);
+    --paper-rule: rgb(var(--as-ink-rgb));
+    --paper-rule-soft: rgba(var(--as-ink-rgb),.08);
+    --paper-quiet: rgba(var(--as-ink-rgb),.035);
+    --paper-strong: var(--as-strong);
+    --font-display: "Fraunces", Georgia, serif;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --col-max: 1200px;
+    --gutter: 48px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--paper-text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+
+  /* ── shell: log panel | frame | switchboard ── */
+  /* ── AppShell (components/AppLayout.tsx): 18px gutter, 240px sidebar, 500ms ease-in-out ── */
+  /* AppShellHeader: the frame's and the sidebar's top row, ruled off like the AppShell border */
+
+  .side-wrap { flex-shrink: 0; width: 0; margin-right: 0; overflow: hidden; display: flex; justify-content: flex-end; transition: width .5s ease-in-out, margin-right .5s ease-in-out; }
+  .side-wrap.open { width: 240px; margin-right: 18px; }
+  .sidebar { flex-shrink: 0; width: 240px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .side-header { gap: 10px; }
+  .sm-search [data-icon] svg { width: 15px; height: 15px; }
+  .brand-mark svg { display: block; width: 26px; height: 26px; }
+  .brand-word { font-family: "Fraunces", Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+  .side-body h3 { margin: 0; font-size: 15px; font-weight: 600; }
+
+  .side-sec { margin-top: 28px; }
+  #sm-browse .sb-count { max-width: 42%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #sm-browse { margin: 12px -20px -20px; border-top: 1px solid rgba(var(--as-ink-rgb),.08); }
+  .side-sec h3 { margin-bottom: 8px; }
+  .type-check { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; cursor: pointer; }
+  /* minimalist scrollbar (app/globals.css .thin-scrollbar) */
+  .thin-scrollbar { --thumb: rgba(0,0,0,.22); }
+  .thin-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-track, .thin-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-thumb { background: var(--thumb); background-clip: padding-box; border: 3px solid transparent; border-radius: 9999px; }
+  @supports not selector(::-webkit-scrollbar) { .thin-scrollbar { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } }
+  /* LeftSidePanel (2026-11-27): the RightSidePanel's mirror, pushed in between the SideBarMenu and the frame with the same width
+     animation; Fields and Joins live here. Its grip sits in the 18px gap and resizes it. */
+  .ls-wrap { position: relative; flex-shrink: 0; display: flex; justify-content: flex-end; width: 0; padding-right: 0; overflow: hidden; transition: width .5s ease-in-out, padding-right .5s ease-in-out; }
+  .ls-wrap.open { width: calc(var(--lsw, 400px) + 18px); padding-right: 18px; }
+  .shell.ls-drag .ls-wrap { transition: none; }
+  .shell.ls-drag, .shell.ls-drag * { cursor: col-resize !important; user-select: none; }
+  .ls-panel { position: relative; flex-shrink: 0; display: flex; flex-direction: column; width: var(--lsw, 400px); height: 100%; overflow: visible; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  html[data-radius] .ls-panel { border-radius: var(--as-r); }
+  .ls-header { gap: 4px; padding: 0 12px 0 10px; }
+  .ls-wrap.open .bite { display: block; }
+  .ls-handle { position: absolute; top: 50%; right: 0; z-index: 5; display: flex; align-items: center; justify-content: center; width: 18px; height: 64px; translate: 0 -50%; cursor: col-resize; touch-action: none; outline: none; }
+  .ls-handle span { width: 4px; height: 32px; border-radius: 999px; background: rgba(var(--as-ink-rgb),.18); transition: background-color .15s; }
+  .ls-handle:hover span, .ls-handle:focus-visible span, .shell.ls-drag .ls-handle span { background: var(--as-strong); }
+  .ls-body { flex: 1; min-height: 0; overflow-y: auto; border-radius: 0 0 15px 15px; }
+  /* the LeftSidePanel's Dictionary and Glossary (2026-11-29): tabs like the Lab's Fields | Joins, a search, the list */
+  .ls-tabs { display: flex; align-self: stretch; padding: 0 4px; }
+  .ls-tabs button { position: relative; padding: 0 14px; font-size: 15px; color: rgba(var(--as-ink-rgb),.58); transition: color .15s; }
+  .ls-tabs button:hover, .ls-tabs button.on { color: rgb(var(--as-ink-rgb)); }
+  .ls-tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: rgb(var(--as-ink-rgb)); }
+  .lx-search { position: sticky; top: 0; z-index: 1; padding: 14px 16px 10px; background: var(--as-surface); }
+  .lx-search input { width: 100%; height: 30px; padding: 0 12px; border: 1px solid var(--as-line); border-radius: 8px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font: inherit; font-size: 14px; outline: none; }
+  .lx-search input:focus { border-color: var(--acc-text); box-shadow: 0 0 0 3px var(--acc-ring); }
+  .lx-group { margin: 14px 16px 4px; font-size: 12px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; color: rgba(var(--as-ink-rgb),.5); }
+  .gl-item { border-bottom: 1px solid var(--as-line); margin: 0 16px; }
+  .gl-term { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 0; text-align: left; font-size: 14.5px; font-weight: 500; }
+  .gl-term .pm { margin-left: auto; color: rgba(var(--as-ink-rgb),.5); font-weight: 400; }
+  .gl-tag { padding: 1px 7px; border: 1px solid var(--acc-line); border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--acc-text); }
+  .gl-def { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: rgba(var(--as-ink-rgb),.78); }
+  .gl-item.hit { background: rgba(var(--as-ink-rgb),.035); }
+  .dx-f { margin: 0 16px; padding: 9px 0; border-bottom: 1px solid var(--as-line); }
+  .dx-f b { font: 500 13px var(--font-mono); }
+  .dx-f p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(var(--as-ink-rgb),.72); }
+  .lx-none { margin: 16px; font-size: 14px; color: rgba(var(--as-ink-rgb),.5); }
+  /* "click to define": a label with a glossary entry carries a book icon that opens it */
+  .def { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border-bottom: 1px dotted rgba(var(--as-ink-rgb),.4); }
+  .def svg { width: 14px; height: 14px; color: var(--acc-text); }
+  .def:hover { color: var(--acc-text); }
+
+  .scroll { height: 100%; overflow-y: auto; }
+  .col { width: min(var(--col-max), 100% - var(--gutter) * 2); margin: 0 auto; }
+
+
+  .ip-none { padding: 12px; font-size: 12px; color: var(--paper-muted); }
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="side-wrap" id="side-wrap"><script>document.write(AppShell.sideBarHtml({"lmp": true}))</script></div>
+<div class="ls-wrap" id="ls-wrap"><aside class="ls-panel" id="ls-panel" aria-label="Dictionary and Glossary">
+  <header class="app-header ls-header"><div class="ls-tabs" role="tablist"><button type="button" data-lt="dictionary" role="tab">Dictionary</button><button type="button" data-lt="glossary" role="tab">Glossary</button></div><span style="flex:1"></span><button type="button" class="sb-btn" id="cp-x" data-icon18="x" aria-label="Close the panel"></button></header>
+  <div class="ls-body thin-scrollbar" id="ls-body">
+    <div data-lp="dictionary" hidden><div class="lx-search"><input id="dx-q" placeholder="Search..." autocomplete="off" aria-label="Search the dictionary"></div><div id="dx-list"></div></div>
+    <div data-lp="glossary" hidden><div class="lx-search"><input id="gl-q" placeholder="Search..." autocomplete="off" aria-label="Search the glossary"></div><div id="gl-list"></div></div>
+  </div>
+</aside><div class="ls-handle" id="ls-handle" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0"><span></span></div></div>
+
+  <main class="frame" id="frame">
+    <header class="app-header"><script>document.write(AppShell.headerHtml({}))</script></header>
+    <div class="frame-body">
+      <div class="scroll thin-scrollbar" id="scroll">
+        <div class="ix dx">
+          <div class="ip ip-left open" data-side="left" data-title="Docs" data-docs-nav><script>document.write(AppShell.navHtml("Docs", [], { open: true }))</script></div>
+          <div class="ix-main thin-scrollbar" id="ix-main"><div class="dx-doc"><div id="main-doc-content">
+                <nav aria-label="Breadcrumb" id="main-breadcrumb">
+                  <ol class="breadcrumb">
+                      <li class="breadcrumb-item">
+                        <a href="docs-custom-dc.html">
+                          Build your own Data Commons
+                        </a>
+                      </li>
+                    <li class="breadcrumb-item active"><span>Define custom entities </span></li>
+                  </ol>
+                </nav>
+            <h1 class="no_toc" id="define-custom-non-place-entities">Define custom (non-place) entities</h1>
+<p>This page shows you how to define (or extend) custom (non-place) entities, which may be part of the process to add your data to your Custom Data Commons instance. It assumes you are already familiar with the content in <a href="docs-data-model.html">Key concepts</a> and <a href="docs-custom-dc-custom-data.html">Prepare and load your own data</a>.</p>
+<p>Before creating new entities or entity types, please see <a href="docs-custom-dc-custom-data.html#entities">Determine if you need to create new entities</a> to determine if you can reuse existing entities and/or entity types from base Data Commons (datacommons.org).</p>
+<blockquote>
+  <p><strong>Note</strong>: It is not necessary to create new entities for your Data Commons instance if your data is aggregated by a place type, or your data includes entities that already exist in the base.</p>
+</blockquote>
+<ul id="markdown-toc">
+  <li><a href="#overview" id="markdown-toc-overview">Overview</a></li>
+  <li><a href="#prepare-your-data" id="markdown-toc-prepare-your-data">Prepare your data</a>    <ul>
+      <li><a href="#step-1-define-new-entity-types-if-needed" id="markdown-toc-step-1-define-new-entity-types-if-needed">Step 1: Define new entity types (if needed)</a></li>
+      <li><a href="#step-1a-define-properties-of-the-entity-type-if-needed" id="markdown-toc-step-1a-define-properties-of-the-entity-type-if-needed">Step 1a: Define properties of the entity type (if needed)</a></li>
+      <li><a href="#step2" id="markdown-toc-step2">Step 2: Define new entities</a></li>
+      <li><a href="#step-3-write-the-configjson-file" id="markdown-toc-step-3-write-the-configjson-file">Step 3: Write the config.json file</a></li>
+      <li><a href="#step-4-add-statistical-variables-and-observations-for-new-entities" id="markdown-toc-step-4-add-statistical-variables-and-observations-for-new-entities">Step 4: Add statistical variables and observations for new entities</a></li>
+      <li><a href="#step-5-add-the-observations-csv-to-configjson" id="markdown-toc-step-5-add-the-observations-csv-to-configjson">Step 5: Add the observations CSV to config.json</a></li>
+    </ul>
+  </li>
+  <li><a href="#load-your-entities-data" id="markdown-toc-load-your-entities-data">Load your entities data</a>    <ul>
+      <li><a href="#verify-your-entities-data" id="markdown-toc-verify-your-entities-data">Verify your entities data</a></li>
+    </ul>
+  </li>
+</ul>
+<h2 id="overview">Overview</h2>
+<p>New <em>entity types</em> are defined in an MCF file. It may be the same file in which you define variables, or it can be a separate one.</p>
+<p>New <em>entities</em> (instantiations of a type) can be defined in either MCF or CSV files. If you have thousands of new entities of the same type, you will likely find it much easier to manage their definitions in a CSV file. On this page, we will use CSV for examples, and you can translate them into MCF if you like.</p>
+<p>The <a href="docs-custom-dc-custom-data.html#dir">directory structure</a> is the same as for variables.</p>
+<p>In the following sections, we’ll describe setting up the non-place entities, as well as how to use them with custom statistical variables. Also see the example files provided in <a href="https://github.com/datacommonsorg/website/tree/master/custom_dc/sample/entities" target="_blank" rel="noopener">https://github.com/datacommonsorg/website/tree/master/custom_dc/sample/entities</a>.</p>
+<h2 id="prepare-your-data">Prepare your data</h2>
+<h3 id="step-1-define-new-entity-types-if-needed">Step 1: Define new entity types (if needed)</h3>
+<p>If you need to define custom <a href="docs-custom-dc-custom-data.html#entities">entity types</a> in MCF (rare), you define them in MCF. You can have a single MCF file or as many as you like.</p>
+<p>Let’s look at a concrete example. We are going to look at yearly <a href="https://data.chhs.ca.gov/dataset/hospital-annual-utilization-report" target="_blank" rel="noopener">hospital utilization data</a> provided by the <a href="https://data.chhs.ca.gov/dataset/hospital-annual-utilization-report" target="_blank" rel="noopener">California Department of Health and Human Services Agency</a>. The data is aggregated per-hospital, so we’ll use the existing <a href="https://datacommons.org/browser/Hospital" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">Hospital</code></a> class. The dataset we’ll use reports on hospital bed capacity. There is an existing <a href="https://datacommons.org/browser/Bed" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">Bed</code></a> class in Data Commons and schema.org, but we should define something more specific to represent “hospital bed”. We could create a new class like this:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Node: dcid:chhs/HospitalBed
+typeOf: schema:Class
+name: "Hospital bed"
+subClassOf: dcid:Bed
+</code></pre></div></div>
+<p>We also need to define a new class to capture the concept of a “patient stay” (or “visit”), as this is an important measure of hospital utilization:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Node: dcid:chhs/HospitalStay
+typeOf: schema:Class
+name: "Inpatient hospital stay"
+subClassOf: dcs:PlaceVisitEvent
+</code></pre></div></div>
+<p>For entity types, an MCF block definition must include the following fields:</p>
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">Node</code>: This is the DCID of the entity or entity type you are defining. DCIDs can be a maximum of 256 characters long. It is also recommended that you use a prefix to create a namespace for your own entity types. The prefix must be separated from the main entity type name by a slash (<code class="language-plaintext highlighter-rouge">/</code>), and should represent your organization, dataset, project, or whatever makes sense for you. For example, if your organization or project name is “foo.com”, you could use a namespace <code class="language-plaintext highlighter-rouge">foo/</code>. This way it is easy to distinguish your custom entity types from entity types in the base DC.</li>
+  <li><code class="language-plaintext highlighter-rouge">name</code>: This is the readable name that will be displayed in various parts of the UI.</li>
+  <li><code class="language-plaintext highlighter-rouge">typeOf</code>: For an entity type, this must be <code class="language-plaintext highlighter-rouge">Class</code>.</li>
+  <li><code class="language-plaintext highlighter-rouge">subClassOf</code>: To link your new entity type to existing types in the knowledge graph, this can be any existing class that can act as a parent. This inserts the entity type into a class hierarchy. You may also define sub-types of types you define, by using this field to indicate the “parent” class.</li>
+</ul>
+<h3 id="step-1a-define-properties-of-the-entity-type-if-needed">Step 1a: Define properties of the entity type (if needed)</h3>
+<p>The California Department of Health Care Access and Information (HCAI) defines 4 different license categories for hospitals:</p>
+<ul>
+  <li>General Acute Care</li>
+  <li>Acute Psychiatric</li>
+  <li>Psychiatric Health Facility</li>
+  <li>Chemical Dependency Recovery Hospital</li>
+</ul>
+<p>The most common way of representing such properties, where potential values are mutually exclusive, is by defining an enumeration, whose members are the allowable values. Here’s how we would define the license category enum:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Node: dcid:chhs/HospitalCategoryEnum
+typeOf: schema:Class
+name: "Hospital license category"
+subClassOf: schema:Enumeration
+description: "The HCAI (Department of Health Care Access and Information) license category designation"
+Node: dcid:chhs/GeneralAcuteCare
+typeOf: dcid:chhs/HospitalCategoryEnum
+name: "General Acute Care"
+Node: dcid:chhs/AcutePsychiatric
+typeOf: dcid:chhs/HospitalCategoryEnum
+name: "Acute psychiatric"
+Node: dcid:chhs/PsychiatricHealthFacility
+typeOf: dcid:chhs/HospitalCategoryEnum
+name: "Psychiatric Health Facility"
+Node: dcid:chhs/ChemicalDependencyRecoveryHospital
+typeOf: dcid:chhs/HospitalCategoryEnum
+name: "Chemical Dependency Recovery Hospital"
+Node: dcid:chhs/hospitalCategory
+typeOf: schema:Property
+name: "License category"
+domainIncludes: dcid:Hospital
+rangeIncludes: dcid:chhs/HospitalCategoryEnum
+</code></pre></div></div>
+<p>These are the important fields to note:</p>
+<ul>
+  <li>For the node representing the enum itself, it must be of type <code class="language-plaintext highlighter-rouge">Class</code> and must be a subclass of <code class="language-plaintext highlighter-rouge">Enumeration</code>.</li>
+  <li>For the nodes representing the allowed values of the enum, they must be of the type you have defined as the enum.</li>
+  <li>For the property, it must be of type <code class="language-plaintext highlighter-rouge">Property</code> and must specify:
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">domainIncludes</code>, which specify the entity type to which the property can be applied. In this case, it is any entity of <code class="language-plaintext highlighter-rouge">Hospital</code> type.</li>
+      <li><code class="language-plaintext highlighter-rouge">rangeIncludes</code>, which specify the allowable types of the property. In this case, it is the hospital type enum.</li>
+    </ul>
+  </li>
+</ul>
+<p>In our dataset, patients are also broken down into “inpatient” and “outpatient”. It turns out that there is an existing enumeration for patient type: <code class="language-plaintext highlighter-rouge">who/PatientTypeEnum</code>. So we can derive a property from this that we can use for our data.</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Node: dcid:chhs/patientType
+typeOf: schema:Property
+name: "Patient type"
+domainIncludes: dcid:Patient, dcid:chhs/HospitalBed, dcid:chhs/HospitalStay
+rangeIncludes: dcid:who/PatientTypeEnum
+</code></pre></div></div>
+<h3 id="step2">Step 2: Define new entities</h3>
+<p>Now let’s walk through the process of defining the actual entities you need for your data. You can define entities in both MCF files or CSV files, but we will only provide examples of CSV here. (You can easily convert these to MCF if desired.)</p>
+<p>Going back to our example of hospitals in California, although Base Data Commons already has a <a href="https://datacommons.org/browser/Hospital" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">Hospital</code></a> class, you’ll notice that there are no actual hospitals in the knowledge graph. The first step is to add definitions for hospital entities. In the source data, the entities and observations are provided in the same CSV file. But in Data Commons, we need to separate them. Here’s how the CSV file might look. The <code class="language-plaintext highlighter-rouge">hospitalId</code> is a number that uniquely identifies California hospitals, which will use as the DCIDs. Notice the <code class="language-plaintext highlighter-rouge">hospitalCategory</code> column for the property we defined in the previous step. For brevity’s sake, we’ll just include the data for a single California county, San Mateo.</p>
+<pre><code class="language-csv">hospitalId,hospitalName,hospitalAddress,City,zip,County,hospitalCategory
+chhs/106410817,AHMC Seton Medical Center,1900 Sullivan Avenue,geoId/0617918,94015,geoId/06081,chhs/GeneralAcuteCare
+chhs/106410828,AHMC Seton Medical Center Coastside,600 Marine Boulevard,geoId/0649446,94038,geoId/06081,chhs/GeneralAcuteCare
+chhs/106414139,Kaiser Foundation Hospital - Redwood City,1100 Veterans Blvd.,geoId/0660102,94063,geoId/06081,chhs/GeneralAcuteCare
+chhs/106410806,Kaiser Foundation Hospital - South San Francisco,1200 El Camino Real,geoId/0673262,94080,geoId/06081,chhs/GeneralAcuteCare
+chhs/106410852,Mills-Peninsula Medical Center,1501 Trousdale Drive,geoId/0609066,94010,geoId/06081,chhs/GeneralAcuteCare
+chhs/106410782,San Mateo Medical Center,222 West 39Th Avenue,geoId/0668252,94403,geoId/06081,chhs/GeneralAcuteCare
+chhs/106410891,Sequoia Hospital,170 Alameda De Las Pulgas,geoId/0660102,94062,geoId/06081,chhs/GeneralAcuteCare
+</code></pre>
+<p>A given CSV file can only contain one entity type, so if you are defining entities of more than one type (for example, schools and hospitals), use a separate file for each.</p>
+<p>Here are the important points to note in this example:</p>
+<ul>
+  <li>Each entity CSV file can contain as many columns as you need to define various properties of the entity.</li>
+  <li>You must have one column that defines DCIDs for the entities. Here we use the <code class="language-plaintext highlighter-rouge">hospitalId</code>.</li>
+  <li>Columns can be in any order, with any heading. Even the column defining the DCIDs does not need to be first; you will specify the column to use for DCIDs in <code class="language-plaintext highlighter-rouge">config.json</code>.</li>
+  <li>We recommended that you use a prefix to create a namespace for your own entities. It must be separated from the main variable name by a slash (<code class="language-plaintext highlighter-rouge">/</code>). For example, if your organization or project name is foo.com, you could use a namespace <code class="language-plaintext highlighter-rouge">foo/</code>. This way it is easy to distinguish your custom entities from entities in the base DC.</li>
+  <li>For any cells that reference existing entities, if you want to link your entities to them, you must specify them by DCID. In addition, the column heading must use the existing DCID. In the above example, there is a <code class="language-plaintext highlighter-rouge">City</code> column, that uses the existing <a href="https://datacommons.org/browser/City" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">City</code></a> DCIDs; in <code class="language-plaintext highlighter-rouge">config.json</code> we’ll declare that column as an existing entity, so that our new hospital entities will be linked to the <code class="language-plaintext highlighter-rouge">City</code> entity type in the knowledge graph. We’ll do the same for <code class="language-plaintext highlighter-rouge">County</code> but not zip.</li>
+</ul>
+<blockquote>
+  <p><strong>Important:</strong> Whenever you want to link properties of entities you are defining to existing entities, the cell values must contain DCIDs of the relevant entities. If you don’t know the DCID, see <a href="docs-custom-dc-custom-data.html#search">Search for an existing entity</a>.</p>
+</blockquote>
+<h3 id="step-3-write-the-configjson-file">Step 3: Write the config.json file</h3>
+<p>The next step is to create the <code class="language-plaintext highlighter-rouge">config.json</code> file to configure your new entities. This is the same <code class="language-plaintext highlighter-rouge">config.json</code> file you use for observations.</p>
+<p>Here’s an example of how the file could look for our hospital data.</p>
+<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+  </span><span class="nl">"inputFiles"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"hospital_entities.csv"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+      </span><span class="nl">"importType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"entities"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"rowEntityType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Hospital"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"idColumn"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hospitalId"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"entityColumns"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+        </span><span class="s2">"City"</span><span class="p">,</span><span class="w">
+        </span><span class="s2">"County"</span><span class="w">
+      </span><span class="p">],</span><span class="w">
+      </span><span class="nl">"provenance"</span><span class="p">:</span><span class="w"> </span><span class="s2">"California Annual Hospital Utilization"</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+  </span><span class="p">},</span><span class="w">
+  </span><span class="nl">"sources"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"California HHS - HCAI"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+      </span><span class="nl">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://data.chhs.ca.gov/organization/department-of-health-care-access-and-information"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"provenances"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+        </span><span class="nl">"California Annual Hospital Utilization"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://data.chhs.ca.gov/dataset/hospital-annual-utilization-report"</span><span class="w">
+      </span><span class="p">}</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+  </span><span class="p">}</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div></div>
+<p>These are the important fields to note:</p>
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">importType</code>: By default this is <code class="language-plaintext highlighter-rouge">observations</code>; to tell the importer that you are adding entities in this CSV file, you must specify <code class="language-plaintext highlighter-rouge">entities</code>.</li>
+  <li><code class="language-plaintext highlighter-rouge">rowEntityType</code>: This specifies the entity type that the entities are derived from. In this case, we specify an existing entity type, <a href="https://datacommons.org/browser/Hospital" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">Hospital</code></a>. Note that the entity type must be identified by its DCID.</li>
+  <li><code class="language-plaintext highlighter-rouge">idColumn</code>: This indicates to the importer to use the values in the specified column as DCIDs. In this case, we specify <code class="language-plaintext highlighter-rouge">hospitalId</code>, which indicates that the values in the <code class="language-plaintext highlighter-rouge">hospitalId</code> column should be used as the DCIDs for the entities.</li>
+  <li><code class="language-plaintext highlighter-rouge">entityColumns</code>: This is optional: if you want properties of your new entities to be linked to existing entities, you can specify the column(s) containing the matching entities. In this case we list the <a href="https://datacommons.org/browser/City" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">City</code></a> and <a href="https://datacommons.org/browser/County" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">County</code></a> columns. Note that the heading of this column must be the DCID of the corresponding entity type, and the values must be the DCIDs of each entity referenced. If you would like the hospitals to be linked by zipcode, you would need to provide the DCID for each zip code.</li>
+</ul>
+<p>The other fields are explained in the <a href="docs-custom-dc-config.html">Data config file specification reference</a>.</p>
+<h3 id="step-4-add-statistical-variables-and-observations-for-new-entities">Step 4: Add statistical variables and observations for new entities</h3>
+<p>If you are providing observations for the non-place entities, the observations must be in a separate file. You’ll need a different CSV file for each entity type for which you are providing observations.</p>
+<p>Within our dataset are indicators about inpatient utilization:</p>
+<ul>
+  <li>total_beds</li>
+  <li>total_discharges</li>
+  <li>total_patient_days</li>
+  <li>total_patient_average_length_of_stay</li>
+</ul>
+<p>Now we can define the variables:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Node: dcid:chhs/Count_HospitalBeds
+typeOf: schema:StatisticalVariable
+name: "Total number of inpatient beds utilized in the calendar year"
+populationType: dcid:chhs/HospitalBed
+statType: dcs:count
+constraintProperties: dcid:chhs/patientType
+patientType: dcid:chhs/Inpatient
+Node: dcid:chhs/Count_InpatientDischarges
+typeOf: schema:StatisticalVariable
+name: "Total number of inpatient discharges"
+description: "Total number of inpatient discharges over the entire year"
+populationType: dcid:chhs/HospitalStay
+statType: dcs:count 
+constraintProperties: dcid:chhs/patientType
+patientType: dcid:chhs/Inpatient
+Node: dcid:chhs/Count_Days_Inpatients
+typeOf: schema:StatisticalVariable
+name: "Total number of days of all inpatients in hospital"
+description: "Total number of days for all inpatient stays over the entire year"
+populationType: dcid:chhs/HospitalStay
+measuredProperty: dcid:duration
+statType: dcs:count
+constraintProperties: dcid:chhs/patientType
+patientType: dcid:chhs/Inpatient
+Node: dcid:chhs/Mean_Duration_HospitalStay_Inpatients
+typeOf: schema:StatisticalVariable
+name: "Average length of stay of all inpatients in hospital"
+description: "Mean length of stay, in days, of all inpatient stays over the entire year. Calculated as the total number of patient days divided by the number of patient discharges."
+populationType: dcid:chhs/HospitalStay
+measuredProperty: dcid:duration
+statType: dcs:meanValue
+constraintProperties: dcid:chhs/patientType
+patientType: dcid:chhs/Inpatient
+</code></pre></div></div>
+<p>Just like for place entities, you provide observations for these variables in a CSV file. The CSV observations file uses the same variable-per-row format and <a href="docs-custom-dc-custom-data.html#exp-csv">column headings</a> as places. The only difference from a place-based CSV is that the entity column contains the DCIDs of the entities you have defined in a separate CSV (or MCF) file, instead of places. In our example, the DCIDs are the facility IDs of the hospitals. We also add a unit (days) where it’s relevant and the observation period of one year.</p>
+<pre><code class="language-csv">entity,date,variable,value,unit,observationPeriod
+chhs/106410782,2024,chhs/Count_HospitalBeds,448,,P1Y
+chhs/106410782,2024,chhs/Count_InpatientDischarges,2746,,P1Y
+chhs/106410782,2024,chhs/Count_Days_Inpatients,112527,,P1Y
+chhs/106410782,2024,chhs/Mean_Duration_HospitalStay_Inpatients,41,Day,P1Y
+chhs/106410806,2024,chhs/Count_HospitalBeds,120,,P1Y
+chhs/106410806,2024,chhs/Count_InpatientDischarges,6172,,P1Y
+chhs/106410806,2024,chhs/Count_Days_Inpatients,26154,Day,P1Y
+chhs/106410806,2024,chhs/Mean_Duration_HospitalStay_Inpatients,4.2,Day,P1Y
+...
+</code></pre>
+<h3 id="step-5-add-the-observations-csv-to-configjson">Step 5: Add the observations CSV to config.json</h3>
+<p>Now let’s update the config file to cover both the entities and the statistical variables. Since there can only be a single <code class="language-plaintext highlighter-rouge">config.json</code> file, CSV files of observations and entities must be specified in the same config.</p>
+<div class="language-jsonc highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+  </span><span class="nl">"inputFiles"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"hospital_entities.csv"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+      </span><span class="nl">"importType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"entities"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"rowEntityType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Hospital"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"idColumn"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hospitalId"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"entityColumns"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"City"</span><span class="p">,</span><span class="w"> </span><span class="s2">"County"</span><span class="p">],</span><span class="w">
+      </span><span class="nl">"provenance"</span><span class="p">:</span><span class="w"> </span><span class="s2">"California Annual Hospital Utilization"</span><span class="w">
+    </span><span class="p">},</span><span class="w">
+    </span><span class="nl">"hospital_observations.csv"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+      </span><span class="nl">"importType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"observations"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"variablePerRow"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"entityType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Hospital"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"provenance"</span><span class="p">:</span><span class="w"> </span><span class="s2">"California Annual Hospital Utilization"</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+  </span><span class="p">},</span><span class="w">
+ </span><span class="nl">"sources"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+    </span><span class="nl">"California HHS - HCAI"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+      </span><span class="nl">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://data.chhs.ca.gov/organization/department-of-health-care-access-and-information"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"provenances"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
+        </span><span class="nl">"California Annual Hospital Utilization"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://data.chhs.ca.gov/dataset/hospital-annual-utilization-report"</span><span class="w">
+      </span><span class="p">}</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+  </span><span class="p">}</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div></div>
+<h2 id="load-your-entities-data">Load your entities data</h2>
+<p>To load and serve your data locally, see the procedures in <a href="docs-custom-dc-custom-data.html#loadlocal">Load local custom data</a>.</p>
+<p>To load data in Google Cloud, see <a href="docs-custom-dc-deploy-cloud.html">Load data in Google Cloud</a>.</p>
+<h3 id="verify-your-entities-data">Verify your entities data</h3>
+<p>If the servers have started up without errors, check to ensure that your data is showing up as expected.</p>
+<p>Non-place entities without observational data are only displayed in the knowledge graph browser. To view your entities in a local server, enter the following in the browser address bar:</p>
+<pre>
+https://localhost:8080/browser/<var>ENTITY_TYPE_DCID</var>
+</pre>
+<p>You should see a list of all the entities in the <strong>In Arcs typeOf</strong> section. For example, using the Alaska hospitals sample in https://github.com/datacommonsorg/website/tree/master/custom_dc/sample/entities, you could enter <code class="language-plaintext highlighter-rouge">https://localhost:8080/browser/Hospital</code>, and you would see all the hospitals listed:</p>
+<p><img src="https://docs.datacommons.org/assets/images/custom_dc/customdc_screenshot12.png" alt="" width="600" /></p>
+<p>If you’ve associated statistical variables with an entity, you will see them at the bottom of the page, with timeline graphs. For example:</p>
+<p><img src="https://docs.datacommons.org/assets/images/custom_dc/customdc_screenshot14.png" alt="" width="800" /></p>
+<p>See <a href="docs-custom-dc-custom-data.html#verify">Verify your data</a> for more details on checking variables and observational data.</p>
+          </div>
+          <div style="text-align:center" id="metadata">
+            <p>
+             Page last updated: November 16, 2026 &#8226; <a target="_blank" href="https://docs.google.com/forms/d/e/1FAIpQLSf23mC17idzIpzg6v4frCh8iWTl9dxeb4iSTVgo0WiBvnv5ZA/viewform?usp=pp_url&amp;entry.871991796=/custom_dc/custom_entities.html" target="_blank" rel="noopener">
+              Send feedback about this page
+              </a>
+            </p>
+          </div></div></div>
+          <div class="ip ip-right" data-side="right" data-title="On this page"><script>document.write(AppShell.navHtml("On this page", [["Overview", "#overview"], ["Prepare your data", "#prepare-your-data", [["Step 1: Define new entity types (if needed)", "#step-1-define-new-entity-types-if-needed"], ["Step 1a: Define properties of the entity type (if needed)", "#step-1a-define-properties-of-the-entity-type-if-needed"], ["Step 2: Define new entities", "#step2"], ["Step 3: Write the config.json file", "#step-3-write-the-configjson-file"], ["Step 4: Add statistical variables and observations for new entities", "#step-4-add-statistical-variables-and-observations-for-new-entities"], ["Step 5: Add the observations CSV to config.json", "#step-5-add-the-observations-csv-to-configjson"]]], ["Load your entities data", "#load-your-entities-data", [["Verify your entities data", "#verify-your-entities-data"]]]], { open: true }))</script></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const L = {"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"chevron-left":[["path",{"d":"m15 18-6-6 6-6"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-up":[["path",{"d":"m18 15-6-6-6 6"}]],"arrow-left":[["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-down":[["path",{"d":"M12 5v14"}],["path",{"d":"m19 12-7 7-7-7"}]],"compass":[["path",{"d":"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"}],["circle",{"cx":"12","cy":"12","r":"10"}]],"notebook-pen":[["path",{"d":"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{"d":"M2 6h4"}],["path",{"d":"M2 10h4"}],["path",{"d":"M2 14h4"}],["path",{"d":"M2 18h4"}],["path",{"d":"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]],"audio-lines":[["path",{"d":"M2 10v3"}],["path",{"d":"M6 6v11"}],["path",{"d":"M10 3v18"}],["path",{"d":"M14 8v7"}],["path",{"d":"M18 5v13"}],["path",{"d":"M22 10v3"}]],"film":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M7 3v18"}],["path",{"d":"M3 7.5h4"}],["path",{"d":"M3 12h18"}],["path",{"d":"M3 16.5h4"}],["path",{"d":"M17 3v18"}],["path",{"d":"M17 7.5h4"}],["path",{"d":"M17 16.5h4"}]],"shapes":[["path",{"d":"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"}],["rect",{"x":"3","y":"14","width":"7","height":"7","rx":"1"}],["circle",{"cx":"17.5","cy":"17.5","r":"3.5"}]],"monitor-play":[["path",{"d":"M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"}],["path",{"d":"M12 17v4"}],["path",{"d":"M8 21h8"}],["rect",{"x":"2","y":"3","width":"20","height":"14","rx":"2"}]],"paperclip":[["path",{"d":"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"}]],"video":[["path",{"d":"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"}],["rect",{"x":"2","y":"6","width":"14","height":"12","rx":"2"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"thumbs-up":[["path",{"d":"M7 10v12"}],["path",{"d":"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"}]],"thumbs-down":[["path",{"d":"M17 14V2"}],["path",{"d":"M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"sliders-horizontal":[["line",{"x1":"21","x2":"14","y1":"4","y2":"4"}],["line",{"x1":"10","x2":"3","y1":"4","y2":"4"}],["line",{"x1":"21","x2":"12","y1":"12","y2":"12"}],["line",{"x1":"8","x2":"3","y1":"12","y2":"12"}],["line",{"x1":"21","x2":"16","y1":"20","y2":"20"}],["line",{"x1":"12","x2":"3","y1":"20","y2":"20"}],["line",{"x1":"14","x2":"14","y1":"2","y2":"6"}],["line",{"x1":"8","x2":"8","y1":"10","y2":"14"}],["line",{"x1":"16","x2":"16","y1":"18","y2":"22"}]],"clapperboard":[["path",{"d":"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"}],["path",{"d":"m6.2 5.3 3.1 3.9"}],["path",{"d":"m12.4 3.4 3.1 4"}],["path",{"d":"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"}]],"user":[["path",{"d":"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"}],["circle",{"cx":"12","cy":"7","r":"4"}]],"messages-square":[["path",{"d":"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"}],["path",{"d":"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"}]],"database":[["ellipse",{"cx":"12","cy":"5","rx":"9","ry":"3"}],["path",{"d":"M3 5V19A9 3 0 0 0 21 19V5"}],["path",{"d":"M3 12A9 3 0 0 0 21 12"}]],"table":[["path",{"d":"M12 3v18"}],["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M3 9h18"}],["path",{"d":"M3 15h18"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"at-sign":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"}]],"sparkles":[["path",{"d":"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"}],["path",{"d":"M20 3v4"}],["path",{"d":"M22 5h-4"}],["path",{"d":"M4 17v2"}],["path",{"d":"M5 18H3"}]],"volume-2":[["path",{"d":"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"}],["path",{"d":"M16 9a5 5 0 0 1 0 6"}],["path",{"d":"M19.364 18.364a9 9 0 0 0 0-12.728"}]],"square-play":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"m9 8 6 4-6 4Z"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]]};
+const lu = (n, s = 16) => `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${L[n].map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')}</svg>`;
+L['book-open'] = [['path', { d: 'M12 7v14' }], ['path', { d: 'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z' }]];
+const UI = window.NYSGPT.ui;
+Object.assign(L, Object.fromEntries(Object.entries(UI).filter(([k]) => !L[k])));
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = lu(el.dataset.icon, 24); });
+document.querySelectorAll('[data-icon18]').forEach(el => { el.innerHTML = lu(el.dataset.icon18, 18); });
+const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const reflowed = () => {  };
+
+
+/* ── LeftSidePanel (the Lab's): the menu row opens it, the x and the corner tab close it, the grip resizes it (300–640px, kept; a double click resets) ── */
+const savedW = +localStorage.getItem('lab-ls-w'); if (savedW) $('ls-wrap').style.setProperty('--lsw', savedW + 'px');
+let lsTab = localStorage.getItem('ls-tab') || 'glossary', glOpen = new Set();
+const DICT = [];
+function setCp(on) { $('ls-wrap').classList.toggle('open', on); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', on && r.dataset.lsp === lsTab)); setTimeout(reflowed, 520); }
+function lsShow(tab) { lsTab = tab; localStorage.setItem('ls-tab', tab); document.querySelectorAll('[data-lt]').forEach(b => b.classList.toggle('on', b.dataset.lt === tab)); document.querySelectorAll('[data-lp]').forEach(p => { p.hidden = p.dataset.lp !== tab; }); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', $('ls-wrap').classList.contains('open') && r.dataset.lsp === tab)); }
+function glRender(hit) {
+  const q = $('gl-q').value.trim().toLowerCase(), G = (window.GLOSSARY || []).filter(g => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+  const groups = [...new Set(G.map(g => g.group))];
+  $('gl-list').innerHTML = G.length ? groups.map(gr => `<p class="lx-group">${esc(gr)}</p>` + G.filter(g => g.group === gr).map(g => { const o = glOpen.has(g.term) || !!q; return `<div class="gl-item${hit === g.term ? ' hit' : ''}" data-gt="${esc(g.term)}"><button type="button" class="gl-term" aria-expanded="${o}">${esc(g.term)}${g.proposed ? '<span class="gl-tag">Proposed</span>' : ''}<span class="pm">${o ? '−' : '+'}</span></button>${o ? `<p class="gl-def">${esc(g.def)}</p>` : ''}</div>`; }).join('')).join('') : '<p class="lx-none">No terms match.</p>';
+}
+function dxRender() {
+  const q = $('dx-q').value.trim().toLowerCase(), F = DICT.filter(x => !q || (x.f + ' ' + x.d + ' ' + x.t).toLowerCase().includes(q)), ts = [...new Set(F.map(x => x.t))];
+  $('dx-list').innerHTML = DICT.length ? (F.length ? ts.map(t => `<p class="lx-group">${esc(t)}</p>` + F.filter(x => x.t === t).map(x => `<div class="dx-f"><b>${esc(x.f)}</b><p>${esc(x.d)}</p></div>`).join('')).join('') : '<p class="lx-none">No fields match.</p>') : '<p class="lx-none">This page has no tables.</p>';
+}
+function define(term) { glOpen.add(term); $('gl-q').value = ''; lsShow('glossary'); glRender(term); setCp(true); setTimeout(() => document.querySelector(`[data-gt="${CSS.escape(term)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); }
+$('gl-list').addEventListener('click', e => { const b = e.target.closest('.gl-term'); if (!b) return; const t = b.parentElement.dataset.gt; glOpen.has(t) ? glOpen.delete(t) : glOpen.add(t); glRender(); });
+$('gl-q').addEventListener('input', () => glRender()); $('dx-q').addEventListener('input', dxRender);
+document.querySelectorAll('[data-lt]').forEach(b => b.addEventListener('click', () => lsShow(b.dataset.lt)));
+document.addEventListener('click', e => { const d = e.target.closest('[data-term]'); if (d) { e.preventDefault(); define(d.dataset.term); } });
+document.querySelectorAll('[data-term]').forEach(d => { d.classList.add('def'); d.title = 'Click to define'; d.insertAdjacentHTML('afterbegin', lu('book-open', 14)); });
+glRender(); dxRender(); lsShow(lsTab);
+$('cp-x').addEventListener('click', () => setCp(false));
+{ const h = $('ls-handle'), shell = document.querySelector('.shell'), wrap = $('ls-wrap');
+  const to = x => { const w = Math.round(Math.max(300, Math.min(640, x - $('ls-panel').getBoundingClientRect().left))); wrap.style.setProperty('--lsw', w + 'px'); };
+  h.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); h.setPointerCapture(e.pointerId); shell.classList.add('ls-drag'); });
+  h.addEventListener('pointermove', e => { if (h.hasPointerCapture(e.pointerId)) to(e.clientX); });
+  const stop = () => { if (!shell.classList.contains('ls-drag')) return; shell.classList.remove('ls-drag'); localStorage.setItem('lab-ls-w', parseInt(getComputedStyle(wrap).getPropertyValue('--lsw')) || 400); reflowed(); };
+  h.addEventListener('pointerup', stop); h.addEventListener('lostpointercapture', stop);
+  h.addEventListener('dblclick', () => { wrap.style.removeProperty('--lsw'); localStorage.removeItem('lab-ls-w'); });
+  h.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); to($('ls-panel').getBoundingClientRect().right + (e.key === 'ArrowLeft' ? -24 : 24)); });
+}
+
+/* ── the shell: Home's SideBarMenu, AppShellHeader and RightSidePanel ── */
+$('sm-menu').addEventListener('click', e => { const r = e.target.closest('.sm-row'); if (!r) return; if (r.dataset.lsp) { const open = $('ls-wrap').classList.contains('open'); if (open && lsTab === r.dataset.lsp) return setCp(false); lsShow(r.dataset.lsp); return setCp(true); } location.href = r.dataset.href; });
+$('sm-close').addEventListener('click', () => $('side-toggle').click());
+$('side-toggle').addEventListener('click', () => { const open = $('side-wrap').classList.toggle('open'); AppShell.reflow(); $('side-toggle').innerHTML = lu(open ? 'panel-left-close' : 'panel-left-open', 24); setTimeout(reflowed, 520); });
+AppShell.lists([{ list: '#sm-menu', item: '.sm-row' }]);
+if (location.hash === '#glossary' || location.hash === '#dictionary') { lsShow(location.hash.slice(1)); setCp(true); }
+AppShell.init({
+  title: '', themeRow: true, pageBite: '', storeKey: 'sketch-lucide-v2', root: '../../public/', kebabClick: true, onTheme: () => {  },
+  tileSelector: '.page-no-tiles', keyOf: el => el.dataset.k, itemKey: c => c.slug,
+  get: k => { const c = window.NYSGPT.cards.find(x => x.slug === k); return c && { title: c.title, group: c.group || '', noun: c.kind, color: '#033882', icon: '', desc: c.desc }; },
+  open: k => { location.href = `index.html#${k}`; }, tryApi: k => { location.href = `index.html#${k}`; },
+  copy: t => navigator.clipboard.writeText(t), copyAlt: () => {}, search: () => $('sm-q'), refresh: () => {},
+  shortcuts: [['Search (the menu\'s quick search)', '/']],
+});
+{ const ht = document.querySelector('.hdr-title'); if (ht) { ht.setAttribute('role', 'button'); ht.tabIndex = 0; ht.setAttribute('aria-label', 'Open the menu'); ht.addEventListener('click', () => $('side-toggle').click()); ht.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('side-toggle').click(); } }); } }
+$('sb-toggle').addEventListener('click', () => AppShell.togglePanel());
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input, textarea')) { e.preventDefault(); if (!$('side-wrap').classList.contains('open')) $('side-toggle').click(); $('sm-q').focus(); } });
+// the SideBarMenu's and the LeftSidePanel's corner tabs (AppShell's bite): the x closes the panel
+$('ls-panel').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'left')); $('sidebar').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'side')); AppShell.fitBites();
+document.addEventListener('click', e => { if (e.target.closest('[data-bx="left"]')) setCp(false); if (e.target.closest('[data-bx="side"]') && $('side-wrap').classList.contains('open')) $('side-toggle').click(); });
+</script>
+<script src="parts/charts-menu.js"></script>
+</body>
+</html>

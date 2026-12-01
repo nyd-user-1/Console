@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(t => document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)))(localStorage.getItem('theme') || 'dark');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch your Data Commons · NYSgpt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="parts/nysgpt-cards-data.js"></script>
+<script src="parts/appshell.js"></script>
+<script src="parts/glossary.js"></script><script src="parts/docs-nav.js"></script><script src="parts/inset-panels.js"></script>
+<link rel="stylesheet" href="parts/sbm.css">
+<style>
+  :root {
+    --lp-text: rgb(var(--as-ink-rgb)); --lp-muted: rgba(var(--as-ink-rgb),.58); --lp-faint: rgba(var(--as-ink-rgb),.4); --lp-line: var(--as-line-2); --lp-tip-bg: var(--acc); --lp-tip-text: #fff;
+    --paper: var(--as-surface);
+    --paper-text: rgb(var(--as-ink-rgb));
+    --paper-muted: rgba(var(--as-ink-rgb),.58);
+    --paper-faint: rgba(var(--as-ink-rgb),.4);
+    --paper-rule: rgb(var(--as-ink-rgb));
+    --paper-rule-soft: rgba(var(--as-ink-rgb),.08);
+    --paper-quiet: rgba(var(--as-ink-rgb),.035);
+    --paper-strong: var(--as-strong);
+    --font-display: "Fraunces", Georgia, serif;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --col-max: 1200px;
+    --gutter: 48px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--paper-text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+
+  /* ── shell: log panel | frame | switchboard ── */
+  /* ── AppShell (components/AppLayout.tsx): 18px gutter, 240px sidebar, 500ms ease-in-out ── */
+  /* AppShellHeader: the frame's and the sidebar's top row, ruled off like the AppShell border */
+
+  .side-wrap { flex-shrink: 0; width: 0; margin-right: 0; overflow: hidden; display: flex; justify-content: flex-end; transition: width .5s ease-in-out, margin-right .5s ease-in-out; }
+  .side-wrap.open { width: 240px; margin-right: 18px; }
+  .sidebar { flex-shrink: 0; width: 240px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .side-header { gap: 10px; }
+  .sm-search [data-icon] svg { width: 15px; height: 15px; }
+  .brand-mark svg { display: block; width: 26px; height: 26px; }
+  .brand-word { font-family: "Fraunces", Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+  .side-body h3 { margin: 0; font-size: 15px; font-weight: 600; }
+
+  .side-sec { margin-top: 28px; }
+  #sm-browse .sb-count { max-width: 42%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #sm-browse { margin: 12px -20px -20px; border-top: 1px solid rgba(var(--as-ink-rgb),.08); }
+  .side-sec h3 { margin-bottom: 8px; }
+  .type-check { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; cursor: pointer; }
+  /* minimalist scrollbar (app/globals.css .thin-scrollbar) */
+  .thin-scrollbar { --thumb: rgba(0,0,0,.22); }
+  .thin-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-track, .thin-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-thumb { background: var(--thumb); background-clip: padding-box; border: 3px solid transparent; border-radius: 9999px; }
+  @supports not selector(::-webkit-scrollbar) { .thin-scrollbar { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } }
+  /* LeftSidePanel (2026-11-27): the RightSidePanel's mirror, pushed in between the SideBarMenu and the frame with the same width
+     animation; Fields and Joins live here. Its grip sits in the 18px gap and resizes it. */
+  .ls-wrap { position: relative; flex-shrink: 0; display: flex; justify-content: flex-end; width: 0; padding-right: 0; overflow: hidden; transition: width .5s ease-in-out, padding-right .5s ease-in-out; }
+  .ls-wrap.open { width: calc(var(--lsw, 400px) + 18px); padding-right: 18px; }
+  .shell.ls-drag .ls-wrap { transition: none; }
+  .shell.ls-drag, .shell.ls-drag * { cursor: col-resize !important; user-select: none; }
+  .ls-panel { position: relative; flex-shrink: 0; display: flex; flex-direction: column; width: var(--lsw, 400px); height: 100%; overflow: visible; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  html[data-radius] .ls-panel { border-radius: var(--as-r); }
+  .ls-header { gap: 4px; padding: 0 12px 0 10px; }
+  .ls-wrap.open .bite { display: block; }
+  .ls-handle { position: absolute; top: 50%; right: 0; z-index: 5; display: flex; align-items: center; justify-content: center; width: 18px; height: 64px; translate: 0 -50%; cursor: col-resize; touch-action: none; outline: none; }
+  .ls-handle span { width: 4px; height: 32px; border-radius: 999px; background: rgba(var(--as-ink-rgb),.18); transition: background-color .15s; }
+  .ls-handle:hover span, .ls-handle:focus-visible span, .shell.ls-drag .ls-handle span { background: var(--as-strong); }
+  .ls-body { flex: 1; min-height: 0; overflow-y: auto; border-radius: 0 0 15px 15px; }
+  /* the LeftSidePanel's Dictionary and Glossary (2026-11-29): tabs like the Lab's Fields | Joins, a search, the list */
+  .ls-tabs { display: flex; align-self: stretch; padding: 0 4px; }
+  .ls-tabs button { position: relative; padding: 0 14px; font-size: 15px; color: rgba(var(--as-ink-rgb),.58); transition: color .15s; }
+  .ls-tabs button:hover, .ls-tabs button.on { color: rgb(var(--as-ink-rgb)); }
+  .ls-tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: rgb(var(--as-ink-rgb)); }
+  .lx-search { position: sticky; top: 0; z-index: 1; padding: 14px 16px 10px; background: var(--as-surface); }
+  .lx-search input { width: 100%; height: 30px; padding: 0 12px; border: 1px solid var(--as-line); border-radius: 8px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font: inherit; font-size: 14px; outline: none; }
+  .lx-search input:focus { border-color: var(--acc-text); box-shadow: 0 0 0 3px var(--acc-ring); }
+  .lx-group { margin: 14px 16px 4px; font-size: 12px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; color: rgba(var(--as-ink-rgb),.5); }
+  .gl-item { border-bottom: 1px solid var(--as-line); margin: 0 16px; }
+  .gl-term { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 0; text-align: left; font-size: 14.5px; font-weight: 500; }
+  .gl-term .pm { margin-left: auto; color: rgba(var(--as-ink-rgb),.5); font-weight: 400; }
+  .gl-tag { padding: 1px 7px; border: 1px solid var(--acc-line); border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--acc-text); }
+  .gl-def { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: rgba(var(--as-ink-rgb),.78); }
+  .gl-item.hit { background: rgba(var(--as-ink-rgb),.035); }
+  .dx-f { margin: 0 16px; padding: 9px 0; border-bottom: 1px solid var(--as-line); }
+  .dx-f b { font: 500 13px var(--font-mono); }
+  .dx-f p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(var(--as-ink-rgb),.72); }
+  .lx-none { margin: 16px; font-size: 14px; color: rgba(var(--as-ink-rgb),.5); }
+  /* "click to define": a label with a glossary entry carries a book icon that opens it */
+  .def { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border-bottom: 1px dotted rgba(var(--as-ink-rgb),.4); }
+  .def svg { width: 14px; height: 14px; color: var(--acc-text); }
+  .def:hover { color: var(--acc-text); }
+
+  .scroll { height: 100%; overflow-y: auto; }
+  .col { width: min(var(--col-max), 100% - var(--gutter) * 2); margin: 0 auto; }
+
+
+  .ip-none { padding: 12px; font-size: 12px; color: var(--paper-muted); }
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="side-wrap" id="side-wrap"><script>document.write(AppShell.sideBarHtml({"lmp": true}))</script></div>
+<div class="ls-wrap" id="ls-wrap"><aside class="ls-panel" id="ls-panel" aria-label="Dictionary and Glossary">
+  <header class="app-header ls-header"><div class="ls-tabs" role="tablist"><button type="button" data-lt="dictionary" role="tab">Dictionary</button><button type="button" data-lt="glossary" role="tab">Glossary</button></div><span style="flex:1"></span><button type="button" class="sb-btn" id="cp-x" data-icon18="x" aria-label="Close the panel"></button></header>
+  <div class="ls-body thin-scrollbar" id="ls-body">
+    <div data-lp="dictionary" hidden><div class="lx-search"><input id="dx-q" placeholder="Search..." autocomplete="off" aria-label="Search the dictionary"></div><div id="dx-list"></div></div>
+    <div data-lp="glossary" hidden><div class="lx-search"><input id="gl-q" placeholder="Search..." autocomplete="off" aria-label="Search the glossary"></div><div id="gl-list"></div></div>
+  </div>
+</aside><div class="ls-handle" id="ls-handle" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0"><span></span></div></div>
+
+  <main class="frame" id="frame">
+    <header class="app-header"><script>document.write(AppShell.headerHtml({}))</script></header>
+    <div class="frame-body">
+      <div class="scroll thin-scrollbar" id="scroll">
+        <div class="ix dx">
+          <div class="ip ip-left open" data-side="left" data-title="Docs" data-docs-nav><script>document.write(AppShell.navHtml("Docs", [], { open: true }))</script></div>
+          <div class="ix-main thin-scrollbar" id="ix-main"><div class="dx-doc"><div id="main-doc-content">
+                <nav aria-label="Breadcrumb" id="main-breadcrumb">
+                  <ol class="breadcrumb">
+                      <li class="breadcrumb-item">
+                        <a href="docs-custom-dc.html">
+                          Build your own Data Commons
+                        </a>
+                      </li>
+                    <li class="breadcrumb-item active"><span>Launch your Data Commons </span></li>
+                  </ol>
+                </nav>
+<h1 id="launch-your-data-commons">Launch your Data Commons</h1>
+<ul id="markdown-toc">
+  <li><a href="#launch-your-data-commons" id="markdown-toc-launch-your-data-commons">Launch your Data Commons</a>    <ul>
+      <li><a href="#overview" id="markdown-toc-overview">Overview</a></li>
+      <li><a href="#serve" id="markdown-toc-serve">Serve traffic from your service</a></li>
+      <li><a href="#bot" id="markdown-toc-bot">Detect and prevent bot traffic with Google Cloud Armor</a>        <ul>
+          <li><a href="#create" id="markdown-toc-create">Create a Cloud Armor security policy</a></li>
+          <li><a href="#add-blocking-rules-to-your-policy" id="markdown-toc-add-blocking-rules-to-your-policy">Add blocking rules to your policy</a>            <ul>
+              <li><a href="#autodeploy" id="markdown-toc-autodeploy">Enable Auto-Deploy for Adaptive Protection (Enterprise only)</a></li>
+              <li><a href="#block" id="markdown-toc-block">Create a simple IP address-based rate-limiting rule</a></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li><a href="#access" id="markdown-toc-access">Restrict public access to your service</a></li>
+      <li><a href="#replication" id="markdown-toc-replication">Increase replication of the services container</a></li>
+      <li><a href="#redis" id="markdown-toc-redis">Improve database performance</a>        <ul>
+          <li><a href="#use-a-caching-layer" id="markdown-toc-use-a-caching-layer">Use a caching layer</a></li>
+          <li><a href="#boost-sql" id="markdown-toc-boost-sql">Boost SQL resources</a></li>
+        </ul>
+      </li>
+      <li><a href="#analytics" id="markdown-toc-analytics">Add Google Analytics reporting</a>        <ul>
+          <li><a href="#enable-analytics-tracking" id="markdown-toc-enable-analytics-tracking">Enable Analytics tracking</a></li>
+          <li><a href="#custom-dimensions" id="markdown-toc-custom-dimensions">Report on custom dimensions</a></li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+</ul>
+<h2 id="overview">Overview</h2>
+<p>When you are ready to launch your site to external traffic, there are many tasks you will need to perform, including:</p>
+<ul>
+  <li>Configure your Cloud Run Service to serve external traffic, over SSL. Follow the procedures in <a href="#serve">Serve traffic from your service</a>.</li>
+  <li>Optionally, configure <a href="https://cloud.google.com/security/products/armor" target="_blank" rel="noopener" track="\_blank">Google Cloud Armor</a> to detect and block unwanted traffic. This is recommended for large services. Follow the procedures in <a href="#bot">Detect and prevent bot traffic</a>.</li>
+  <li>Optionally, restrict access to your service; see <a href="#access">Restrict public access to your service</a>.</li>
+  <li>Optionally, increase the number of Docker service container instances. See <a href="#replication">Increase the services container replication</a> for procedures.</li>
+  <li>Optionally, add a caching layer to improve performance. This is recommended for all production Data Commons instances. We have provided specific procedures to set up a Redis Memorystore in <a href="#redis">Improve database performance</a>.</li>
+  <li>Optionally, boost Cloud SQL instance resources if needed. See <a href="#boost-sql">Boost SQL resources</a></li>
+  <li>Optionally, add <a href="https://marketingplatform.google.com/about/analytics/" target="_blank" rel="noopener" target="\_blank">Google Analytics</a> to track your website’s usage. Procedures for configuring Google Analytics support are in <a href="#analytics">Add Google Analytics tracking</a>.</li>
+</ul>
+<p>Throughout these procedures, we recommend using Terraform to create a production deployment.</p>
+<blockquote>
+  <p><strong>Note:</strong> If you make future updates to this deployment, we recommend always using Terraform to do so. If you use the Cloud Console or gcloud to make updates and try to run Terraform again, it will override any changes you have made outside of Terraform. For options that are available as variables in the Data Commons <code class="language-plaintext highlighter-rouge">variables.tf</code>, you must sync your production <code class="language-plaintext highlighter-rouge">terraform.tfvars</code> options to the same values you have set outside Terraform before running Terraform commands again. If you use the Cloud Console or gcloud to configure options that are not available as Data Commons variables, you <em>must not</em> run Terraform again.</p>
+</blockquote>
+<h2 id="serve">Serve traffic from your service</h2>
+<p>For Cloud Run services, you use a global external load balancer, even if you’re only running in a single region. Follow the procedures in <a href="https://docs.cloud.google.com/load-balancing/docs/https/setup-global-ext-https-serverless" target="_blank" rel="noopener" target="\_blank">Set up a global external Application Load Balancer</a> as follows:</p>
+<ol>
+  <li><a href="https://docs.cloud.google.com/load-balancing/docs/https/setup-global-ext-https-serverless#ip-address" target="_blank" rel="noopener">Reserve an external IP address</a>.</li>
+  <li><a href="https://docs.cloud.google.com/load-balancing/docs/https/setup-global-ext-https-serverless#ssl_certificate_resource" target="_blank" rel="noopener">Create SSL certificates</a>.</li>
+  <li><a href="https://docs.cloud.google.com/load-balancing/docs/https/setup-global-ext-https-serverless#creating_the_load_balancer" target="_blank" rel="noopener">Add the load balancer</a>.</li>
+  <li><a href="https://docs.cloud.google.com/load-balancing/docs/https/setup-global-ext-https-serverless#update_dns" target="_blank" rel="noopener">Add or modify DNS records</a> to map your domain name to the new IP address.</li>
+</ol>
+<h2 id="bot">Detect and prevent bot traffic with Google Cloud Armor</h2>
+<p>Once your website reaches wide adoption, it will likely be hit by unwanted bot traffic. This can cause major spikes in your resource usage. If your project is sensitive to sudden increases in resource charges, you should set up Google Cloud Armor, with Adaptive Protection, before such attacks happen.</p>
+<blockquote>
+  <p><strong>Tip:</strong> If you are unsure about whether you will need Cloud Armor, you can use <a href="#analytics">Google Analytics</a> to easily monitor and notify you of traffic anomalies. (This is a free service.) To configure these notifications, you create “custom insights”. There are several predefined, “recommended” insights related to traffic spikes, which you only need to enable. See the <a href="https://support.google.com/analytics/answer/9443595" target="_blank" rel="noopener" target="\_blank">Analytics Insights page</a> for procedures.</p>
+</blockquote>
+<p>With Cloud Armor, you can choose from two tiers:</p>
+<ul>
+  <li>Enterprise: This is a paid subscription (see <a href="https://cloud.google.com/armor/pricing" target="_blank" rel="noopener" target="\_blank">Cloud Armor Pricing</a> for details) that includes all charges for resource usage. We highly recommend the “Paygo” option, as the Adaptive Protection feature provides out-of-the-box, automatic anomaly detection and prevention with minimal setup.</li>
+  <li>Standard: This service has no subscription fee, but does charge for resource usage. However, the Adaptive Protection service will only detect and alert you about anomalies without further action or information. You are responsible for defining and applying policy rules to block undesired traffic.</li>
+</ul>
+<p>Both options allow you to block by IP address range or other “advanced” attributes, and provide a set of actions you can choose for dealing with unwanted traffic: deny, rate-limit, redirect and display a captcha, etc.</p>
+<p>For more details comparing the two options, see the <a href="https://docs.cloud.google.com/armor/docs/armor-enterprise-overview" target="_blank" rel="noopener" target="\_blank">Cloud Armor Enterprise Overview</a>. If you decide to subscribe to Enterprise, see <a href="https://docs.cloud.google.com/armor/docs/armor-enterprise-using" target="_blank" rel="noopener" target="\_blank">Use Cloud Armor Enterprise</a> for instructions on enrolling.</p>
+<p><strong>Recommended workflows</strong></p>
+<p>If you subscribe to the Enterprise tier, use the following workflow:</p>
+<ol>
+  <li>Create a <a href="#create">security policy and enable Adaptive Protection</a>.</li>
+  <li>Allow several hours for Adaptive Protection to get trained to recognize anomalies according to your traffic patterns. If an attack is detected, a detailed alert will appear on the <strong>Adaptive Protection</strong> dashboard, including the source of the traffic, and suggested rules for handling.</li>
+  <li>Update your policy to <a href="#autodeploy">enable Auto Deploy</a> and create a rule that defines the action to be taken automatically when an attack is detected.</li>
+  <li>Optionally, <a href="#block">create additional manual IP-based rules</a>.</li>
+</ol>
+<p>If you only use the Standard tier, use the following workflow:</p>
+<ol>
+  <li>Create a <a href="#create">security policy and enable Adaptive Protection</a>.</li>
+  <li>Allow several hours for Adaptive Protection to get trained to recognize anomalies according to your traffic patterns. If an attack is detected, a basic alert will appear on the <strong>Adaptive Protection</strong> dashboard.</li>
+  <li>Use Google Analytics Insights to get some high-level information on the origin of the spiky traffic, such as country, surface, etc. Then use the Cloud Run <a href="https://docs.cloud.google.com/logging/docs/analyze/query-and-view" target="_blank" rel="noopener" target="\_blank">Logs Analytics</a> facility to analyze the logs for the time in which the attack occurred. Continue to analyze the logs until you identify the IP addresses from which the unwanted traffic originated.</li>
+  <li><a href="#block">Create manual IP-based rules</a>.</li>
+</ol>
+<h3 id="create">Create a Cloud Armor security policy</h3>
+<p>Regardless of which Cloud Armor tier you choose, you must set up a Cloud Armor security policy. To start, you set up a basic policy that simply allows all traffic.</p>
+<blockquote>
+  <p>Tip: There is an unofficial wizard tool that guides you through the process of configuring a security policy: <a href="https://cabuilder.cloudnetdemo.com/" target="_blank" rel="noopener" target="\_blank">https://cabuilder.cloudnetdemo.com/</a>. It also generates Terraform output that you can add to your Terraform scripts. However, it may not be completely up to date with features available in the Cloud Console or gcloud CLI, and cannot be used to update an existing policy. So use with caution.</p>
+</blockquote>
+<div class="gcp-tab-group">
+  <ul class="gcp-tab-headers">
+  <li class="active">Cloud Console</li>
+  <li>gcloud CLI</li>
+  </ul>
+  <div class="gcp-tab-content">
+    <div class="active">
+      <ol>
+        <li>Go to the <a href="https://console.cloud.google.com/net-security/securitypolicies/list" target="_blank" rel="noopener">https://console.cloud.google.com/net-security/securitypolicies/list</a> page for your project.</li>
+        <li>Click <b>Create policy</b>.</li>
+        <li>Under <b>Configure policy</b>, add a name for the policy and optionally a description.</li>
+        <li>Change the <b>Default rule action</b> to <b>Allow</b>.</li>
+        <li>Keep all the other default settings.</li>
+        <li>Click <b>Apply to targets</b>.</li>
+        <li>From the <b>Backend service</b> drop-down, select the backend service you created when you created the <a href="#serve">load balancer</a>.</li>
+        <li>Under <b>Advanced configurations</b>, select <b>Enable Adaptive Protection</b>.</li>
+        <li>Click <b>Done</b>.</li>
+        <li>Click <b>Create policy</b>. It may take a few minutes to complete. When it is created, your new policy will be listed in the <b>Cloud Armor policies</b> page.</li>
+      </ol>
+    </div>
+  <div>
+      <ol>
+        <li>Create the policy and enable Adaptive Protection:
+        <pre>gcloud compute security-policies create <var>POLICY_NAME</var> \
+        --type CLOUD_ARMOR --description "<var>DESCRIPTION</var>" \
+        --enable-layer7-ddos-defense</pre></li>
+        <li>Apply the policy to the backend you created when you created the <a href="#serve">load balancer</a>:
+        <pre>gcloud compute backend-services update <var>BACKEND_NAME</var> \
+        --security-policy <var>POLICY_NAME</var></pre></li>
+         <li>Set the default rule to allow all traffic:
+         <pre>gcloud compute security-policies rules create 2,147,483,647 \ 
+         --security-policy <var>POLICY_NAME</var> --description "Default rule" \
+         --expression "*" --action allow</pre>
+          </li>
+        </ol>
+   </div>
+  </div>
+</div>
+<h3 id="add-blocking-rules-to-your-policy">Add blocking rules to your policy</h3>
+<p>If you are subscribed to the Enterprise tier, you can simply add a default action for how you want “attacks” detected by Adaptive Protection to be handled. You don’t need to define any conditions that trigger the handling; you can simply <a href="#autodeploy">enable the Auto Deploy feature</a>, and Cloud Armor will take care of the rest. You can also create additional rules as needed.</p>
+<p>If you are not subscribed to Enterprise, you will need to use your Cloud Run’s Service <a href="https://docs.cloud.google.com/logging/docs/analyze/query-and-view" target="_blank" rel="noopener" target="\_blank">Logs Analytics</a> to find the source of the unwanted traffic, and then configure a rule in your Cloud Armor security policy. We recommend that you use the simplest approach, which is to determine the IP addresses or ranges that are sending the traffic and define a rule to <a href="#block">block traffic from these addresses</a>.</p>
+<p>For handling bot traffic, we recommend that you use a “rate-based ban” as the action to be taken when a rule is triggered. There are two important rule-triggering criteria, which can be somewhat confusing, so we explain them here:</p>
+<ul>
+  <li>The <em>threshold</em> setting: This defines a threshold beyond which requests from a given client that exceed the threshold are blocked. For example, let’s say you define the threshold to be 1000 requests over a 1-minute period. If a client sends 2500 requests, that client will be limited to 1000 for the configured ban duration. You can use this setting to maintain your traffic at a predefined level.</li>
+  <li>The <em>ban threshold</em> setting: This defines a threshold beyond which <em>all</em> requests from a given client are blocked. For example, let’s say you define the threshold to be 2500 requests over a 2-minute period. If a client sends 3000 requests during that period, all requests from that client will be blocked for the configured ban duration. You can use this setting to minimize your resource usage.</li>
+</ul>
+<p>You can use either or both settings. The values you set should be based on your expected traffic levels and resource capacity. See <a href="https://docs.cloud.google.com/armor/docs/rate-limiting-overview#ban-clients" target="_blank" rel="noopener" target="\_blank">Banning clients based on request rates</a> for more information.</p>
+<h4 id="autodeploy">Enable Auto-Deploy for Adaptive Protection (Enterprise only)</h4>
+<p>The following defines a rule for handling traffic when Adaptive Protection detects an attack, and configures the rule to be applied automatically to mitigate the attack.</p>
+<div class="gcp-tab-group">
+  <ul class="gcp-tab-headers">
+  <li class="active">Cloud Console</li>
+  <li>gcloud CLI</li>
+  </ul>
+  <div class="gcp-tab-content">
+    <div class="active">
+    First, enable Auto-Deploy and add a default threshold configuration:
+      <ol>
+        <li>Go to the <a href="https://console.cloud.google.com/net-security/securitypolicies/list" target="_blank" rel="noopener">https://console.cloud.google.com/net-security/securitypolicies/list</a> page for your project.</li>
+        <li>In the <b>Policy details</b> page, click <b>Edit</b>.</li>
+        <li>Expand the <b>Adaptive Protection configuration</b> section.</li>
+        <li>Click <b>Add a threshold configuration</b>.</li>
+        <li>For now, keep all the default settings and give the configuration a name.</li>
+        <li>Click <b>Update</b>. It will take a few minutes to update.</li>
+      </ol>
+    Now, add a rule for the action Adaptive Protection should take when it determines that an "attack" has occurred:
+      <ol>
+        <li>In the <b>Policy details</b> page, click <b>Add rule</b>.</li>
+        <li>Add a description of the rule.</li>
+        <li>Enable <b>Advanced mode</b>.</li>
+        <li>In the <b>Match</b> field, enter <code>evaluateAdaptiveProtectionAutoDeploy()</code>. This means that Adaptive Protection will define the sources to be blocked, based on IP addresses, HTTP headers, or other attributes of the traffic.</li>
+        <li>From the <b>Action</b> drop-down, select <b>Rate based ban</b>.</li>
+        <li>In the <b>Threshold setting</b> section, specify the request rate and time interval at which the rule is triggered. Any client that sends more requests in the time period will be limited to the threshold you set for the duration of the ban interval.</li>
+        <li>Set <b>Enforce on key configuration</b> to <b>IP</b>.</li>
+        <li>Keep the default action of <b>Deny (429)</b>.</li>
+        <li>Optionally, under <b>Exceed configuration</b>, specify the request rate and time interval at which offending IP addresses should be blocked. Any client that sends more requests in the time period will be prevented from sending any requests for the duration of the ban interval.</li>
+        <li>In the <b>Priority</b> field, enter a value lower than 2,147,483,647.</li>
+        <li>Click <b>Create policy</b>. It may take a few minutes to complete. When it is created, your new policy will be listed in the <b>Cloud Armor policies</b> page.</li>
+      </ol>
+    </div>
+    <div>
+      <ol>
+        <li>Enable Auto-Deploy and add a default threshold configuation:
+        <pre>gcloud compute security-policies add-layer7-ddos-defense-threshold-config <var>POLICY_NAME</var> \ 
+        --threshold-config-name=<var>CONFIGURATION_NAME</var>
+        </pre>
+        </li>
+        <li>Add a rule for the action Adaptive Protection should take when it determines that an "attack" has occurred:
+        <pre>gcloud compute security-policies rules create <var>PRIORITY</var> \
+        --security-policy <var>POLICY_NAME</var> \
+        --expression "evaluateAdaptiveProtectionAutoDeploy()" \
+        --action rate-based-ban \
+        --rate-limit-threshold-count=<var>RATE_LIMIT_THRESHOLD_COUNT</var> \
+        --rate-limit-threshold-interval-sec=<var>RATE_LIMIT_THRESHOLD_INTERVAL_SEC</var> \
+        --ban-duration-sec=<var>BAN_DURATION_SEC</var> \
+        --ban-threshold-count=<var>BAN_THRESHOLD_COUNT</var> \
+        --ban-threshold-interval-sec=<var>BAN_THRESHOLD_INTERVAL_SEC</var> \
+        --exceed-action deny-429 \
+        --enforce-on-key ip
+        </pre>
+        </li>
+      <ul>
+        <li>Set the priority to a value lower than 2,147,483,647.</li>
+        <li>Set the rate limit threshold count and interval to define the condition which triggers the rule. Any client that sends more requests in the time period will be limited to the threshold you set for the ban duration.</li>
+        <li>Set the ban threshold count and interval to define the condition that bans traffic from offending clients. Any client that sends more requests in the time period will be prevented from sending any requests for the ban duration.</li>
+        <li>Set the ban duration to the desired length of the ban.</li>
+      </ul>
+      </ol>
+   </div>
+  </div>
+</div>
+<h4 id="block">Create a simple IP address-based rate-limiting rule</h4>
+<p>Before creating a rate-limiting rule, you will need to do some monitoring to determine the clients that are sending unwanted traffic. When you receive an alert, note the date and time at which the attack was detected, or check the <a href="https://docs.cloud.google.com/armor/docs/adaptive-protection-overview" target="_blank" rel="noopener" target="\_blank">Adaptive Protection dashboard</a>. Then, use Cloud <a href="https://docs.cloud.google.com/logging/docs/log-analytics" target="_blank" rel="noopener" target="\_blank">Log Analytics</a> to help diagnose the source of the traffic. We recommend that you try to find the IP addresses that are sending the traffic, and block by IP. Once you have determined a set or range of IP addresses, set up a rule as follows.</p>
+<div class="gcp-tab-group">
+  <ul class="gcp-tab-headers">
+  <li class="active">Cloud Console</li>
+  <li>gcloud CLI</li>
+  </ul>
+  <div class="gcp-tab-content">
+  <div class="active">
+   <ol>
+      <li>Go to the <a href="https://console.cloud.google.com/net-security/securitypolicies/list" target="_blank" rel="noopener">https://console.cloud.google.com/net-security/securitypolicies/list</a> page for your project.</li>
+      <li>Click the link for the policy you created above.</li>
+      <li>In the <b>Policy details</b> page, click <b>Add rule</b>.</li>
+      <li>Add a description of the rule.</li>
+      <li>In the <b>Match</b> field, enter the range or list of IP addresses.</li>
+      <li>From the <b>Action</b> drop-down, select <b>Rate based ban</b>.</li>
+      <li>In the <b>Threshold setting</b> section, specify the request rate and time interval at which the rule is triggered. Any client that sends more requests in the time period will be limited to the threshold you set for the duration of the ban interval.</li>
+      <li>Set <b>Enforce on key configuration</b> to <b>IP</b>.</li>
+      <li>Keep the default action of <b>Deny (429)</b>.</li>
+      <li>Optionally, under <b>Exceed configuration</b>, specify the request rate and time interval at which offending IP addresses should be blocked. Any client that sends more requests in the time period will be prevented from sending any requests for the duration of the ban interval.</li>
+      <li>In the <b>Priority</b> field, enter a value lower than 2,147,483,647.</li>
+      <li>Click <b>Create policy</b>. It may take a few minutes to complete. When it is created, your new policy will be listed in the <b>Cloud Armor policies</b> page.</li>
+    </ol>
+    </div>
+    <div>
+      <pre>gcloud compute security-policies rules create <var>PRIORITY</var> \
+      --security-policy <var>POLICY_NAME</var> \
+      --action rate-based-ban \
+      --rate-limit-threshold-count=<var>RATE_LIMIT_THRESHOLD_COUNT</var> \
+      --rate-limit-threshold-interval-sec=<var>RATE_LIMIT_THRESHOLD_INTERVAL_SEC</var> \
+      --ban-duration-sec=<var>BAN_DURATION_SEC</var> \
+      --ban-threshold-count=<var>BAN_THRESHOLD_COUNT</var> \
+      --ban-threshold-interval-sec=<var>BAN_THRESHOLD_INTERVAL_SEC</var> \
+      --exceed-action deny-429 \
+      --enforce-on-key ip
+      </pre>
+    <ul>
+      <li>Set the priority to a value lower than 2,147,483,647.</li>
+      <li>Set the rate limit threshold count and interval to define the condition which triggers the rule. Any client that sends more requests in the time period will be limited to the threshold you set for the ban duration.</li>
+      <li>Set the ban threshold count and interval to define the condition that bans traffic from offending clients. Any client that sends more requests in the time period will be prevented from sending any requests for the ban duration.</li>
+      <li>Set the ban duration to the desired length of the ban.</li>
+    </ul>
+   </div>
+  </div>
+</div>
+<h2 id="access">Restrict public access to your service</h2>
+<p>By default when you create a new Cloud Run service, it is set up with global public access. If you wish to restrict access to only authenticated and authorized users, you can do so by making the service <a href="https://cloud.google.com/run/docs/configuring/custom-audiences" target="_blank" rel="noopener" target="\_blank">private</a> and requring access tokens from your users. To set your instance to private:</p>
+<ol>
+  <li>Create a <a href="docs-custom-dc-deploy-cloud.html#multiple">production Terraform configuration file and Terraform workspace</a>, if you haven’t already done so.</li>
+  <li>Edit the file to add the following line:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>make_dc_web_service_public = false
+</code></pre></div>    </div>
+  </li>
+  <li>Switch to the production workspace and <a href="docs-custom-dc-deploy-cloud.html#multiple">run the Terraform deployment</a> as usual.</li>
+</ol>
+<p>Follow additional procedures in <a href="https://cloud.google.com/run/docs/authenticating/end-users" target="_blank" rel="noopener" target="\_blank">Authenticate users</a> to complete your setup.</p>
+<h2 id="replication">Increase replication of the services container</h2>
+<p>Google Cloud Run services use <a href="https://cloud.google.com/run/docs/about-instance-autoscaling" target="_blank" rel="noopener" target="\_blank">auto-scaling</a>, which means that the number of instances of your services container is increased or decreased according to the traffic the service is receiving. By default, the Terraform scripts set the minimum and maximum number of instances to 1. For production traffic, we suggest increasing the maximum to at least 3. (We recommend keeping the default minimum instances setting of 1, to avoid delays when new revisions are deployed.)</p>
+<ol>
+  <li>Create a <a href="docs-custom-dc-deploy-cloud.html#multiple">production Terraform configuration file and Terraform workspace</a>, if you haven’t already done so.</li>
+  <li>Edit the file to add the following line:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>dc_web_service_max_instance_count = 3
+</code></pre></div>    </div>
+  </li>
+  <li>Switch to the production workspace and <a href="docs-custom-dc-deploy-cloud.html#multiple">run the Terraform deployment</a> as usual.</li>
+</ol>
+<h2 id="redis">Improve database performance</h2>
+<h3 id="use-a-caching-layer">Use a caching layer</h3>
+<p>We recommend that you use a caching layer to improve the performance of your database. We recommend <a href="https://cloud.google.com/memorystore" target="_blank" rel="noopener" target="\_blank">Google Cloud Redis Memorystore</a>, a fully managed solution, which will boost the performance of both natural-language searches and regular database lookups in your site. Redis Memorystore runs as a standalone instance in a Google-managed virtual private cloud (VPC), and connects to your VPC network (“default” or otherwise) via <a href="https://cloud.google.com/vpc/docs/vpc-peering" target="_blank" rel="noopener" target="\_blank">direct peering</a>. Your Cloud Run service and job connect to the instance using a <a href="https://cloud.google.com/run/docs/configuring/vpc-direct-vpc" target="_blank" rel="noopener" target="\_blank">Direct VPC egress</a>.</p>
+<p>The Terraform scripts set up a single Redis instance called <code><var>NAMESPACE</var>-datacommons-redis-instance</code>.</p>
+<p>To configure caching using Terraform:</p>
+<ol>
+  <li>Create a <a href="docs-custom-dc-deploy-cloud.html#multiple">production Terraform configuration file and Terraform workspace</a>, if you haven’t already done so.</li>
+  <li>Edit the file to add the following:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>enable_redis = true
+</code></pre></div>    </div>
+  </li>
+  <li>Switch to the production workspace and <a href="docs-custom-dc-deploy-cloud.html#multiple">run the Terraform deployment</a> as usual.</li>
+</ol>
+<p>It will take several minutes to create the Redis instance. To verify that queries are hitting the cache, see below.</p>
+<h4 class="no_toc" id="verify-caching">Verify caching</h4>
+<p>To verify that traffic is hitting the cache:</p>
+<ol>
+  <li>Run some queries against your running Cloud Run service.</li>
+  <li>Go to <a href="https://console.cloud.google.com/memorystore/redis/instances" target="_blank" rel="noopener" target="\_blank">https://console.cloud.google.com/memorystore/redis/instances</a> for your project.</li>
+  <li>Select the Redis instance that has just been created.</li>
+  <li>Under <strong>Instance Functions</strong>, click <strong>Monitoring</strong>.</li>
+  <li>Scroll to the <strong>Cache Hit Ratio</strong> graph. You should see a significant percentage of your traffic hitting the cache.</li>
+</ol>
+<h4 class="no_toc" id="clearing-the-cache-after-data-load">Clearing the cache after data load</h4>
+<p>When the <code class="language-plaintext highlighter-rouge">REDIS_HOST</code> (and optionally <code class="language-plaintext highlighter-rouge">REDIS_PORT</code>) variables are configured for the data management job, the Redis instance is flushed any time data is reloaded. The Terraform scripts configure this for you, so there is no need to manually clear the cache after reloading data.</p>
+<h4 class="no_toc" id="boost-redis-resources">Boost Redis resources</h4>
+<p>By default, the Terraform scripts configure the Redis instance with the following characteristics:</p>
+<ul>
+  <li>2 GiB memory reservation</li>
+  <li>“Standard high-availability” tier, without read replicas</li>
+</ul>
+<p>If you encounter performance problems after launch, there are a few Redis parameters you can adjust. In particular, if needed, we suggest increasing the memory allocation.</p>
+<ol>
+  <li>Go to <a href="https://console.cloud.google.com/memorystore/redis/instances" target="_blank" rel="noopener" target="\_blank">https://console.cloud.google.com/memorystore/redis/instances</a> for your project and select your Redis instance.</li>
+  <li>Go to <strong>Overview</strong> &gt; <strong>Monitoring</strong> and from the <strong>Chart</strong> menu, select <strong>Memory usage/Max memory graph</strong>.</li>
+  <li>If you notice that memory usage is approaching the max memory, add the following variable in your production <code class="language-plaintext highlighter-rouge">.tfvars</code> file, with this recommended value:</li>
+</ol>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>redis_memory_size_gb = 4
+</code></pre></div></div>
+<ol>
+  <li><a href="docs-custom-dc-deploy-cloud.html#multiple">Run the Terraform deployment</a> as usual.</li>
+</ol>
+<p>You may also want to enable read-only replication; you can set <code class="language-plaintext highlighter-rouge">redis_replica_count = 3</code> if needed.</p>
+<h3 id="boost-sql">Boost SQL resources</h3>
+<p>By default, the Terraform scripts configure the MySQL instance with the following characteristics:</p>
+<ul>
+  <li>2 CPUs</li>
+  <li>20 GB SSD storage</li>
+  <li>7680 MB memory</li>
+</ul>
+<p>If you are still noticing slow performance after adding a caching layer, you may need to increase resource reservations. In particular, if your storage is filling up, you will need to add more storage quota.</p>
+<ol>
+  <li>Go to <a href="https://console.cloud.google.com/sql/instances" target="_blank" rel="noopener" target="\_blank">https://console.cloud.google.com/sql/instances</a> for your project and select your MySQL instance.</li>
+  <li>Go to <strong>Overview</strong> &gt; <strong>Monitoring</strong> and from the <strong>Chart</strong> menu, and select <strong>Storage Usage</strong>.</li>
+  <li>If you notice that storage using is approaching quota, set the following variable in your production <code class="language-plaintext highlighter-rouge">.tfvars</code> file:</li>
+</ol>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>mysql_storage_size_gb
+</code></pre></div></div>
+<ol>
+  <li>Set a value that fits your database size.</li>
+  <li><a href="docs-custom-dc-deploy-cloud.html#multiple">Run the Terraform deployment</a> as usual.</li>
+</ol>
+<p>You may also use the following variables to increase memory and CPU reservations if needed. You must set them together to align with the Cloud SQL Enterprise edition machine type constraints; for details, see the section <strong>Machine types for Cloud SQL Enterprise edition instances</strong> in <a href="https://cloud.google.com/sql/docs/mysql/instance-settings" target="_blank" rel="noopener" target="\_blank">https://cloud.google.com/sql/docs/mysql/instance-settings</a>.</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>mysql_memory_size_mb
+mysql_cpu_count
+</code></pre></div></div>
+<p>For example, this is legal because it aligns with the “db-n1-standard-4” machine type:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>mysql_cpu_count = 4
+mysql_memory_size_mb = 15360
+</code></pre></div></div>
+<p>But this is not legal because it does not align with any machine type:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>mysql_cpu_count = 2
+mysql_memory_size_mb = 15360
+</code></pre></div></div>
+<h2 id="analytics">Add Google Analytics reporting</h2>
+<p>Google Analytics provides detailed reports on user engagement with your site. In addition, Data Commons provides a number of custom parameters you can use to report on specific attributes of a Data Commons site such as, search queries, specific page views, etc.</p>
+<h3 id="enable-analytics-tracking">Enable Analytics tracking</h3>
+<p>If you don’t already have a Google Analytics account, create one, following the procedures in <a href="https://support.google.com/analytics/answer/9304153" target="_blank" rel="noopener" target="\_blank">Set up Analytics for a website and/or app</a>. Record the Analytics tag ID assigned to your account.</p>
+<p>Enable tracking:</p>
+<ol>
+  <li>Create a <a href="docs-custom-dc-deploy-cloud.html#multiple">production Terraform configuration file and Terraform workspace</a>, if you haven’t already done so.</li>
+  <li>Edit the file to add the following line:
+    <pre>google_analytics_tag_id = "<var>ANALYTICS_TAG_ID</var>"</pre>
+  </li>
+  <li>Switch to the production workspace and <a href="docs-custom-dc-deploy-cloud.html#multiple">run the Terraform deployment</a> as usual.</li>
+</ol>
+<p>Data collection will take a day or two to start and begin showing up in your reports.</p>
+<h3 id="custom-dimensions">Report on custom dimensions</h3>
+<p>Data Commons exports many Google Analytics <a href="https://support.google.com/analytics/answer/12229021" target="_blank" rel="noopener" target="\_blank">custom events</a> and <a href="https://support.google.com/analytics/answer/13675006" target="_blank" rel="noopener" target="\_blank">parameters</a>, to allow Data Commons-specific features to be logged, such as search queries, specific page views, etc. You can use these to create custom reports and explorations. The full set is defined in <a href="https://github.com/datacommonsorg/website/blob/7f896a982e8567cd96a0d8b01d1cd5eaaf285974/static/js/shared/ga_events.ts" target="_blank" rel="noopener" target="blank"><code class="language-plaintext highlighter-rouge">website/static/js/shared/ga_events.ts</code></a>. Before you can get reports on them, you need to create <a href="https://support.google.com/analytics/answer/14240153" target="_blank" rel="noopener" target="blank">custom dimensions</a> from them.</p>
+<p>To create a custom dimension for a Data Commons custom event:</p>
+<ol>
+  <li>In the <a href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener" target="blank">Google Analytics dashboard</a> for your account, go to the <strong>Admin</strong> page.</li>
+  <li>Select <strong>Data display</strong> &gt; <strong>Custom definitions</strong>.</li>
+  <li>Click <strong>Create custom dimension</strong>.</li>
+  <li>
+    <p>Keep the <strong>Scope</strong> as <strong>Event</strong> and click the <strong>Event parameter</strong> &gt; <strong>Select event parameter</strong> drop-down to see the list of custom event parameters.</p>
+    <p><img src="https://docs.datacommons.org/assets/images/custom_dc/analytics1.png" alt="Custom parameters" width="400" /></p>
+  </li>
+  <li>Select the parameter you need, for example, <strong>query</strong>.</li>
+  <li>Add a dimension name and description. These can be anything you want but the name should be meaningful as it will show up in reports; for example, <code class="language-plaintext highlighter-rouge">Search query</code>.</li>
+  <li>When done, click <strong>Save</strong>.</li>
+  <li>Select <strong>Data display</strong> &gt; <strong>Events</strong> and you should see a number of new custom events that have been added to your account.</li>
+</ol>
+<p>To create a report based on a custom event:</p>
+<ol>
+  <li>In the <a href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener" target="blank">Google Analytics dashboard</a> for your account, go to the <strong>Explore</strong> page and select <strong>Blank - create a new exploration</strong>.</li>
+  <li>Select <strong>Variables</strong> &gt; <strong>Dimensions</strong> &gt; <strong>+</strong> to open the <strong>Select dimensions</strong> window.</li>
+  <li>
+    <p>Select the <strong>Custom</strong>, select the dimension you want, for example, <strong>Search query</strong>, and click <strong>Import</strong>.</p>
+    <p><img src="https://docs.datacommons.org/assets/images/custom_dc/analytics2.png" alt="Custom parameters" width="400" /></p>
+  </li>
+  <li>Select <strong>Variables</strong> &gt; <strong>Metrics</strong> &gt; <strong>+</strong> to open the <strong>Select metrics</strong> window.</li>
+  <li>Select the relevant metric you want, such as users, sessions, or views, etc. and click <strong>Import</strong>.</li>
+  <li>Select <strong>Settings</strong> &gt; <strong>Rows</strong> &gt; <strong>Drop or select dimension</strong> and from the drop-down menu, select the dimension you want, such as <strong>Search query</strong>.</li>
+  <li>Select <strong>Settings</strong> &gt; <strong>Values</strong> &gt; <strong>Drop or select metric</strong> and from the drop-down menu, select the metric of interest, such as users, sessions, views, etc.</li>
+  <li>Edit any other settings you like and name the report. For the first 48 hours you will see <strong>(not set)</strong> for the first row. Afterwards, rows will be populated with real values.</li>
+</ol>
+<p><img src="https://docs.datacommons.org/assets/images/custom_dc/analytics3.png" alt="Custom exploration" width="400" /></p>
+          </div>
+          <div style="text-align:center" id="metadata">
+            <p>
+             Page last updated: November 16, 2026 &#8226; <a target="_blank" href="https://docs.google.com/forms/d/e/1FAIpQLSf23mC17idzIpzg6v4frCh8iWTl9dxeb4iSTVgo0WiBvnv5ZA/viewform?usp=pp_url&amp;entry.871991796=/custom_dc/launch_cloud.html" target="_blank" rel="noopener">
+              Send feedback about this page
+              </a>
+            </p>
+          </div></div></div>
+          <div class="ip ip-right" data-side="right" data-title="On this page"><script>document.write(AppShell.navHtml("On this page", [["Overview", "#overview"], ["Serve traffic from your service", "#serve"], ["Detect and prevent bot traffic with Google Cloud Armor", "#bot", [["Create a Cloud Armor security policy", "#create"], ["Add blocking rules to your policy", "#add-blocking-rules-to-your-policy"]]], ["Restrict public access to your service", "#access"], ["Increase replication of the services container", "#replication"], ["Improve database performance", "#redis", [["Use a caching layer", "#use-a-caching-layer"], ["Boost SQL resources", "#boost-sql"]]], ["Add Google Analytics reporting", "#analytics", [["Enable Analytics tracking", "#enable-analytics-tracking"], ["Report on custom dimensions", "#custom-dimensions"]]]], { open: true }))</script></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const L = {"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"chevron-left":[["path",{"d":"m15 18-6-6 6-6"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-up":[["path",{"d":"m18 15-6-6-6 6"}]],"arrow-left":[["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-down":[["path",{"d":"M12 5v14"}],["path",{"d":"m19 12-7 7-7-7"}]],"compass":[["path",{"d":"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"}],["circle",{"cx":"12","cy":"12","r":"10"}]],"notebook-pen":[["path",{"d":"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{"d":"M2 6h4"}],["path",{"d":"M2 10h4"}],["path",{"d":"M2 14h4"}],["path",{"d":"M2 18h4"}],["path",{"d":"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]],"audio-lines":[["path",{"d":"M2 10v3"}],["path",{"d":"M6 6v11"}],["path",{"d":"M10 3v18"}],["path",{"d":"M14 8v7"}],["path",{"d":"M18 5v13"}],["path",{"d":"M22 10v3"}]],"film":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M7 3v18"}],["path",{"d":"M3 7.5h4"}],["path",{"d":"M3 12h18"}],["path",{"d":"M3 16.5h4"}],["path",{"d":"M17 3v18"}],["path",{"d":"M17 7.5h4"}],["path",{"d":"M17 16.5h4"}]],"shapes":[["path",{"d":"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"}],["rect",{"x":"3","y":"14","width":"7","height":"7","rx":"1"}],["circle",{"cx":"17.5","cy":"17.5","r":"3.5"}]],"monitor-play":[["path",{"d":"M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"}],["path",{"d":"M12 17v4"}],["path",{"d":"M8 21h8"}],["rect",{"x":"2","y":"3","width":"20","height":"14","rx":"2"}]],"paperclip":[["path",{"d":"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"}]],"video":[["path",{"d":"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"}],["rect",{"x":"2","y":"6","width":"14","height":"12","rx":"2"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"thumbs-up":[["path",{"d":"M7 10v12"}],["path",{"d":"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"}]],"thumbs-down":[["path",{"d":"M17 14V2"}],["path",{"d":"M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"sliders-horizontal":[["line",{"x1":"21","x2":"14","y1":"4","y2":"4"}],["line",{"x1":"10","x2":"3","y1":"4","y2":"4"}],["line",{"x1":"21","x2":"12","y1":"12","y2":"12"}],["line",{"x1":"8","x2":"3","y1":"12","y2":"12"}],["line",{"x1":"21","x2":"16","y1":"20","y2":"20"}],["line",{"x1":"12","x2":"3","y1":"20","y2":"20"}],["line",{"x1":"14","x2":"14","y1":"2","y2":"6"}],["line",{"x1":"8","x2":"8","y1":"10","y2":"14"}],["line",{"x1":"16","x2":"16","y1":"18","y2":"22"}]],"clapperboard":[["path",{"d":"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"}],["path",{"d":"m6.2 5.3 3.1 3.9"}],["path",{"d":"m12.4 3.4 3.1 4"}],["path",{"d":"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"}]],"user":[["path",{"d":"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"}],["circle",{"cx":"12","cy":"7","r":"4"}]],"messages-square":[["path",{"d":"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"}],["path",{"d":"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"}]],"database":[["ellipse",{"cx":"12","cy":"5","rx":"9","ry":"3"}],["path",{"d":"M3 5V19A9 3 0 0 0 21 19V5"}],["path",{"d":"M3 12A9 3 0 0 0 21 12"}]],"table":[["path",{"d":"M12 3v18"}],["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M3 9h18"}],["path",{"d":"M3 15h18"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"at-sign":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"}]],"sparkles":[["path",{"d":"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"}],["path",{"d":"M20 3v4"}],["path",{"d":"M22 5h-4"}],["path",{"d":"M4 17v2"}],["path",{"d":"M5 18H3"}]],"volume-2":[["path",{"d":"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"}],["path",{"d":"M16 9a5 5 0 0 1 0 6"}],["path",{"d":"M19.364 18.364a9 9 0 0 0 0-12.728"}]],"square-play":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"m9 8 6 4-6 4Z"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]]};
+const lu = (n, s = 16) => `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${L[n].map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')}</svg>`;
+L['book-open'] = [['path', { d: 'M12 7v14' }], ['path', { d: 'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z' }]];
+const UI = window.NYSGPT.ui;
+Object.assign(L, Object.fromEntries(Object.entries(UI).filter(([k]) => !L[k])));
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = lu(el.dataset.icon, 24); });
+document.querySelectorAll('[data-icon18]').forEach(el => { el.innerHTML = lu(el.dataset.icon18, 18); });
+const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const reflowed = () => {  };
+
+
+/* ── LeftSidePanel (the Lab's): the menu row opens it, the x and the corner tab close it, the grip resizes it (300–640px, kept; a double click resets) ── */
+const savedW = +localStorage.getItem('lab-ls-w'); if (savedW) $('ls-wrap').style.setProperty('--lsw', savedW + 'px');
+let lsTab = localStorage.getItem('ls-tab') || 'glossary', glOpen = new Set();
+const DICT = [];
+function setCp(on) { $('ls-wrap').classList.toggle('open', on); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', on && r.dataset.lsp === lsTab)); setTimeout(reflowed, 520); }
+function lsShow(tab) { lsTab = tab; localStorage.setItem('ls-tab', tab); document.querySelectorAll('[data-lt]').forEach(b => b.classList.toggle('on', b.dataset.lt === tab)); document.querySelectorAll('[data-lp]').forEach(p => { p.hidden = p.dataset.lp !== tab; }); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', $('ls-wrap').classList.contains('open') && r.dataset.lsp === tab)); }
+function glRender(hit) {
+  const q = $('gl-q').value.trim().toLowerCase(), G = (window.GLOSSARY || []).filter(g => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+  const groups = [...new Set(G.map(g => g.group))];
+  $('gl-list').innerHTML = G.length ? groups.map(gr => `<p class="lx-group">${esc(gr)}</p>` + G.filter(g => g.group === gr).map(g => { const o = glOpen.has(g.term) || !!q; return `<div class="gl-item${hit === g.term ? ' hit' : ''}" data-gt="${esc(g.term)}"><button type="button" class="gl-term" aria-expanded="${o}">${esc(g.term)}${g.proposed ? '<span class="gl-tag">Proposed</span>' : ''}<span class="pm">${o ? '−' : '+'}</span></button>${o ? `<p class="gl-def">${esc(g.def)}</p>` : ''}</div>`; }).join('')).join('') : '<p class="lx-none">No terms match.</p>';
+}
+function dxRender() {
+  const q = $('dx-q').value.trim().toLowerCase(), F = DICT.filter(x => !q || (x.f + ' ' + x.d + ' ' + x.t).toLowerCase().includes(q)), ts = [...new Set(F.map(x => x.t))];
+  $('dx-list').innerHTML = DICT.length ? (F.length ? ts.map(t => `<p class="lx-group">${esc(t)}</p>` + F.filter(x => x.t === t).map(x => `<div class="dx-f"><b>${esc(x.f)}</b><p>${esc(x.d)}</p></div>`).join('')).join('') : '<p class="lx-none">No fields match.</p>') : '<p class="lx-none">This page has no tables.</p>';
+}
+function define(term) { glOpen.add(term); $('gl-q').value = ''; lsShow('glossary'); glRender(term); setCp(true); setTimeout(() => document.querySelector(`[data-gt="${CSS.escape(term)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); }
+$('gl-list').addEventListener('click', e => { const b = e.target.closest('.gl-term'); if (!b) return; const t = b.parentElement.dataset.gt; glOpen.has(t) ? glOpen.delete(t) : glOpen.add(t); glRender(); });
+$('gl-q').addEventListener('input', () => glRender()); $('dx-q').addEventListener('input', dxRender);
+document.querySelectorAll('[data-lt]').forEach(b => b.addEventListener('click', () => lsShow(b.dataset.lt)));
+document.addEventListener('click', e => { const d = e.target.closest('[data-term]'); if (d) { e.preventDefault(); define(d.dataset.term); } });
+document.querySelectorAll('[data-term]').forEach(d => { d.classList.add('def'); d.title = 'Click to define'; d.insertAdjacentHTML('afterbegin', lu('book-open', 14)); });
+glRender(); dxRender(); lsShow(lsTab);
+$('cp-x').addEventListener('click', () => setCp(false));
+{ const h = $('ls-handle'), shell = document.querySelector('.shell'), wrap = $('ls-wrap');
+  const to = x => { const w = Math.round(Math.max(300, Math.min(640, x - $('ls-panel').getBoundingClientRect().left))); wrap.style.setProperty('--lsw', w + 'px'); };
+  h.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); h.setPointerCapture(e.pointerId); shell.classList.add('ls-drag'); });
+  h.addEventListener('pointermove', e => { if (h.hasPointerCapture(e.pointerId)) to(e.clientX); });
+  const stop = () => { if (!shell.classList.contains('ls-drag')) return; shell.classList.remove('ls-drag'); localStorage.setItem('lab-ls-w', parseInt(getComputedStyle(wrap).getPropertyValue('--lsw')) || 400); reflowed(); };
+  h.addEventListener('pointerup', stop); h.addEventListener('lostpointercapture', stop);
+  h.addEventListener('dblclick', () => { wrap.style.removeProperty('--lsw'); localStorage.removeItem('lab-ls-w'); });
+  h.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); to($('ls-panel').getBoundingClientRect().right + (e.key === 'ArrowLeft' ? -24 : 24)); });
+}
+
+/* ── the shell: Home's SideBarMenu, AppShellHeader and RightSidePanel ── */
+$('sm-menu').addEventListener('click', e => { const r = e.target.closest('.sm-row'); if (!r) return; if (r.dataset.lsp) { const open = $('ls-wrap').classList.contains('open'); if (open && lsTab === r.dataset.lsp) return setCp(false); lsShow(r.dataset.lsp); return setCp(true); } location.href = r.dataset.href; });
+$('sm-close').addEventListener('click', () => $('side-toggle').click());
+$('side-toggle').addEventListener('click', () => { const open = $('side-wrap').classList.toggle('open'); AppShell.reflow(); $('side-toggle').innerHTML = lu(open ? 'panel-left-close' : 'panel-left-open', 24); setTimeout(reflowed, 520); });
+AppShell.lists([{ list: '#sm-menu', item: '.sm-row' }]);
+if (location.hash === '#glossary' || location.hash === '#dictionary') { lsShow(location.hash.slice(1)); setCp(true); }
+AppShell.init({
+  title: '', themeRow: true, pageBite: '', storeKey: 'sketch-lucide-v2', root: '../../public/', kebabClick: true, onTheme: () => {  },
+  tileSelector: '.page-no-tiles', keyOf: el => el.dataset.k, itemKey: c => c.slug,
+  get: k => { const c = window.NYSGPT.cards.find(x => x.slug === k); return c && { title: c.title, group: c.group || '', noun: c.kind, color: '#033882', icon: '', desc: c.desc }; },
+  open: k => { location.href = `index.html#${k}`; }, tryApi: k => { location.href = `index.html#${k}`; },
+  copy: t => navigator.clipboard.writeText(t), copyAlt: () => {}, search: () => $('sm-q'), refresh: () => {},
+  shortcuts: [['Search (the menu\'s quick search)', '/']],
+});
+{ const ht = document.querySelector('.hdr-title'); if (ht) { ht.setAttribute('role', 'button'); ht.tabIndex = 0; ht.setAttribute('aria-label', 'Open the menu'); ht.addEventListener('click', () => $('side-toggle').click()); ht.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('side-toggle').click(); } }); } }
+$('sb-toggle').addEventListener('click', () => AppShell.togglePanel());
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input, textarea')) { e.preventDefault(); if (!$('side-wrap').classList.contains('open')) $('side-toggle').click(); $('sm-q').focus(); } });
+// the SideBarMenu's and the LeftSidePanel's corner tabs (AppShell's bite): the x closes the panel
+$('ls-panel').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'left')); $('sidebar').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'side')); AppShell.fitBites();
+document.addEventListener('click', e => { if (e.target.closest('[data-bx="left"]')) setCp(false); if (e.target.closest('[data-bx="side"]') && $('side-wrap').classList.contains('open')) $('side-toggle').click(); });
+</script>
+<script src="parts/charts-menu.js"></script>
+</body>
+</html>

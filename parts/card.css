@@ -1,0 +1,32 @@
+/* Card (2026-12-01, moved out of index.html): Home's box in the ContentPlate, and the cards on the Sketch page. A box is
+   .card > h3 + .c-foot (.ti type icon with its data-tip, .todo-dot); Home adds the Kebab (.kb), the pin (.pinm) and Open in panel (.pnl).
+   .grid is the wrapping card grid (--card-min). Home overrides the size in its plate (210px rows, shared rules). */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min, 176px), 1fr)); gap: 8px; }
+  html[data-cards="s"] { --card-min: 136px; } html[data-cards="l"] { --card-min: 232px; }
+  .card { position: relative; display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 1; padding: 16px 18px; background: var(--as-tile); border: 1px solid transparent; border-radius: 6px; text-align: left; transition: border-color .25s, background-color .25s; }
+  .card h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 17px; line-height: 1.15; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: color .15s; }
+  .card .ti { position: relative; display: flex; align-self: flex-start; color: var(--paper-text); }
+  .card .ti svg { width: 16px; height: 16px; }
+  .card .ti img { width: 18px; height: 18px; border-radius: 4px; object-fit: contain; }
+  .card[data-kind="sources"] .ti img, .card[data-kind="sources"] .ti svg { width: 40px; height: 40px; }   /* a source box shows its logo at 40px */
+  .card .ti img.nysc, .showcase .si img.nysc, .preview .big img.nysc { border-radius: 50%; object-fit: cover; }
+  .card .c-foot { display: flex; align-items: center; gap: 8px; }
+  /* the roadmap marker (2026-11-30): a small ring beside the type icon on a box NYSgpt does not hold yet */
+  .card .todo-dot { position: relative; flex: none; width: 7px; height: 7px; border: 1.5px solid var(--paper-text); border-radius: 50%; opacity: .5; }
+  .card .ti::before, .card .todo-dot::before, .card .st::before { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 4px); z-index: 10; padding: 2px 8px; border-radius: 4px; background: var(--acc); color: #fff; font-family: var(--font-sans); font-size: 12px; line-height: 20px; white-space: nowrap; opacity: 0; pointer-events: none; transform: translateX(-50%) scale(.9); transition: opacity .2s cubic-bezier(.19,1,.22,1), transform .2s cubic-bezier(.19,1,.22,1); }
+  .card .ti:hover::before, .card .todo-dot:hover::before, .card .st:hover::before, .card .st:focus-visible::before { opacity: 1; transform: translateX(-50%) scale(1); }
+  .card:hover { background: var(--as-tile-2); border-color: var(--as-strong); }
+  .card:active { background: var(--as-tile-3); transition-duration: .1s; }
+  .card.active, .card[data-nav-on] { border-color: var(--as-strong); outline: none; }
+  .card h3 { padding-right: 28px; }
+  .card .kb { top: 12px; right: 12px; width: 28px; height: 28px; }
+  .card .kb svg, .card .pnl svg { width: 16px; height: 16px; }
+  .card .pnl { right: 12px; bottom: 12px; width: 28px; height: 28px; opacity: 0; transition: opacity .2s, background-color .15s, color .15s; }
+  .card:hover .pnl { opacity: 1; }
+  .card .pnl.on { opacity: 1; color: rgb(var(--as-ink-rgb)); }   /* saved to Blocks: the icon stays in the corner */
+  .card .pinm { top: 12px; right: 12px; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; font-size: 14px; }
+  /* the status button (2026-12-01, the Sketch page): bottom right, the Kebab's 28px; ❔ Unreviewed, ✅ Priority, ❌ Non-Priority; a click moves to the next */
+  .card .st { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; font-size: 12px; line-height: 1; opacity: .45; transition: opacity .15s, background-color .15s; }
+  .card .st[data-st="p"], .card .st[data-st="n"], .card .st[data-st="pp"] { opacity: .85; }
+  .card .st[data-st="pp"] { width: auto; padding: 0 6px; }
+  .card .st:hover, .card .st:focus-visible { opacity: 1; background: rgba(var(--as-ink-rgb),.08); outline: none; }

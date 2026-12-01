@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(t => document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)))(localStorage.getItem('theme') || 'dark');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Commons Python API V2 · NYSgpt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="parts/nysgpt-cards-data.js"></script>
+<script src="parts/appshell.js"></script>
+<script src="parts/glossary.js"></script><script src="parts/docs-nav.js"></script><script src="parts/inset-panels.js"></script>
+<link rel="stylesheet" href="parts/sbm.css">
+<style>
+  :root {
+    --lp-text: rgb(var(--as-ink-rgb)); --lp-muted: rgba(var(--as-ink-rgb),.58); --lp-faint: rgba(var(--as-ink-rgb),.4); --lp-line: var(--as-line-2); --lp-tip-bg: var(--acc); --lp-tip-text: #fff;
+    --paper: var(--as-surface);
+    --paper-text: rgb(var(--as-ink-rgb));
+    --paper-muted: rgba(var(--as-ink-rgb),.58);
+    --paper-faint: rgba(var(--as-ink-rgb),.4);
+    --paper-rule: rgb(var(--as-ink-rgb));
+    --paper-rule-soft: rgba(var(--as-ink-rgb),.08);
+    --paper-quiet: rgba(var(--as-ink-rgb),.035);
+    --paper-strong: var(--as-strong);
+    --font-display: "Fraunces", Georgia, serif;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --col-max: 1200px;
+    --gutter: 48px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--paper-text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+
+  /* ── shell: log panel | frame | switchboard ── */
+  /* ── AppShell (components/AppLayout.tsx): 18px gutter, 240px sidebar, 500ms ease-in-out ── */
+  /* AppShellHeader: the frame's and the sidebar's top row, ruled off like the AppShell border */
+
+  .side-wrap { flex-shrink: 0; width: 0; margin-right: 0; overflow: hidden; display: flex; justify-content: flex-end; transition: width .5s ease-in-out, margin-right .5s ease-in-out; }
+  .side-wrap.open { width: 240px; margin-right: 18px; }
+  .sidebar { flex-shrink: 0; width: 240px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .side-header { gap: 10px; }
+  .sm-search [data-icon] svg { width: 15px; height: 15px; }
+  .brand-mark svg { display: block; width: 26px; height: 26px; }
+  .brand-word { font-family: "Fraunces", Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+  .side-body h3 { margin: 0; font-size: 15px; font-weight: 600; }
+
+  .side-sec { margin-top: 28px; }
+  #sm-browse .sb-count { max-width: 42%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #sm-browse { margin: 12px -20px -20px; border-top: 1px solid rgba(var(--as-ink-rgb),.08); }
+  .side-sec h3 { margin-bottom: 8px; }
+  .type-check { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; cursor: pointer; }
+  /* minimalist scrollbar (app/globals.css .thin-scrollbar) */
+  .thin-scrollbar { --thumb: rgba(0,0,0,.22); }
+  .thin-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-track, .thin-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-thumb { background: var(--thumb); background-clip: padding-box; border: 3px solid transparent; border-radius: 9999px; }
+  @supports not selector(::-webkit-scrollbar) { .thin-scrollbar { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } }
+  /* LeftSidePanel (2026-11-27): the RightSidePanel's mirror, pushed in between the SideBarMenu and the frame with the same width
+     animation; Fields and Joins live here. Its grip sits in the 18px gap and resizes it. */
+  .ls-wrap { position: relative; flex-shrink: 0; display: flex; justify-content: flex-end; width: 0; padding-right: 0; overflow: hidden; transition: width .5s ease-in-out, padding-right .5s ease-in-out; }
+  .ls-wrap.open { width: calc(var(--lsw, 400px) + 18px); padding-right: 18px; }
+  .shell.ls-drag .ls-wrap { transition: none; }
+  .shell.ls-drag, .shell.ls-drag * { cursor: col-resize !important; user-select: none; }
+  .ls-panel { position: relative; flex-shrink: 0; display: flex; flex-direction: column; width: var(--lsw, 400px); height: 100%; overflow: visible; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  html[data-radius] .ls-panel { border-radius: var(--as-r); }
+  .ls-header { gap: 4px; padding: 0 12px 0 10px; }
+  .ls-wrap.open .bite { display: block; }
+  .ls-handle { position: absolute; top: 50%; right: 0; z-index: 5; display: flex; align-items: center; justify-content: center; width: 18px; height: 64px; translate: 0 -50%; cursor: col-resize; touch-action: none; outline: none; }
+  .ls-handle span { width: 4px; height: 32px; border-radius: 999px; background: rgba(var(--as-ink-rgb),.18); transition: background-color .15s; }
+  .ls-handle:hover span, .ls-handle:focus-visible span, .shell.ls-drag .ls-handle span { background: var(--as-strong); }
+  .ls-body { flex: 1; min-height: 0; overflow-y: auto; border-radius: 0 0 15px 15px; }
+  /* the LeftSidePanel's Dictionary and Glossary (2026-11-29): tabs like the Lab's Fields | Joins, a search, the list */
+  .ls-tabs { display: flex; align-self: stretch; padding: 0 4px; }
+  .ls-tabs button { position: relative; padding: 0 14px; font-size: 15px; color: rgba(var(--as-ink-rgb),.58); transition: color .15s; }
+  .ls-tabs button:hover, .ls-tabs button.on { color: rgb(var(--as-ink-rgb)); }
+  .ls-tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: rgb(var(--as-ink-rgb)); }
+  .lx-search { position: sticky; top: 0; z-index: 1; padding: 14px 16px 10px; background: var(--as-surface); }
+  .lx-search input { width: 100%; height: 30px; padding: 0 12px; border: 1px solid var(--as-line); border-radius: 8px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font: inherit; font-size: 14px; outline: none; }
+  .lx-search input:focus { border-color: var(--acc-text); box-shadow: 0 0 0 3px var(--acc-ring); }
+  .lx-group { margin: 14px 16px 4px; font-size: 12px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; color: rgba(var(--as-ink-rgb),.5); }
+  .gl-item { border-bottom: 1px solid var(--as-line); margin: 0 16px; }
+  .gl-term { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 0; text-align: left; font-size: 14.5px; font-weight: 500; }
+  .gl-term .pm { margin-left: auto; color: rgba(var(--as-ink-rgb),.5); font-weight: 400; }
+  .gl-tag { padding: 1px 7px; border: 1px solid var(--acc-line); border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--acc-text); }
+  .gl-def { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: rgba(var(--as-ink-rgb),.78); }
+  .gl-item.hit { background: rgba(var(--as-ink-rgb),.035); }
+  .dx-f { margin: 0 16px; padding: 9px 0; border-bottom: 1px solid var(--as-line); }
+  .dx-f b { font: 500 13px var(--font-mono); }
+  .dx-f p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(var(--as-ink-rgb),.72); }
+  .lx-none { margin: 16px; font-size: 14px; color: rgba(var(--as-ink-rgb),.5); }
+  /* "click to define": a label with a glossary entry carries a book icon that opens it */
+  .def { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border-bottom: 1px dotted rgba(var(--as-ink-rgb),.4); }
+  .def svg { width: 14px; height: 14px; color: var(--acc-text); }
+  .def:hover { color: var(--acc-text); }
+
+  .scroll { height: 100%; overflow-y: auto; }
+  .col { width: min(var(--col-max), 100% - var(--gutter) * 2); margin: 0 auto; }
+
+
+  .ip-none { padding: 12px; font-size: 12px; color: var(--paper-muted); }
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="side-wrap" id="side-wrap"><script>document.write(AppShell.sideBarHtml({"lmp": true}))</script></div>
+<div class="ls-wrap" id="ls-wrap"><aside class="ls-panel" id="ls-panel" aria-label="Dictionary and Glossary">
+  <header class="app-header ls-header"><div class="ls-tabs" role="tablist"><button type="button" data-lt="dictionary" role="tab">Dictionary</button><button type="button" data-lt="glossary" role="tab">Glossary</button></div><span style="flex:1"></span><button type="button" class="sb-btn" id="cp-x" data-icon18="x" aria-label="Close the panel"></button></header>
+  <div class="ls-body thin-scrollbar" id="ls-body">
+    <div data-lp="dictionary" hidden><div class="lx-search"><input id="dx-q" placeholder="Search..." autocomplete="off" aria-label="Search the dictionary"></div><div id="dx-list"></div></div>
+    <div data-lp="glossary" hidden><div class="lx-search"><input id="gl-q" placeholder="Search..." autocomplete="off" aria-label="Search the glossary"></div><div id="gl-list"></div></div>
+  </div>
+</aside><div class="ls-handle" id="ls-handle" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0"><span></span></div></div>
+
+  <main class="frame" id="frame">
+    <header class="app-header"><script>document.write(AppShell.headerHtml({}))</script></header>
+    <div class="frame-body">
+      <div class="scroll thin-scrollbar" id="scroll">
+        <div class="ix dx">
+          <div class="ip ip-left open" data-side="left" data-title="Docs" data-docs-nav><script>document.write(AppShell.navHtml("Docs", [], { open: true }))</script></div>
+          <div class="ix-main thin-scrollbar" id="ix-main"><div class="dx-doc"><div id="main-doc-content">
+                <nav aria-label="Breadcrumb" id="main-breadcrumb">
+                  <ol class="breadcrumb">
+                      <li class="breadcrumb-item">
+                        <a href="api.html">
+                          API - Query data programmatically
+                        </a>
+                      </li>
+                    <li class="breadcrumb-item active"><span>Python (V2) </span></li>
+                  </ol>
+                </nav>
+            <h1 class="no_toc" id="data-commons-python-api-v2">Data Commons Python API V2</h1>
+<p>The Data Commons Python API is a Python client library that enables developers to
+programmatically access nodes in the Data Commons knowledge graph. This package
+allows you to explore the structure of the graph, integrate statistics from
+the graph into data analysis workflows and much more.</p>
+<p>Before proceeding, make sure you have followed the setup instructions below.</p>
+<p><a href="https://github.com/datacommonsorg/api-python/blob/master/datacommons_client/" target="_blank" rel="noopener">Source code</a></p>
+<ul id="markdown-toc">
+  <li><a href="#whats-new-in-v2" id="markdown-toc-whats-new-in-v2">What’s new in V2</a></li>
+  <li><a href="#install" id="markdown-toc-install">Install the Python Data Commons V2 API</a></li>
+  <li><a href="#run-python-interactively" id="markdown-toc-run-python-interactively">Run Python interactively</a></li>
+  <li><a href="#create-a-client" id="markdown-toc-create-a-client">Create a client</a>    <ul>
+      <li><a href="#authentication" id="markdown-toc-authentication">Authentication</a></li>
+    </ul>
+  </li>
+  <li><a href="#request-endpoints-and-responses" id="markdown-toc-request-endpoints-and-responses">Request endpoints and responses</a></li>
+  <li><a href="#find-available-entities-variables-and-their-dcids" id="markdown-toc-find-available-entities-variables-and-their-dcids">Find available entities, variables, and their DCIDs</a></li>
+  <li><a href="#relation-expressions" id="markdown-toc-relation-expressions">Relation expressions</a></li>
+  <li><a href="#response-formatting" id="markdown-toc-response-formatting">Response formatting</a>    <ul>
+      <li><a href="#examples" id="markdown-toc-examples">Examples</a></li>
+    </ul>
+  </li>
+</ul>
+<h2 id="whats-new-in-v2">What’s new in V2</h2>
+<p>The latest version of Python client libraries implements the <a href="docs-api-rest-v2.html">REST V2 APIs</a> and adds many convenience methods. The package name is <code class="language-plaintext highlighter-rouge">datacommons_client</code>.</p>
+<p>Here are just some of the changes from the previous version of the libraries:</p>
+<ul>
+  <li>You can use this new version to query custom Data Commons instances in addition to base datacommons.org.</li>
+  <li>The Data Commons <a href="https://pandas.pydata.org/" target="_blank" rel="noopener">Pandas</a> module is included as an option in the install package; there is no need to install each library separately. Pandas APIs have also been migrated to use the REST V2 <a href="docs-api-rest-v2-observation.html">Observation</a> API.</li>
+  <li>Requests to base datacommons.org require an <a href="api.html#get-key">API key</a>.</li>
+  <li>The primary interface is a set of classes representing the REST V2 API endpoints.</li>
+  <li>Each class provides a <code class="language-plaintext highlighter-rouge">fetch</code> method that takes an API <a href="docs-api-rest-v2.html#relation-expressions"><em>relation expression</em></a> as an argument as well as several convenience methods for commonly used operations.</li>
+</ul>
+<h2 id="install">Install the Python Data Commons V2 API</h2>
+<p>This procedure uses a Python virtual environment as recommended by Google Cloud <a href="https://cloud.google.com/python/docs/setup" target="_blank" rel="noopener">Setting up a Python development environment</a>.</p>
+<ol>
+  <li>If not done already, install <code class="language-plaintext highlighter-rouge">python3</code> and <code class="language-plaintext highlighter-rouge">pip3</code>. See <a href="https://cloud.google.com/python/docs/setup#installing_python" target="_blank" rel="noopener">Installing Python</a> for procedures.</li>
+  <li>Go to your project directory and create a virtual environment using venv, as described in <a href="https://cloud.google.com/python/docs/setup#installing_and_using_virtualenv" target="_blank" rel="noopener">Using venv to isolate dependencies</a>.</li>
+  <li>Install the <code class="language-plaintext highlighter-rouge">datacommons-client</code> package. To install the package with the Pandas DataFrames, module, run:</li>
+</ol>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>  <span class="nv">$ </span>pip <span class="nb">install</span> <span class="s2">"datacommons-client[Pandas]"</span>
+</code></pre></div></div>
+<p>To install only the core package without Pandas DataFrames, run:</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>  <span class="nv">$ </span>pip <span class="nb">install </span>datacommons-client
+</code></pre></div></div>
+<h2 id="run-python-interactively">Run Python interactively</h2>
+<p>The pages in this site demonstrate running Python methods interactively from the Bash shell. To use this facility, be sure to import the <code class="language-plaintext highlighter-rouge">datacommons_client</code> package:</p>
+<p>From your virtual environment, run:</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python3
+<span class="o">&gt;&gt;&gt;</span> import datacommons_client
+</code></pre></div></div>
+<h2 id="create-a-client">Create a client</h2>
+<p>You access all Data Commons Python endpoints and methods through the <a href="https://github.com/datacommonsorg/api-python/blob/master/datacommons_client/client.py" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">DataCommonsClient</code></a> class.</p>
+<p>To create a client and connect to the base Data Commons, namely datacommons.org:</p>
+<pre>
+from datacommons_client.client import DataCommonsClient
+client = DataCommonsClient(api_key="<var>YOUR_API_KEY</var>")
+</pre>
+<p>See below about <a href="#authentication">API keys</a>.</p>
+<p>To create a client and connect to a custom Data Commons by a publicly resolvable DNS hostname:</p>
+<pre>
+from datacommons_client.client import DataCommonsClient
+client = DataCommonsClient(dc_instance="<var>DNS_HOSTNAME</var>")
+</pre>
+<p>For example:</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">client</span> <span class="o">=</span> <span class="n">DataCommonsClient</span><span class="p">(</span><span class="n">dc_instance</span><span class="o">=</span><span class="s">"datacommons.one.org"</span><span class="p">)</span>
+</code></pre></div></div>
+<p>To create a client and connect to a custom Data Commons by a private/non-resolvable address, specify the full API path, including the protocol and API version:</p>
+<pre>
+from datacommons_client.client import DataCommonsClient
+client = DataCommonsClient(url="http://<var>YOUR_ADDRESS</var>/core/api/v2/")
+</pre>
+<p>For example, to connect to a locally running DataCommons instance:</p>
+<pre>
+from datacommons_client.client import DataCommonsClient
+client = DataCommonsClient(url="http://localhost:8080/core/api/v2/")
+</pre>
+<h3 id="authentication">Authentication</h3>
+<p>All access to the base Data Commons (datacommons.org) the V2 APIs must be authenticated and authorized with an API key. The <code class="language-plaintext highlighter-rouge">DataCommonsClient</code> object manages propagating the API key to all requests, so you don’t need to specify it as part of data requests.</p>
+<p>We provide a trial API key for general public use. This key will let you try the APIs and make single requests.</p>
+<div class="alert alert-secondary" role="alert">
+   <b>Trial key: </b>
+   <code class="language-plaintext highlighter-rouge">AIzaSyCTI4Xz-UW_G2Q2RfknhcfdAnTHq5X5XuI</code>
+</div>
+<p><em>The trial key is capped with a limited quota for requests.</em> If you are planning on using the APIs more rigorously (e.g. for personal or school projects, developing applications, etc.) please request an official key without any quota limits; see <a href="api.html#get-key">Obtain an API key</a> for information.</p>
+<p>For custom DC instances, you do <em>not</em> need to provide any API key.</p>
+<h2 id="request-endpoints-and-responses">Request endpoints and responses</h2>
+<p>The Python client library sends HTTP POST requests to the Data Commons <a href="docs-api-rest-v2.html#service-endpoints">REST API endpoints</a> and receives JSON responses. Each endpoint has a corresponding response type. The classes are below:</p>
+<table>
+  <thead>
+    <tr>
+      <th>API</th>
+      <th>Endpoint</th>
+      <th>Description</th>
+      <th>Response type</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Observation</td>
+      <td><a href="docs-api-python-v2-observation.html"><code class="language-plaintext highlighter-rouge">observation</code></a></td>
+      <td>Fetches statistical observations (time series) and looks up availability of data for entities (places) and variables</td>
+      <td><code class="language-plaintext highlighter-rouge">ObservationResponse</code> and Python dictionary</td>
+    </tr>
+    <tr>
+      <td><a href="docs-api-python-v2-pandas.html">Observations Pandas DataFrame</a></td>
+      <td>none</td>
+      <td>Similar to the <code class="language-plaintext highlighter-rouge">fetch_observations_by_entity_dcids</code> and <code class="language-plaintext highlighter-rouge">fetch_observations_by_entity_type</code> methods of the Observation endpoint, except that the functionality is provided by a single method of the <code class="language-plaintext highlighter-rouge">DataCommonsClient</code> class directly, instead of an intermediate endpoint. Requires the optional <code class="language-plaintext highlighter-rouge">Pandas</code> module.</td>
+      <td><code class="language-plaintext highlighter-rouge">pd.DataFrame</code></td>
+    </tr>
+    <tr>
+      <td>Node</td>
+      <td><a href="docs-api-python-v2-node.html"><code class="language-plaintext highlighter-rouge">node</code></a></td>
+      <td>Fetches information about edges and neighboring nodes</td>
+      <td><code class="language-plaintext highlighter-rouge">NodeResponse</code> and Python dictionary</td>
+    </tr>
+    <tr>
+      <td>Resolve entities</td>
+      <td><a href="docs-api-python-v2-resolve.html"><code class="language-plaintext highlighter-rouge">resolve</code></a></td>
+      <td>Returns Data Commons IDs (<a href="docs-glossary.html#dcid"><code class="language-plaintext highlighter-rouge">DCID</code></a>) for entities in the knowledge graph and searches for variables</td>
+      <td><code class="language-plaintext highlighter-rouge">ResolveResponse</code></td>
+    </tr>
+  </tbody>
+</table>
+<p>To send a request, you use one of the endpoints available as methods of the client object. For example:</p>
+<p class="example-box-title">Request:</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">client</span><span class="p">.</span><span class="n">resolve</span><span class="p">.</span><span class="n">fetch_dcids_by_name</span><span class="p">(</span><span class="n">names</span><span class="o">=</span><span class="s">"Georgia"</span><span class="p">)</span>
+</code></pre></div></div>
+<p class="example-box-title">Response:</p>
+<div class="language-python example-box-content scroll highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">ResolveResponse</span><span class="p">(</span><span class="n">entities</span><span class="o">=</span><span class="p">[</span><span class="n">Entity</span><span class="p">(</span><span class="n">node</span><span class="o">=</span><span class="s">'Georgia'</span><span class="p">,</span> <span class="n">candidates</span><span class="o">=</span><span class="p">[</span><span class="n">Candidate</span><span class="p">(</span><span class="n">dcid</span><span class="o">=</span><span class="s">'geoId/13'</span><span class="p">,</span> <span class="n">dominantType</span><span class="o">=</span><span class="bp">None</span><span class="p">),</span> <span class="n">Candidate</span><span class="p">(</span><span class="n">dcid</span><span class="o">=</span><span class="s">'country/GEO'</span><span class="p">,</span> <span class="n">dominantType</span><span class="o">=</span><span class="bp">None</span><span class="p">),</span> <span class="n">Candidate</span><span class="p">(</span><span class="n">dcid</span><span class="o">=</span><span class="s">'geoId/5027700'</span><span class="p">,</span> <span class="n">dominantType</span><span class="o">=</span><span class="bp">None</span><span class="p">)])])</span>
+</code></pre></div></div>
+<p>See the linked pages for descriptions of the methods available for each endpoint, its methods and responses.</p>
+<h2 id="find-available-entities-variables-and-their-dcids">Find available entities, variables, and their DCIDs</h2>
+<p>Many requests require the <a href="docs-glossary.html#dcid">DCID</a> of the entity or variable you wish to query. To find a DCID using the datacommons.org website, see <a href="docs-data-model.html#find-dcid">Find a DCID for an entity or variable</a>. To find a DCID using the APIs, see the <a href="docs-api-python-v2-resolve.html">Resolve</a> page.</p>
+<h2 id="relation-expressions">Relation expressions</h2>
+<p>Each endpoint has a <code class="language-plaintext highlighter-rouge">fetch()</code> method that takes a relation expression. For complete information on the syntax and usage of relation expressions, please see the <a href="docs-api-rest-v2.html#relation-expressions">REST V2 API relation expressions</a> documentation.</p>
+<p>For common requests, each endpoint also provides convenience methods that build the expressions for you. See the endpoint pages for details.</p>
+<h2 id="response-formatting">Response formatting</h2>
+<p>By default, most methods return responses as Python objects with the full structure. For example:</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="p">.</span><span class="n">resolve</span><span class="p">.</span><span class="n">fetch_dcids_by_name</span><span class="p">(</span><span class="n">names</span><span class="o">=</span><span class="s">"Georgia"</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+<span class="n">ResolveResponse</span><span class="p">(</span><span class="n">entities</span><span class="o">=</span><span class="p">[</span><span class="n">Entity</span><span class="p">(</span><span class="n">node</span><span class="o">=</span><span class="s">'Georgia'</span><span class="p">,</span> <span class="n">candidates</span><span class="o">=</span><span class="p">[</span><span class="n">Candidate</span><span class="p">(</span><span class="n">dcid</span><span class="o">=</span><span class="s">'geoId/13'</span><span class="p">,</span> <span class="n">dominantType</span><span class="o">=</span><span class="bp">None</span><span class="p">),</span> <span class="n">Candidate</span><span class="p">(</span><span class="n">dcid</span><span class="o">=</span><span class="s">'country/GEO'</span><span class="p">,</span> <span class="n">dominantType</span><span class="o">=</span><span class="bp">None</span><span class="p">),</span> <span class="n">Candidate</span><span class="p">(</span><span class="n">dcid</span><span class="o">=</span><span class="s">'geoId/5027700'</span><span class="p">,</span> <span class="n">dominantType</span><span class="o">=</span><span class="bp">None</span><span class="p">)])])</span>
+</code></pre></div></div>
+<p>Each response class provides some property methods that are useful for formatting the output.</p>
+<table class="doc-table">
+  <thead>
+    <tr>
+      <th>Method</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>to_dict</td>
+      <td>Converts the object to a Python dictionary.</td>
+    </tr>
+    <tr>
+      <td>to_json</td>
+      <td>Serializes the object to a JSON string (using <code class="language-plaintext highlighter-rouge">json.dumps()</code>).</td>
+    </tr>
+  </tbody>
+</table>
+<p>Both methods take the following input parameter:</p>
+<table class="doc-table">
+  <thead>
+    <tr>
+      <th>Parameter</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>exclude_none  <br /> <optional-tag>Optional </optional-tag></td>
+      <td>Compact response with nulls and empty lists removed. Defaults to <code class="language-plaintext highlighter-rouge">True</code>. To preserve the original structure and return all properties including null values and empty lists, set this to <code class="language-plaintext highlighter-rouge">False</code>.</td>
+    </tr>
+  </tbody>
+</table>
+<p>Some endpoints include additional response formatting methods; see the individual endpoint pages for details.</p>
+<h3 id="examples">Examples</h3>
+<h4 class="no_toc" id="example-1-return-dictionary-in-compact-format">Example 1: Return dictionary in compact format</h4>
+<p>This example removes all properties that have null values or empty lists.</p>
+<p class="example-box-title">Request:</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">client</span><span class="p">.</span><span class="n">resolve</span><span class="p">.</span><span class="n">fetch_dcids_by_name</span><span class="p">(</span><span class="n">names</span><span class="o">=</span><span class="s">"Georgia"</span><span class="p">).</span><span class="n">to_dict</span><span class="p">()</span>
+</code></pre></div></div>
+<p class="example-box-title">Response:</p>
+<div class="language-python example-box-content scroll highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="s">'entities'</span><span class="p">:</span> <span class="p">[{</span><span class="s">'node'</span><span class="p">:</span> <span class="s">'Georgia'</span><span class="p">,</span> <span class="s">'candidates'</span><span class="p">:</span> <span class="p">[{</span><span class="s">'dcid'</span><span class="p">:</span> <span class="s">'geoId/13'</span><span class="p">},</span> <span class="p">{</span><span class="s">'dcid'</span><span class="p">:</span> <span class="s">'country/GEO'</span><span class="p">},</span> <span class="p">{</span><span class="s">'dcid'</span><span class="p">:</span> <span class="s">'geoId/5027700'</span><span class="p">}]}]}</span>
+</code></pre></div></div>
+<h4 class="no_toc" id="example-2-return-dictionary-with-original-structure">Example 2: Return dictionary with original structure</h4>
+<p>This example sets <code class="language-plaintext highlighter-rouge">exclude_none</code> to <code class="language-plaintext highlighter-rouge">False</code> to preserve all properties from the original response, including all nulls and empty lists.</p>
+<p class="example-box-title">Request:</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">client</span><span class="p">.</span><span class="n">resolve</span><span class="p">.</span><span class="n">fetch_dcids_by_name</span><span class="p">(</span><span class="n">names</span><span class="o">=</span><span class="s">"Georgia"</span><span class="p">).</span><span class="n">to_dict</span><span class="p">(</span><span class="n">exclude_none</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+</code></pre></div></div>
+<p class="example-box-title">Response:</p>
+<div class="language-plaintext example-box-content scroll highlighter-rouge"><div class="highlight"><pre class="highlight"><code>{'entities': [{'node': 'Georgia', 'candidates': [{'dcid': 'geoId/13', 'dominantType': None}, {'dcid': 'country/GEO', 'dominantType': None}, {'dcid': 'geoId/5027700', 'dominantType': None}]}]}
+</code></pre></div></div>
+<h4 class="no_toc" id="example-3-return-compact-json-string">Example 3: Return compact JSON string</h4>
+<p>This example converts the response to a formatted JSON string, in compact form, and prints the response for better readability.</p>
+<p class="example-box-title">Request:</p>
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">client</span><span class="p">.</span><span class="n">resolve</span><span class="p">.</span><span class="n">fetch_dcids_by_name</span><span class="p">(</span><span class="n">names</span><span class="o">=</span><span class="s">"Georgia"</span><span class="p">).</span><span class="n">to_json</span><span class="p">()</span>
+</code></pre></div></div>
+<p class="example-box-title">Response:</p>
+<div class="language-json example-box-content scroll highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+  </span><span class="nl">"entities"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+    </span><span class="p">{</span><span class="w">
+      </span><span class="nl">"node"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Georgia"</span><span class="p">,</span><span class="w">
+      </span><span class="nl">"candidates"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
+        </span><span class="p">{</span><span class="w">
+          </span><span class="nl">"dcid"</span><span class="p">:</span><span class="w"> </span><span class="s2">"geoId/13"</span><span class="w">
+        </span><span class="p">},</span><span class="w">
+        </span><span class="p">{</span><span class="w">
+          </span><span class="nl">"dcid"</span><span class="p">:</span><span class="w"> </span><span class="s2">"country/GEO"</span><span class="w">
+        </span><span class="p">},</span><span class="w">
+        </span><span class="p">{</span><span class="w">
+          </span><span class="nl">"dcid"</span><span class="p">:</span><span class="w"> </span><span class="s2">"geoId/5027700"</span><span class="w">
+        </span><span class="p">}</span><span class="w">
+      </span><span class="p">]</span><span class="w">
+    </span><span class="p">}</span><span class="w">
+  </span><span class="p">]</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div></div>
+<blockquote>
+  <p><strong>Note:</strong> On the endpoint reference pages we will show all responses using this format, but will leave out the response methods for succinctness.</p>
+</blockquote>
+          </div>
+          <div style="text-align:center" id="metadata">
+            <p>
+             Page last updated: November 16, 2026 &#8226; <a target="_blank" href="https://docs.google.com/forms/d/e/1FAIpQLSf23mC17idzIpzg6v4frCh8iWTl9dxeb4iSTVgo0WiBvnv5ZA/viewform?usp=pp_url&amp;entry.871991796=/api/python/v2/" target="_blank" rel="noopener">
+              Send feedback about this page
+              </a>
+            </p>
+          </div></div></div>
+          <div class="ip ip-right" data-side="right" data-title="On this page"><script>document.write(AppShell.navHtml("On this page", [["What’s new in V2", "#whats-new-in-v2"], ["Install the Python Data Commons V2 API", "#install"], ["Run Python interactively", "#run-python-interactively"], ["Create a client", "#create-a-client", [["Authentication", "#authentication"]]], ["Request endpoints and responses", "#request-endpoints-and-responses"], ["Find available entities, variables, and their DCIDs", "#find-available-entities-variables-and-their-dcids"], ["Relation expressions", "#relation-expressions"], ["Response formatting", "#response-formatting", [["Examples", "#examples"]]]], { open: true }))</script></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const L = {"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"chevron-left":[["path",{"d":"m15 18-6-6 6-6"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-up":[["path",{"d":"m18 15-6-6-6 6"}]],"arrow-left":[["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-down":[["path",{"d":"M12 5v14"}],["path",{"d":"m19 12-7 7-7-7"}]],"compass":[["path",{"d":"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"}],["circle",{"cx":"12","cy":"12","r":"10"}]],"notebook-pen":[["path",{"d":"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{"d":"M2 6h4"}],["path",{"d":"M2 10h4"}],["path",{"d":"M2 14h4"}],["path",{"d":"M2 18h4"}],["path",{"d":"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]],"audio-lines":[["path",{"d":"M2 10v3"}],["path",{"d":"M6 6v11"}],["path",{"d":"M10 3v18"}],["path",{"d":"M14 8v7"}],["path",{"d":"M18 5v13"}],["path",{"d":"M22 10v3"}]],"film":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M7 3v18"}],["path",{"d":"M3 7.5h4"}],["path",{"d":"M3 12h18"}],["path",{"d":"M3 16.5h4"}],["path",{"d":"M17 3v18"}],["path",{"d":"M17 7.5h4"}],["path",{"d":"M17 16.5h4"}]],"shapes":[["path",{"d":"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"}],["rect",{"x":"3","y":"14","width":"7","height":"7","rx":"1"}],["circle",{"cx":"17.5","cy":"17.5","r":"3.5"}]],"monitor-play":[["path",{"d":"M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"}],["path",{"d":"M12 17v4"}],["path",{"d":"M8 21h8"}],["rect",{"x":"2","y":"3","width":"20","height":"14","rx":"2"}]],"paperclip":[["path",{"d":"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"}]],"video":[["path",{"d":"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"}],["rect",{"x":"2","y":"6","width":"14","height":"12","rx":"2"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"thumbs-up":[["path",{"d":"M7 10v12"}],["path",{"d":"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"}]],"thumbs-down":[["path",{"d":"M17 14V2"}],["path",{"d":"M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"sliders-horizontal":[["line",{"x1":"21","x2":"14","y1":"4","y2":"4"}],["line",{"x1":"10","x2":"3","y1":"4","y2":"4"}],["line",{"x1":"21","x2":"12","y1":"12","y2":"12"}],["line",{"x1":"8","x2":"3","y1":"12","y2":"12"}],["line",{"x1":"21","x2":"16","y1":"20","y2":"20"}],["line",{"x1":"12","x2":"3","y1":"20","y2":"20"}],["line",{"x1":"14","x2":"14","y1":"2","y2":"6"}],["line",{"x1":"8","x2":"8","y1":"10","y2":"14"}],["line",{"x1":"16","x2":"16","y1":"18","y2":"22"}]],"clapperboard":[["path",{"d":"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"}],["path",{"d":"m6.2 5.3 3.1 3.9"}],["path",{"d":"m12.4 3.4 3.1 4"}],["path",{"d":"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"}]],"user":[["path",{"d":"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"}],["circle",{"cx":"12","cy":"7","r":"4"}]],"messages-square":[["path",{"d":"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"}],["path",{"d":"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"}]],"database":[["ellipse",{"cx":"12","cy":"5","rx":"9","ry":"3"}],["path",{"d":"M3 5V19A9 3 0 0 0 21 19V5"}],["path",{"d":"M3 12A9 3 0 0 0 21 12"}]],"table":[["path",{"d":"M12 3v18"}],["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M3 9h18"}],["path",{"d":"M3 15h18"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"at-sign":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"}]],"sparkles":[["path",{"d":"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"}],["path",{"d":"M20 3v4"}],["path",{"d":"M22 5h-4"}],["path",{"d":"M4 17v2"}],["path",{"d":"M5 18H3"}]],"volume-2":[["path",{"d":"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"}],["path",{"d":"M16 9a5 5 0 0 1 0 6"}],["path",{"d":"M19.364 18.364a9 9 0 0 0 0-12.728"}]],"square-play":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"m9 8 6 4-6 4Z"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]]};
+const lu = (n, s = 16) => `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${L[n].map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')}</svg>`;
+L['book-open'] = [['path', { d: 'M12 7v14' }], ['path', { d: 'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z' }]];
+const UI = window.NYSGPT.ui;
+Object.assign(L, Object.fromEntries(Object.entries(UI).filter(([k]) => !L[k])));
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = lu(el.dataset.icon, 24); });
+document.querySelectorAll('[data-icon18]').forEach(el => { el.innerHTML = lu(el.dataset.icon18, 18); });
+const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const reflowed = () => {  };
+
+
+/* ── LeftSidePanel (the Lab's): the menu row opens it, the x and the corner tab close it, the grip resizes it (300–640px, kept; a double click resets) ── */
+const savedW = +localStorage.getItem('lab-ls-w'); if (savedW) $('ls-wrap').style.setProperty('--lsw', savedW + 'px');
+let lsTab = localStorage.getItem('ls-tab') || 'glossary', glOpen = new Set();
+const DICT = [];
+function setCp(on) { $('ls-wrap').classList.toggle('open', on); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', on && r.dataset.lsp === lsTab)); setTimeout(reflowed, 520); }
+function lsShow(tab) { lsTab = tab; localStorage.setItem('ls-tab', tab); document.querySelectorAll('[data-lt]').forEach(b => b.classList.toggle('on', b.dataset.lt === tab)); document.querySelectorAll('[data-lp]').forEach(p => { p.hidden = p.dataset.lp !== tab; }); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', $('ls-wrap').classList.contains('open') && r.dataset.lsp === tab)); }
+function glRender(hit) {
+  const q = $('gl-q').value.trim().toLowerCase(), G = (window.GLOSSARY || []).filter(g => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+  const groups = [...new Set(G.map(g => g.group))];
+  $('gl-list').innerHTML = G.length ? groups.map(gr => `<p class="lx-group">${esc(gr)}</p>` + G.filter(g => g.group === gr).map(g => { const o = glOpen.has(g.term) || !!q; return `<div class="gl-item${hit === g.term ? ' hit' : ''}" data-gt="${esc(g.term)}"><button type="button" class="gl-term" aria-expanded="${o}">${esc(g.term)}${g.proposed ? '<span class="gl-tag">Proposed</span>' : ''}<span class="pm">${o ? '−' : '+'}</span></button>${o ? `<p class="gl-def">${esc(g.def)}</p>` : ''}</div>`; }).join('')).join('') : '<p class="lx-none">No terms match.</p>';
+}
+function dxRender() {
+  const q = $('dx-q').value.trim().toLowerCase(), F = DICT.filter(x => !q || (x.f + ' ' + x.d + ' ' + x.t).toLowerCase().includes(q)), ts = [...new Set(F.map(x => x.t))];
+  $('dx-list').innerHTML = DICT.length ? (F.length ? ts.map(t => `<p class="lx-group">${esc(t)}</p>` + F.filter(x => x.t === t).map(x => `<div class="dx-f"><b>${esc(x.f)}</b><p>${esc(x.d)}</p></div>`).join('')).join('') : '<p class="lx-none">No fields match.</p>') : '<p class="lx-none">This page has no tables.</p>';
+}
+function define(term) { glOpen.add(term); $('gl-q').value = ''; lsShow('glossary'); glRender(term); setCp(true); setTimeout(() => document.querySelector(`[data-gt="${CSS.escape(term)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); }
+$('gl-list').addEventListener('click', e => { const b = e.target.closest('.gl-term'); if (!b) return; const t = b.parentElement.dataset.gt; glOpen.has(t) ? glOpen.delete(t) : glOpen.add(t); glRender(); });
+$('gl-q').addEventListener('input', () => glRender()); $('dx-q').addEventListener('input', dxRender);
+document.querySelectorAll('[data-lt]').forEach(b => b.addEventListener('click', () => lsShow(b.dataset.lt)));
+document.addEventListener('click', e => { const d = e.target.closest('[data-term]'); if (d) { e.preventDefault(); define(d.dataset.term); } });
+document.querySelectorAll('[data-term]').forEach(d => { d.classList.add('def'); d.title = 'Click to define'; d.insertAdjacentHTML('afterbegin', lu('book-open', 14)); });
+glRender(); dxRender(); lsShow(lsTab);
+$('cp-x').addEventListener('click', () => setCp(false));
+{ const h = $('ls-handle'), shell = document.querySelector('.shell'), wrap = $('ls-wrap');
+  const to = x => { const w = Math.round(Math.max(300, Math.min(640, x - $('ls-panel').getBoundingClientRect().left))); wrap.style.setProperty('--lsw', w + 'px'); };
+  h.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); h.setPointerCapture(e.pointerId); shell.classList.add('ls-drag'); });
+  h.addEventListener('pointermove', e => { if (h.hasPointerCapture(e.pointerId)) to(e.clientX); });
+  const stop = () => { if (!shell.classList.contains('ls-drag')) return; shell.classList.remove('ls-drag'); localStorage.setItem('lab-ls-w', parseInt(getComputedStyle(wrap).getPropertyValue('--lsw')) || 400); reflowed(); };
+  h.addEventListener('pointerup', stop); h.addEventListener('lostpointercapture', stop);
+  h.addEventListener('dblclick', () => { wrap.style.removeProperty('--lsw'); localStorage.removeItem('lab-ls-w'); });
+  h.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); to($('ls-panel').getBoundingClientRect().right + (e.key === 'ArrowLeft' ? -24 : 24)); });
+}
+
+/* ── the shell: Home's SideBarMenu, AppShellHeader and RightSidePanel ── */
+$('sm-menu').addEventListener('click', e => { const r = e.target.closest('.sm-row'); if (!r) return; if (r.dataset.lsp) { const open = $('ls-wrap').classList.contains('open'); if (open && lsTab === r.dataset.lsp) return setCp(false); lsShow(r.dataset.lsp); return setCp(true); } location.href = r.dataset.href; });
+$('sm-close').addEventListener('click', () => $('side-toggle').click());
+$('side-toggle').addEventListener('click', () => { const open = $('side-wrap').classList.toggle('open'); AppShell.reflow(); $('side-toggle').innerHTML = lu(open ? 'panel-left-close' : 'panel-left-open', 24); setTimeout(reflowed, 520); });
+AppShell.lists([{ list: '#sm-menu', item: '.sm-row' }]);
+if (location.hash === '#glossary' || location.hash === '#dictionary') { lsShow(location.hash.slice(1)); setCp(true); }
+AppShell.init({
+  title: '', themeRow: true, pageBite: '', storeKey: 'sketch-lucide-v2', root: '../../public/', kebabClick: true, onTheme: () => {  },
+  tileSelector: '.page-no-tiles', keyOf: el => el.dataset.k, itemKey: c => c.slug,
+  get: k => { const c = window.NYSGPT.cards.find(x => x.slug === k); return c && { title: c.title, group: c.group || '', noun: c.kind, color: '#033882', icon: '', desc: c.desc }; },
+  open: k => { location.href = `index.html#${k}`; }, tryApi: k => { location.href = `index.html#${k}`; },
+  copy: t => navigator.clipboard.writeText(t), copyAlt: () => {}, search: () => $('sm-q'), refresh: () => {},
+  shortcuts: [['Search (the menu\'s quick search)', '/']],
+});
+{ const ht = document.querySelector('.hdr-title'); if (ht) { ht.setAttribute('role', 'button'); ht.tabIndex = 0; ht.setAttribute('aria-label', 'Open the menu'); ht.addEventListener('click', () => $('side-toggle').click()); ht.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('side-toggle').click(); } }); } }
+$('sb-toggle').addEventListener('click', () => AppShell.togglePanel());
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input, textarea')) { e.preventDefault(); if (!$('side-wrap').classList.contains('open')) $('side-toggle').click(); $('sm-q').focus(); } });
+// the SideBarMenu's and the LeftSidePanel's corner tabs (AppShell's bite): the x closes the panel
+$('ls-panel').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'left')); $('sidebar').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'side')); AppShell.fitBites();
+document.addEventListener('click', e => { if (e.target.closest('[data-bx="left"]')) setCp(false); if (e.target.closest('[data-bx="side"]') && $('side-wrap').classList.contains('open')) $('side-toggle').click(); });
+</script>
+<script src="parts/charts-menu.js"></script>
+</body>
+</html>

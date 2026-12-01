@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(t => document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)))(localStorage.getItem('theme') || 'dark');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customize the site · NYSgpt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="parts/nysgpt-cards-data.js"></script>
+<script src="parts/appshell.js"></script>
+<script src="parts/glossary.js"></script><script src="parts/docs-nav.js"></script><script src="parts/inset-panels.js"></script>
+<link rel="stylesheet" href="parts/sbm.css">
+<style>
+  :root {
+    --lp-text: rgb(var(--as-ink-rgb)); --lp-muted: rgba(var(--as-ink-rgb),.58); --lp-faint: rgba(var(--as-ink-rgb),.4); --lp-line: var(--as-line-2); --lp-tip-bg: var(--acc); --lp-tip-text: #fff;
+    --paper: var(--as-surface);
+    --paper-text: rgb(var(--as-ink-rgb));
+    --paper-muted: rgba(var(--as-ink-rgb),.58);
+    --paper-faint: rgba(var(--as-ink-rgb),.4);
+    --paper-rule: rgb(var(--as-ink-rgb));
+    --paper-rule-soft: rgba(var(--as-ink-rgb),.08);
+    --paper-quiet: rgba(var(--as-ink-rgb),.035);
+    --paper-strong: var(--as-strong);
+    --font-display: "Fraunces", Georgia, serif;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --col-max: 1200px;
+    --gutter: 48px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--paper-text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+
+  /* ── shell: log panel | frame | switchboard ── */
+  /* ── AppShell (components/AppLayout.tsx): 18px gutter, 240px sidebar, 500ms ease-in-out ── */
+  /* AppShellHeader: the frame's and the sidebar's top row, ruled off like the AppShell border */
+
+  .side-wrap { flex-shrink: 0; width: 0; margin-right: 0; overflow: hidden; display: flex; justify-content: flex-end; transition: width .5s ease-in-out, margin-right .5s ease-in-out; }
+  .side-wrap.open { width: 240px; margin-right: 18px; }
+  .sidebar { flex-shrink: 0; width: 240px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .side-header { gap: 10px; }
+  .sm-search [data-icon] svg { width: 15px; height: 15px; }
+  .brand-mark svg { display: block; width: 26px; height: 26px; }
+  .brand-word { font-family: "Fraunces", Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+  .side-body h3 { margin: 0; font-size: 15px; font-weight: 600; }
+
+  .side-sec { margin-top: 28px; }
+  #sm-browse .sb-count { max-width: 42%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #sm-browse { margin: 12px -20px -20px; border-top: 1px solid rgba(var(--as-ink-rgb),.08); }
+  .side-sec h3 { margin-bottom: 8px; }
+  .type-check { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; cursor: pointer; }
+  /* minimalist scrollbar (app/globals.css .thin-scrollbar) */
+  .thin-scrollbar { --thumb: rgba(0,0,0,.22); }
+  .thin-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-track, .thin-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-thumb { background: var(--thumb); background-clip: padding-box; border: 3px solid transparent; border-radius: 9999px; }
+  @supports not selector(::-webkit-scrollbar) { .thin-scrollbar { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } }
+  /* LeftSidePanel (2026-11-27): the RightSidePanel's mirror, pushed in between the SideBarMenu and the frame with the same width
+     animation; Fields and Joins live here. Its grip sits in the 18px gap and resizes it. */
+  .ls-wrap { position: relative; flex-shrink: 0; display: flex; justify-content: flex-end; width: 0; padding-right: 0; overflow: hidden; transition: width .5s ease-in-out, padding-right .5s ease-in-out; }
+  .ls-wrap.open { width: calc(var(--lsw, 400px) + 18px); padding-right: 18px; }
+  .shell.ls-drag .ls-wrap { transition: none; }
+  .shell.ls-drag, .shell.ls-drag * { cursor: col-resize !important; user-select: none; }
+  .ls-panel { position: relative; flex-shrink: 0; display: flex; flex-direction: column; width: var(--lsw, 400px); height: 100%; overflow: visible; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  html[data-radius] .ls-panel { border-radius: var(--as-r); }
+  .ls-header { gap: 4px; padding: 0 12px 0 10px; }
+  .ls-wrap.open .bite { display: block; }
+  .ls-handle { position: absolute; top: 50%; right: 0; z-index: 5; display: flex; align-items: center; justify-content: center; width: 18px; height: 64px; translate: 0 -50%; cursor: col-resize; touch-action: none; outline: none; }
+  .ls-handle span { width: 4px; height: 32px; border-radius: 999px; background: rgba(var(--as-ink-rgb),.18); transition: background-color .15s; }
+  .ls-handle:hover span, .ls-handle:focus-visible span, .shell.ls-drag .ls-handle span { background: var(--as-strong); }
+  .ls-body { flex: 1; min-height: 0; overflow-y: auto; border-radius: 0 0 15px 15px; }
+  /* the LeftSidePanel's Dictionary and Glossary (2026-11-29): tabs like the Lab's Fields | Joins, a search, the list */
+  .ls-tabs { display: flex; align-self: stretch; padding: 0 4px; }
+  .ls-tabs button { position: relative; padding: 0 14px; font-size: 15px; color: rgba(var(--as-ink-rgb),.58); transition: color .15s; }
+  .ls-tabs button:hover, .ls-tabs button.on { color: rgb(var(--as-ink-rgb)); }
+  .ls-tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: rgb(var(--as-ink-rgb)); }
+  .lx-search { position: sticky; top: 0; z-index: 1; padding: 14px 16px 10px; background: var(--as-surface); }
+  .lx-search input { width: 100%; height: 30px; padding: 0 12px; border: 1px solid var(--as-line); border-radius: 8px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font: inherit; font-size: 14px; outline: none; }
+  .lx-search input:focus { border-color: var(--acc-text); box-shadow: 0 0 0 3px var(--acc-ring); }
+  .lx-group { margin: 14px 16px 4px; font-size: 12px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; color: rgba(var(--as-ink-rgb),.5); }
+  .gl-item { border-bottom: 1px solid var(--as-line); margin: 0 16px; }
+  .gl-term { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 0; text-align: left; font-size: 14.5px; font-weight: 500; }
+  .gl-term .pm { margin-left: auto; color: rgba(var(--as-ink-rgb),.5); font-weight: 400; }
+  .gl-tag { padding: 1px 7px; border: 1px solid var(--acc-line); border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--acc-text); }
+  .gl-def { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: rgba(var(--as-ink-rgb),.78); }
+  .gl-item.hit { background: rgba(var(--as-ink-rgb),.035); }
+  .dx-f { margin: 0 16px; padding: 9px 0; border-bottom: 1px solid var(--as-line); }
+  .dx-f b { font: 500 13px var(--font-mono); }
+  .dx-f p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(var(--as-ink-rgb),.72); }
+  .lx-none { margin: 16px; font-size: 14px; color: rgba(var(--as-ink-rgb),.5); }
+  /* "click to define": a label with a glossary entry carries a book icon that opens it */
+  .def { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border-bottom: 1px dotted rgba(var(--as-ink-rgb),.4); }
+  .def svg { width: 14px; height: 14px; color: var(--acc-text); }
+  .def:hover { color: var(--acc-text); }
+
+  .scroll { height: 100%; overflow-y: auto; }
+  .col { width: min(var(--col-max), 100% - var(--gutter) * 2); margin: 0 auto; }
+
+
+  .ip-none { padding: 12px; font-size: 12px; color: var(--paper-muted); }
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="side-wrap" id="side-wrap"><script>document.write(AppShell.sideBarHtml({"lmp": true}))</script></div>
+<div class="ls-wrap" id="ls-wrap"><aside class="ls-panel" id="ls-panel" aria-label="Dictionary and Glossary">
+  <header class="app-header ls-header"><div class="ls-tabs" role="tablist"><button type="button" data-lt="dictionary" role="tab">Dictionary</button><button type="button" data-lt="glossary" role="tab">Glossary</button></div><span style="flex:1"></span><button type="button" class="sb-btn" id="cp-x" data-icon18="x" aria-label="Close the panel"></button></header>
+  <div class="ls-body thin-scrollbar" id="ls-body">
+    <div data-lp="dictionary" hidden><div class="lx-search"><input id="dx-q" placeholder="Search..." autocomplete="off" aria-label="Search the dictionary"></div><div id="dx-list"></div></div>
+    <div data-lp="glossary" hidden><div class="lx-search"><input id="gl-q" placeholder="Search..." autocomplete="off" aria-label="Search the glossary"></div><div id="gl-list"></div></div>
+  </div>
+</aside><div class="ls-handle" id="ls-handle" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0"><span></span></div></div>
+
+  <main class="frame" id="frame">
+    <header class="app-header"><script>document.write(AppShell.headerHtml({}))</script></header>
+    <div class="frame-body">
+      <div class="scroll thin-scrollbar" id="scroll">
+        <div class="ix dx">
+          <div class="ip ip-left open" data-side="left" data-title="Docs" data-docs-nav><script>document.write(AppShell.navHtml("Docs", [], { open: true }))</script></div>
+          <div class="ix-main thin-scrollbar" id="ix-main"><div class="dx-doc"><div id="main-doc-content">
+                <nav aria-label="Breadcrumb" id="main-breadcrumb">
+                  <ol class="breadcrumb">
+                      <li class="breadcrumb-item">
+                        <a href="docs-custom-dc.html">
+                          Build your own Data Commons
+                        </a>
+                      </li>
+                    <li class="breadcrumb-item active"><span>Customize the site </span></li>
+                  </ol>
+                </nav>
+            <h1 class="no_toc" id="customize-the-site">Customize the site</h1>
+<p>This page shows you how to customize the UI of your local instance. This is step 4 of the <a href="docs-custom-dc.html#workflow">recommended workflow</a>.</p>
+<ul id="markdown-toc">
+  <li><a href="#overview" id="markdown-toc-overview">Overview</a></li>
+  <li><a href="#setup" id="markdown-toc-setup">Before you start: Set up your environment</a>    <ul>
+      <li><a href="#step-1-set-up-your-flask-templates-environment" id="markdown-toc-step-1-set-up-your-flask-templates-environment">Step 1: Set up your Flask templates environment</a></li>
+      <li><a href="#step-2-set-up-your-static-assets-environment" id="markdown-toc-step-2-set-up-your-static-assets-environment">Step 2: Set up your static assets environment</a></li>
+      <li><a href="#step-3-set-up-environment-variables" id="markdown-toc-step-3-set-up-environment-variables">Step 3: Set up environment variables</a></li>
+    </ul>
+  </li>
+  <li><a href="#simple-customizations" id="markdown-toc-simple-customizations">Simple customizations</a></li>
+  <li><a href="#complex" id="markdown-toc-complex">Complex customizations: header and homepage</a>    <ul>
+      <li><a href="#option-1-override-default-components" id="markdown-toc-option-1-override-default-components">Option 1: Override default components</a></li>
+      <li><a href="#option-2-modify-default-javascript" id="markdown-toc-option-2-modify-default-javascript">Option 2: Modify default Javascript</a></li>
+    </ul>
+  </li>
+</ul>
+<h2 id="overview">Overview</h2>
+<p>The Custom Data Commons image provides a default site user interface that you will want to customize. The site uses the Python <a href="https://flask.palletsprojects.com/en/3.0.x/" target="_blank" rel="noopener">Flask</a> web framework, <a href="https://react.dev/" target="_blank" rel="noopener">React</a> Javascript components and <a href="https://jinja.palletsprojects.com/en/3.1.x/templates/" target="_blank" rel="noopener">Jinja</a> HTML templates.</p>
+<p>This page describes how you can reuse and modify various code and configuration files that are provided for Custom Data Commons in the <code class="language-plaintext highlighter-rouge">website</code> repo.</p>
+<blockquote>
+  <p><strong>Note</strong>:  Whenever you make changes you will need to build a custom version of the website. See <a href="docs-custom-dc-image.html#build-repo">Build a local image</a> for details.</p>
+</blockquote>
+<h2 id="setup">Before you start: Set up your environment</h2>
+<p>The files that control the Custom Data Commons UI are in the following directories in the <code class="language-plaintext highlighter-rouge">website</code> repo:</p>
+<ul>
+  <li><a href="https://github.com/datacommonsorg/website/tree/master/server/app_env" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">server/app_env/</code></a>: Python web server configuration</li>
+  <li><a href="https://github.com/datacommonsorg/website/tree/master/server/templates/custom_dc/custom" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">server/templates/custom_dc/custom/</code></a>: Jinja HTML templates</li>
+  <li><a href="https://github.com/datacommonsorg/website/tree/master/server/templates/tools" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">server/templates/tools/</code></a>: JSON files for visualization tools</li>
+  <li><a href="https://github.com/datacommonsorg/website/tree/master/server/config/custom_dc/custom" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">server/config/custom_dc/custom/</code></a>: JSON files for layout elements</li>
+  <li><a href="https://github.com/datacommonsorg/website/tree/master/static/custom_dc/custom" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">static/custom_dc/custom/</code></a>: CSS and image files</li>
+</ul>
+<p>While it’s possible to edit all of the files in place, this risks causing merge conflicts or overwrites whenever you sync to the latest stable release. Instead, we recommend the following procedure.</p>
+<h3 id="step-1-set-up-your-flask-templates-environment">Step 1: Set up your Flask templates environment</h3>
+<ol>
+  <li>Choose a simple name for directories that will host template and static files, e.g. <code class="language-plaintext highlighter-rouge">myproject</code>.</li>
+  <li>Create a new subdirectory under <code class="language-plaintext highlighter-rouge">server/templates/custom_dc</code> using the new name. For example:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>cd website/server/templates/custom_dc
+mkdir myproject
+</code></pre></div>    </div>
+  </li>
+  <li>For any of the HTML template files you would like to edit directly, copy them from the <code class="language-plaintext highlighter-rouge">custom</code> subdirectory into your new directory.
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>cp custom/*.html myproject/
+</code></pre></div>    </div>
+    <p>For additional HTML files, you can store them here too; be sure to set required variables as described in the comments at the top of <a href="https://github.com/datacommonsorg/website/blob/master/server/templates/custom_dc/custom/base.html" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">base.html</code></a>.</p>
+  </li>
+  <li>If you’d like to customize the examples that appear in the visualization tools, copy any or all of the JSON files from <code class="language-plaintext highlighter-rouge">server/templates/tools/</code> into your new directory.
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>cp ../tools/*.json myproject/
+</code></pre></div>    </div>
+  </li>
+  <li>If you’d like to customize the menus and menu items that appear in the header, create a new <code class="language-plaintext highlighter-rouge">base</code> subdirectory under your directory and copy <a href="https://github.com/datacommonsorg/website/blob/master/server/config/custom_dc/custom/base/header.json" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">server/config/custom_dc/custom/base/header.json</code></a> there.
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>cd myproject
+mkdir base
+cp ../../../config/custom_dc/custom/base/header.json base/
+</code></pre></div>    </div>
+  </li>
+</ol>
+<h3 id="step-2-set-up-your-static-assets-environment">Step 2: Set up your static assets environment</h3>
+<ol>
+  <li>Create a new subdirectory under <code class="language-plaintext highlighter-rouge">static/custom_dc/</code> using the same name you created in step 1.
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>cd website/static/custom_dc
+mkdir myproject
+</code></pre></div>    </div>
+  </li>
+  <li>Copy <a href="https://github.com/datacommonsorg/website/blob/master/static/custom_dc/custom/overrides.css" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">static/custom_dc/custom/overrides.css</code></a> into this directory. You can use this file to define your own styles.
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>cp custom/overrides.css myproject/
+</code></pre></div>    </div>
+  </li>
+  <li>Place your logo, image files and any custom Javascript and CSS files in this directory. In the relevant HTML template files (e.g. <code class="language-plaintext highlighter-rouge">base.html</code> etc.), be sure to add <code class="language-plaintext highlighter-rouge">script</code> and <code class="language-plaintext highlighter-rouge">link</code> elements to reference them. For example:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;head&gt;
+   ...
+   &lt;script src={{url_for('static', filename='my_file.js', t=config['VERSION'])}} async&gt;&lt;/script&gt;
+   &lt;link rel="stylesheet" href={{url_for('static', filename='css/my_file.css', t=config['VERSION'])}}&gt;
+   ...
+&lt;/head&gt;
+</code></pre></div>    </div>
+  </li>
+</ol>
+<h3 id="step-3-set-up-environment-variables">Step 3: Set up environment variables</h3>
+<ol>
+  <li>In your <code class="language-plaintext highlighter-rouge">custom_dc/env.list</code> file, set the <code class="language-plaintext highlighter-rouge">FLASK_ENV</code> variable to the same name you created in step 1:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>FLASK_ENV=myproject
+</code></pre></div>    </div>
+  </li>
+  <li>Copy and rename the file <a href="https://github.com/datacommonsorg/website/blob/master/server/app_env/custom.py" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">server/app_env/custom.py</code></a> to the same name.
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>cd website/server/app_env
+cp custom.py myproject.py
+</code></pre></div>    </div>
+  </li>
+  <li>In this file, set the following variables:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>NAME = "My Data Commons" # Used for browser title bar
+OVERRIDE_CSS_PATH = "/custom_dc/myproject/overrides.css"
+LOGO_PATH = "/custom_dc/myproject/logo.svg"
+</code></pre></div>    </div>
+  </li>
+</ol>
+<blockquote>
+  <p>Tip: The <code class="language-plaintext highlighter-rouge">app_env/myproject.py</code> file overrides default options set in <code class="language-plaintext highlighter-rouge">app_env/_base.py</code>. You can add other variables you would like to override from that file.</p>
+</blockquote>
+<h2 id="simple-customizations">Simple customizations</h2>
+<p>The following are simple customizations you can make by editing HTML, CSS, and JSON files directly.</p>
+<ul>
+  <li>Logo: Replace <a href="https://github.com/datacommonsorg/website/blob/master/static/custom_dc/custom/logo.svg" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">logo.svg</code></a> with your own logo file.</li>
+  <li>Styles: Add new selectors and declaration blocks to <a href="https://github.com/datacommonsorg/website/blob/master/static/custom_dc/custom/overrides.css" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">overrides.css</code></a>. (Note: The provided blocks control more than just styles, but content as well. Don’t try to override them.)</li>
+  <li>Add a site-wide footer:  Add elements to the <code class="language-plaintext highlighter-rouge">footer</code> block in <a href="https://github.com/datacommonsorg/website/blob/master/server/templates/custom_dc/custom/base.html" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">base.html</code></a>. To style the footer using <code class="language-plaintext highlighter-rouge">overrides.css</code>, create a new CSS block. For example:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;!--base.html--&gt;
+&lt;footer id="my-footer"&gt;
+&lt;p&gt;Here is my footer!&lt;/p&gt;
+&lt;/footer&gt;
+</code></pre></div>    </div>
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>/* overrides.css */
+#my-footer {
+  border-top: 1px solid #efefef;
+  background-color: green;
+}
+</code></pre></div>    </div>
+  </li>
+  <li>
+    <p>Header bar menus: In <a href="https://github.com/datacommonsorg/website/blob/master/server/config/custom_dc/custom/base/header.json" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">header.json</code></a>, add, remove, or edit the default entries to change menus, text, items, section layout, and links.</p>
+  </li>
+  <li>Add a search bar to the header: In <a href="https://github.com/datacommonsorg/website/blob/master/server/templates/custom_dc/custom/base.html" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">base.html</code></a>, set this option:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code> {% set is_hide_header_search_bar = 'false' %}
+</code></pre></div>    </div>
+  </li>
+  <li>
+    <p>Text and links on the Knowledge Graph landing page (<code class="language-plaintext highlighter-rouge">/browser</code>): Edit or replace the content in the <code class="language-plaintext highlighter-rouge">content</code> block of <a href="https://github.com/datacommonsorg/website/blob/master/server/templates/custom_dc/custom/browser_landing.html" target="_blank" rel="noopener">browser_landing.html</a>.</p>
+  </li>
+  <li>
+    <p>Visualization tools (Map Explorer, Scatter Plot Explorer, Timeline Explorer) example chips: Add, remove, or modify default entries in the <a href="https://github.com/datacommonsorg/website/blob/master/server/templates/tools/" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">*_examples.json</code></a> files as follows:</p>
+    <ul>
+      <li>Set <code class="language-plaintext highlighter-rouge">id</code> to any string you want.</li>
+      <li>Replace titleMessageId with title, and specify the text that you want to appear in the example chip. (Note: titleMessageId is only used if you are localizing your site, and is mutually exclusive with title.)</li>
+      <li>
+        <p>Set <code class="language-plaintext highlighter-rouge">url</code> to the full, URL-encoded path to the chart you would like to display.
+  Here’s an example:</p>
+        <div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
+  </span><span class="nl">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"map_oecd_country_gender_wage_gap"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Gender wage gap by OECD country"</span><span class="p">,</span><span class="w">
+  </span><span class="nl">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tools/map#%26sv%3Dgender_wage_gap%26pc%3D0%26denom%3DCount_Person%26pd%3DEarth%26ept%3DCountry"</span><span class="w">
+</span><span class="p">}</span><span class="w">
+</span></code></pre></div>        </div>
+      </li>
+    </ul>
+  </li>
+  <li>Add more pages to the site: Add HTML templates to your <code class="language-plaintext highlighter-rouge">server/templates/</code> directory. They should extend <code class="language-plaintext highlighter-rouge">base.html</code> and set the required variables listed at the top of that file.</li>
+</ul>
+<blockquote>
+  <p><strong>Note:</strong> Currently, making changes to any of the files in the <code class="language-plaintext highlighter-rouge">static/</code> directory, even if you’re testing locally, requires that you rebuild a local version of the repo to pick up the changes, as described in <a href="docs-custom-dc-image.html#build-repo">Build a local image</a>.</p>
+</blockquote>
+<h2 id="complex">Complex customizations: header and homepage</h2>
+<p>The contents of the home page and site-wide header, defined in
+ <a href="https://github.com/datacommonsorg/website/blob/master/server/templates/custom_dc/custom/homepage.html" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">homepage.html</code></a> and <a href="https://github.com/datacommonsorg/website/blob/master/server/templates/custom_dc/custom/base.html" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">base.html</code></a> respectively, are entirely generated by Javascript as React “apps”. The Javascript is actually compiled at build time, using <a href="https://webpack.js.org/" target="_blank" rel="noopener">Webpack</a>. To make changes to these elements, you have two options:</p>
+<ul>
+  <li>Override the default Javascript entirely to start from scratch. With this option, you can directly modify the template HTML and/or reuse JS you are already using in other parts of your site. However, you will essentially remove all the default content and start with a blank page and/or header. For example, if you override the home page JS, you’ll need to provide code to generate the search bar. For the header, this is the only available option currently.</li>
+  <li>Modify the existing React component(s). In this way, you can mix and match the default content with your own. However, you’ll need to code in Typescript and add build rules to Webpack to create your custom Javascript file(s). The Typescript is a separate Custom Data Commons component that you can copy and build. This option is only usable for the homepage.</li>
+</ul>
+<h3 id="option-1-override-default-components">Option 1: Override default components</h3>
+<p>To remove the default header contents (logo, title, and menus), do the following:</p>
+<ol>
+  <li>In your copied <code class="language-plaintext highlighter-rouge">base.html</code> file, remove the header <code class="language-plaintext highlighter-rouge">main-header</code> ID (or rename to something else), and add HTML elements in the tags.
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;header id="my-header"&gt;
+&lt;p&gt;Here is my header content!&lt;/p&gt;
+&lt;/header&gt;
+</code></pre></div>    </div>
+  </li>
+  <li>If you have your own JS file(s), add them to your <code>static/custom_dc/<var>PROJECT_NAME</var></code> directory and add script elements to the head section of base.html. For example:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;head&gt;
+...
+&lt;script src={{url_for('static', filename='my_file.js', t=config['VERSION'])}} async&gt;&lt;/script&gt;
+...
+&lt;/head&gt;
+</code></pre></div>    </div>
+  </li>
+  <li>To add styling for the header to <code class="language-plaintext highlighter-rouge">overrides.css</code>, add a new block for it:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>#my-header {
+ ...
+}
+</code></pre></div>    </div>
+  </li>
+</ol>
+<p>To remove the default home page main body (text, search bar and tools), do the following:</p>
+<ol>
+  <li>
+    <p>In your copied <code class="language-plaintext highlighter-rouge">homepage.html</code> file, remove the <code class="language-plaintext highlighter-rouge">main-header</code> ID from the content block div (or rename it to something else), and add HTML elements in the tags.</p>
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;div id="my-content"&gt;
+&lt;p&gt;Here is my home page content!&lt;/p&gt;
+&lt;/div&gt; 
+</code></pre></div>    </div>
+  </li>
+  <li>If you have your own JS file(s), add them to your <code>static/custom_dc/<var>PROJECT_NAME</var></code> directory and add lines like this to the head section of <code class="language-plaintext highlighter-rouge">homepage.html</code>:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;head&gt;
+   ...
+   &lt;script src={{url_for('static', filename='my_file.js', t=config['VERSION'])}} async&gt;&lt;/script&gt;
+   ...
+&lt;/head&gt;
+</code></pre></div>    </div>
+  </li>
+  <li>To add styling, add new selector blocks to <code class="language-plaintext highlighter-rouge">overrides.css</code>.</li>
+</ol>
+<h3 id="option-2-modify-default-javascript">Option 2: Modify default Javascript</h3>
+<blockquote>
+  <p><strong>Note</strong>: Only use this procedure if you are familiar with React libraries and coding in Typescript.</p>
+</blockquote>
+<p>To modify elements of the home page:</p>
+<ol>
+  <li>Copy the files <a href="https://github.com/datacommonsorg/website/blob/master/static/js/apps/homepage/custom_dc_app.tsx" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">static/js/apps/homepage/custom_dc_app.tsx</code></a> and <a href="https://github.com/datacommonsorg/website/blob/master/static/js/apps/homepage/main_custom_dc.ts" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">static/js/apps/homepage/main_custom_dc.ts</code></a> and give them different file names. For example:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>cd website/static/js/apps/homepage
+cp custom_dc_app.tsx my_homepage.tsx
+cp main_custom_dc.ts my_main.ts
+</code></pre></div>    </div>
+  </li>
+  <li>Edit <a href="https://github.com/datacommonsorg/website/blob/master/static/webpack.config.js" target="_blank" rel="noopener"><code class="language-plaintext highlighter-rouge">static/webpack.config.js</code></a> to add another build entry:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>my_homepage: [
+__dirname + "/js/apps/homepage/my_main.ts",
+__dirname + "/css/homepage.scss",
+]
+</code></pre></div>    </div>
+  </li>
+  <li>
+    <p>Edit the <code class="language-plaintext highlighter-rouge">.tsx</code> file to add or remove components.</p>
+  </li>
+  <li>In <code class="language-plaintext highlighter-rouge">base.html</code>, replace the <code class="language-plaintext highlighter-rouge">homepage_custom_dc.js</code> script file name with your new name. For example:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;head&gt;
+   ...
+   &lt;script src={{url_for('static', filename='my_homepage.js', t=config['VERSION'])}} async&gt;&lt;/script&gt;
+   ...
+&lt;/head&gt;
+</code></pre></div>    </div>
+  </li>
+</ol>
+          </div>
+          <div style="text-align:center" id="metadata">
+            <p>
+             Page last updated: November 16, 2026 &#8226; <a target="_blank" href="https://docs.google.com/forms/d/e/1FAIpQLSf23mC17idzIpzg6v4frCh8iWTl9dxeb4iSTVgo0WiBvnv5ZA/viewform?usp=pp_url&amp;entry.871991796=/custom_dc/custom_ui.html" target="_blank" rel="noopener">
+              Send feedback about this page
+              </a>
+            </p>
+          </div></div></div>
+          <div class="ip ip-right" data-side="right" data-title="On this page"><script>document.write(AppShell.navHtml("On this page", [["Overview", "#overview"], ["Before you start: Set up your environment", "#setup", [["Step 1: Set up your Flask templates environment", "#step-1-set-up-your-flask-templates-environment"], ["Step 2: Set up your static assets environment", "#step-2-set-up-your-static-assets-environment"], ["Step 3: Set up environment variables", "#step-3-set-up-environment-variables"]]], ["Simple customizations", "#simple-customizations"], ["Complex customizations: header and homepage", "#complex", [["Option 1: Override default components", "#option-1-override-default-components"], ["Option 2: Modify default Javascript", "#option-2-modify-default-javascript"]]]], { open: true }))</script></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const L = {"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"chevron-left":[["path",{"d":"m15 18-6-6 6-6"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-up":[["path",{"d":"m18 15-6-6-6 6"}]],"arrow-left":[["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-down":[["path",{"d":"M12 5v14"}],["path",{"d":"m19 12-7 7-7-7"}]],"compass":[["path",{"d":"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"}],["circle",{"cx":"12","cy":"12","r":"10"}]],"notebook-pen":[["path",{"d":"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{"d":"M2 6h4"}],["path",{"d":"M2 10h4"}],["path",{"d":"M2 14h4"}],["path",{"d":"M2 18h4"}],["path",{"d":"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]],"audio-lines":[["path",{"d":"M2 10v3"}],["path",{"d":"M6 6v11"}],["path",{"d":"M10 3v18"}],["path",{"d":"M14 8v7"}],["path",{"d":"M18 5v13"}],["path",{"d":"M22 10v3"}]],"film":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M7 3v18"}],["path",{"d":"M3 7.5h4"}],["path",{"d":"M3 12h18"}],["path",{"d":"M3 16.5h4"}],["path",{"d":"M17 3v18"}],["path",{"d":"M17 7.5h4"}],["path",{"d":"M17 16.5h4"}]],"shapes":[["path",{"d":"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"}],["rect",{"x":"3","y":"14","width":"7","height":"7","rx":"1"}],["circle",{"cx":"17.5","cy":"17.5","r":"3.5"}]],"monitor-play":[["path",{"d":"M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"}],["path",{"d":"M12 17v4"}],["path",{"d":"M8 21h8"}],["rect",{"x":"2","y":"3","width":"20","height":"14","rx":"2"}]],"paperclip":[["path",{"d":"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"}]],"video":[["path",{"d":"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"}],["rect",{"x":"2","y":"6","width":"14","height":"12","rx":"2"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"thumbs-up":[["path",{"d":"M7 10v12"}],["path",{"d":"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"}]],"thumbs-down":[["path",{"d":"M17 14V2"}],["path",{"d":"M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"sliders-horizontal":[["line",{"x1":"21","x2":"14","y1":"4","y2":"4"}],["line",{"x1":"10","x2":"3","y1":"4","y2":"4"}],["line",{"x1":"21","x2":"12","y1":"12","y2":"12"}],["line",{"x1":"8","x2":"3","y1":"12","y2":"12"}],["line",{"x1":"21","x2":"16","y1":"20","y2":"20"}],["line",{"x1":"12","x2":"3","y1":"20","y2":"20"}],["line",{"x1":"14","x2":"14","y1":"2","y2":"6"}],["line",{"x1":"8","x2":"8","y1":"10","y2":"14"}],["line",{"x1":"16","x2":"16","y1":"18","y2":"22"}]],"clapperboard":[["path",{"d":"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"}],["path",{"d":"m6.2 5.3 3.1 3.9"}],["path",{"d":"m12.4 3.4 3.1 4"}],["path",{"d":"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"}]],"user":[["path",{"d":"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"}],["circle",{"cx":"12","cy":"7","r":"4"}]],"messages-square":[["path",{"d":"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"}],["path",{"d":"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"}]],"database":[["ellipse",{"cx":"12","cy":"5","rx":"9","ry":"3"}],["path",{"d":"M3 5V19A9 3 0 0 0 21 19V5"}],["path",{"d":"M3 12A9 3 0 0 0 21 12"}]],"table":[["path",{"d":"M12 3v18"}],["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M3 9h18"}],["path",{"d":"M3 15h18"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"at-sign":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"}]],"sparkles":[["path",{"d":"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"}],["path",{"d":"M20 3v4"}],["path",{"d":"M22 5h-4"}],["path",{"d":"M4 17v2"}],["path",{"d":"M5 18H3"}]],"volume-2":[["path",{"d":"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"}],["path",{"d":"M16 9a5 5 0 0 1 0 6"}],["path",{"d":"M19.364 18.364a9 9 0 0 0 0-12.728"}]],"square-play":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"m9 8 6 4-6 4Z"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]]};
+const lu = (n, s = 16) => `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${L[n].map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')}</svg>`;
+L['book-open'] = [['path', { d: 'M12 7v14' }], ['path', { d: 'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z' }]];
+const UI = window.NYSGPT.ui;
+Object.assign(L, Object.fromEntries(Object.entries(UI).filter(([k]) => !L[k])));
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = lu(el.dataset.icon, 24); });
+document.querySelectorAll('[data-icon18]').forEach(el => { el.innerHTML = lu(el.dataset.icon18, 18); });
+const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const reflowed = () => {  };
+
+
+/* ── LeftSidePanel (the Lab's): the menu row opens it, the x and the corner tab close it, the grip resizes it (300–640px, kept; a double click resets) ── */
+const savedW = +localStorage.getItem('lab-ls-w'); if (savedW) $('ls-wrap').style.setProperty('--lsw', savedW + 'px');
+let lsTab = localStorage.getItem('ls-tab') || 'glossary', glOpen = new Set();
+const DICT = [];
+function setCp(on) { $('ls-wrap').classList.toggle('open', on); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', on && r.dataset.lsp === lsTab)); setTimeout(reflowed, 520); }
+function lsShow(tab) { lsTab = tab; localStorage.setItem('ls-tab', tab); document.querySelectorAll('[data-lt]').forEach(b => b.classList.toggle('on', b.dataset.lt === tab)); document.querySelectorAll('[data-lp]').forEach(p => { p.hidden = p.dataset.lp !== tab; }); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', $('ls-wrap').classList.contains('open') && r.dataset.lsp === tab)); }
+function glRender(hit) {
+  const q = $('gl-q').value.trim().toLowerCase(), G = (window.GLOSSARY || []).filter(g => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+  const groups = [...new Set(G.map(g => g.group))];
+  $('gl-list').innerHTML = G.length ? groups.map(gr => `<p class="lx-group">${esc(gr)}</p>` + G.filter(g => g.group === gr).map(g => { const o = glOpen.has(g.term) || !!q; return `<div class="gl-item${hit === g.term ? ' hit' : ''}" data-gt="${esc(g.term)}"><button type="button" class="gl-term" aria-expanded="${o}">${esc(g.term)}${g.proposed ? '<span class="gl-tag">Proposed</span>' : ''}<span class="pm">${o ? '−' : '+'}</span></button>${o ? `<p class="gl-def">${esc(g.def)}</p>` : ''}</div>`; }).join('')).join('') : '<p class="lx-none">No terms match.</p>';
+}
+function dxRender() {
+  const q = $('dx-q').value.trim().toLowerCase(), F = DICT.filter(x => !q || (x.f + ' ' + x.d + ' ' + x.t).toLowerCase().includes(q)), ts = [...new Set(F.map(x => x.t))];
+  $('dx-list').innerHTML = DICT.length ? (F.length ? ts.map(t => `<p class="lx-group">${esc(t)}</p>` + F.filter(x => x.t === t).map(x => `<div class="dx-f"><b>${esc(x.f)}</b><p>${esc(x.d)}</p></div>`).join('')).join('') : '<p class="lx-none">No fields match.</p>') : '<p class="lx-none">This page has no tables.</p>';
+}
+function define(term) { glOpen.add(term); $('gl-q').value = ''; lsShow('glossary'); glRender(term); setCp(true); setTimeout(() => document.querySelector(`[data-gt="${CSS.escape(term)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); }
+$('gl-list').addEventListener('click', e => { const b = e.target.closest('.gl-term'); if (!b) return; const t = b.parentElement.dataset.gt; glOpen.has(t) ? glOpen.delete(t) : glOpen.add(t); glRender(); });
+$('gl-q').addEventListener('input', () => glRender()); $('dx-q').addEventListener('input', dxRender);
+document.querySelectorAll('[data-lt]').forEach(b => b.addEventListener('click', () => lsShow(b.dataset.lt)));
+document.addEventListener('click', e => { const d = e.target.closest('[data-term]'); if (d) { e.preventDefault(); define(d.dataset.term); } });
+document.querySelectorAll('[data-term]').forEach(d => { d.classList.add('def'); d.title = 'Click to define'; d.insertAdjacentHTML('afterbegin', lu('book-open', 14)); });
+glRender(); dxRender(); lsShow(lsTab);
+$('cp-x').addEventListener('click', () => setCp(false));
+{ const h = $('ls-handle'), shell = document.querySelector('.shell'), wrap = $('ls-wrap');
+  const to = x => { const w = Math.round(Math.max(300, Math.min(640, x - $('ls-panel').getBoundingClientRect().left))); wrap.style.setProperty('--lsw', w + 'px'); };
+  h.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); h.setPointerCapture(e.pointerId); shell.classList.add('ls-drag'); });
+  h.addEventListener('pointermove', e => { if (h.hasPointerCapture(e.pointerId)) to(e.clientX); });
+  const stop = () => { if (!shell.classList.contains('ls-drag')) return; shell.classList.remove('ls-drag'); localStorage.setItem('lab-ls-w', parseInt(getComputedStyle(wrap).getPropertyValue('--lsw')) || 400); reflowed(); };
+  h.addEventListener('pointerup', stop); h.addEventListener('lostpointercapture', stop);
+  h.addEventListener('dblclick', () => { wrap.style.removeProperty('--lsw'); localStorage.removeItem('lab-ls-w'); });
+  h.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); to($('ls-panel').getBoundingClientRect().right + (e.key === 'ArrowLeft' ? -24 : 24)); });
+}
+
+/* ── the shell: Home's SideBarMenu, AppShellHeader and RightSidePanel ── */
+$('sm-menu').addEventListener('click', e => { const r = e.target.closest('.sm-row'); if (!r) return; if (r.dataset.lsp) { const open = $('ls-wrap').classList.contains('open'); if (open && lsTab === r.dataset.lsp) return setCp(false); lsShow(r.dataset.lsp); return setCp(true); } location.href = r.dataset.href; });
+$('sm-close').addEventListener('click', () => $('side-toggle').click());
+$('side-toggle').addEventListener('click', () => { const open = $('side-wrap').classList.toggle('open'); AppShell.reflow(); $('side-toggle').innerHTML = lu(open ? 'panel-left-close' : 'panel-left-open', 24); setTimeout(reflowed, 520); });
+AppShell.lists([{ list: '#sm-menu', item: '.sm-row' }]);
+if (location.hash === '#glossary' || location.hash === '#dictionary') { lsShow(location.hash.slice(1)); setCp(true); }
+AppShell.init({
+  title: '', themeRow: true, pageBite: '', storeKey: 'sketch-lucide-v2', root: '../../public/', kebabClick: true, onTheme: () => {  },
+  tileSelector: '.page-no-tiles', keyOf: el => el.dataset.k, itemKey: c => c.slug,
+  get: k => { const c = window.NYSGPT.cards.find(x => x.slug === k); return c && { title: c.title, group: c.group || '', noun: c.kind, color: '#033882', icon: '', desc: c.desc }; },
+  open: k => { location.href = `index.html#${k}`; }, tryApi: k => { location.href = `index.html#${k}`; },
+  copy: t => navigator.clipboard.writeText(t), copyAlt: () => {}, search: () => $('sm-q'), refresh: () => {},
+  shortcuts: [['Search (the menu\'s quick search)', '/']],
+});
+{ const ht = document.querySelector('.hdr-title'); if (ht) { ht.setAttribute('role', 'button'); ht.tabIndex = 0; ht.setAttribute('aria-label', 'Open the menu'); ht.addEventListener('click', () => $('side-toggle').click()); ht.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('side-toggle').click(); } }); } }
+$('sb-toggle').addEventListener('click', () => AppShell.togglePanel());
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input, textarea')) { e.preventDefault(); if (!$('side-wrap').classList.contains('open')) $('side-toggle').click(); $('sm-q').focus(); } });
+// the SideBarMenu's and the LeftSidePanel's corner tabs (AppShell's bite): the x closes the panel
+$('ls-panel').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'left')); $('sidebar').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'side')); AppShell.fitBites();
+document.addEventListener('click', e => { if (e.target.closest('[data-bx="left"]')) setCp(false); if (e.target.closest('[data-bx="side"]') && $('side-wrap').classList.contains('open')) $('side-toggle').click(); });
+</script>
+<script src="parts/charts-menu.js"></script>
+</body>
+</html>

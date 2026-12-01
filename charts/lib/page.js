@@ -29,13 +29,13 @@ document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.close
 // quick search: the pages and the charts by name
 $('sm-q').addEventListener('input', () => {
   const q = $('sm-q').value.trim().toLowerCase(), list = CH.map(([id, name]) => [window.chartHref(id), name]).filter(([, n]) => n.toLowerCase().includes(q));
-  $('sm-menu').hidden = !!q; $('sm-results').hidden = !q; $('sm-x').hidden = !q; $('sm-k').hidden = !!q;
+  $('sm-menu').hidden = !!q; $('sm-results').hidden = !q; $('sm-x').hidden = !q; if ($('sm-k')) $('sm-k').hidden = !!q;
   $('sm-results').innerHTML = list.length ? `<p class="sm-rh">Charts</p>${list.map(([h, n]) => `<a class="sm-res" href="${h}"><b>${esc(n)}</b></a>`).join('')}` : '<p class="sm-none">No charts match.</p>';
 });
 $('sm-x').addEventListener('click', () => { $('sm-q').value = ''; $('sm-q').dispatchEvent(new Event('input')); $('sm-q').focus(); });
 $('sidebar').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'side')); AppShell.fitBites();
 document.addEventListener('click', e => { if (e.target.closest('[data-bx="side"]') && $('side-wrap').classList.contains('open')) $('side-toggle').click(); });
 // the menu is open on the charts' pages until it is closed
-{ let shut = false; try { shut = localStorage.getItem('charts-menu') === 'shut'; } catch {} if (!shut) { const w = $('side-wrap'); w.style.transition = 'none'; w.classList.add('open'); w.offsetWidth; w.style.transition = ''; drawSide(true); } }
+{ let shut = false; try { shut = localStorage.getItem('charts-menu') === 'shut'; } catch {} const m = AppShell.kept?.().menu; if (m !== undefined) shut = !m; if (!shut) { const w = $('side-wrap'); w.style.transition = 'none'; w.classList.add('open'); w.offsetWidth; w.style.transition = ''; drawSide(true); } }
 viz.drawControls();
 viz.mount();

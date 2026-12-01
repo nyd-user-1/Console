@@ -40,11 +40,11 @@ window.chartHref = id => `charts/${id}/${location.protocol === 'file:' ? 'index.
   const g = document.createElement('div');
   g.id = 'sm-charts';
   g.innerHTML = `<div class="sm-row" aria-expanded="false"><button type="button" class="sm-label" aria-controls="sm-kids">Charts</button><span class="sm-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></div><div class="sm-kids" id="sm-kids" hidden>${kids}</div>`;
-  const lab = menu.querySelector('[data-lab], [data-href="2026-11-26-lab.html"], [data-href="lab.html"]');
+  const lab = menu.querySelector('[data-lab], [data-href="lab.html"], [data-href="lab.html"]');
   lab ? lab.after(g) : menu.append(g);
   const row = g.querySelector('.sm-row'), list = g.querySelector('.sm-kids');
   const set = open => { row.setAttribute('aria-expanded', String(open)); row.querySelector('button').setAttribute('aria-expanded', String(open)); list.hidden = !open; row.classList.toggle('holds', !open && !!here); };
-  set(!!here);
+  set(!!here || (window.AppShell?.kept?.().groups || []).includes('Charts'));
   // the group keeps its clicks: the page's own menu handler reads every .sm-row
   g.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.sm-row') === row) set(list.hidden); });
 })();

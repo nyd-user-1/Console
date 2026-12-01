@@ -5,8 +5,7 @@
   /* the SideBarMenu: the RightSidePanel's live dot and title; a bite out of its corner; quick search above Home */
   .sidebar { position: relative; overflow: visible !important; }
   .side-wrap.open .bite { display: block; }
-  .sidebar .kbd-hint { justify-content: flex-start; border-radius: 0 0 15px 15px; }
-  .sm-search { display: flex; align-items: center; gap: 8px; height: 34px; margin: 0 -8px 12px; padding: 0 10px; border: 1px solid rgba(var(--as-ink-rgb),.16); border-radius: 8px; color: rgba(var(--as-ink-rgb),.45); cursor: text; transition: border-color .15s, box-shadow .2s; }
+  .sm-search { display: flex; align-items: center; gap: 8px; height: 30px; margin: 0 -8px 12px; padding: 0 10px; border: 1px solid rgba(var(--as-ink-rgb),.16); border-radius: 8px; color: rgba(var(--as-ink-rgb),.45); cursor: text; transition: border-color .15s, box-shadow .2s; }
   .sm-search:focus-within { border-color: var(--as-strong); box-shadow: 0 0 0 3px var(--acc-ring); }
   .sm-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 13.5px; color: rgb(var(--as-ink-rgb)); }
   .sm-search .kbd { padding: 0 5px; border: 1px solid rgba(var(--as-ink-rgb),.12); border-radius: 4px; font: 10.5px/16px var(--mono, var(--font-mono)); }
@@ -24,16 +23,145 @@
   .sm-row:hover, .sm-row.open { background: rgba(var(--as-ink-rgb),.06); }
   .sm-label { flex: 1; padding: 6px 8px; font-size: 15px; color: rgba(var(--as-ink-rgb),.58); text-align: left; transition: color .15s; }
   .sm-row:hover .sm-label, .sm-row.open .sm-label, .sm-row.on .sm-label { color: var(--as-strong); }
+  .sm-sub .sm-label { padding-left: 22px; font-size: 14px; }   /* a sub-item: About's Intro, Mission, Vision, Values */
   .sm-sep { height: 1px; margin: 10px 0; background: rgba(var(--as-ink-rgb),.08); }
   .sm-kb { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: 2px; border-radius: 8px; color: rgba(var(--as-ink-rgb),.4); opacity: 0; transition: opacity .15s, background-color .15s, color .15s; }
   .sm-row:hover .sm-kb, .sm-row.open .sm-kb, .sm-kb:focus-visible { opacity: 1; }
   .sm-kb:hover, .sm-row.open .sm-kb { background: var(--as-surface); color: var(--as-strong); }
   /* AppShellHeader: the NYSgpt title opens the SideBarMenu (muted box on hover); no circle button, no copy icon */
-  #side-toggle, .hdr-copy { display: none !important; }
+  .hdr-copy { display: none !important; }
   .hdr-title { margin-left: -4px; padding: 6px 10px; border-radius: 8px; cursor: pointer; transition: background-color .15s; }
   .hdr-title:hover, .hdr-title:focus-visible { background: rgba(var(--as-ink-rgb),.06); outline: none; }
   /* the SideBarMenu header's x (the RightSidePanel's), the quick search's clear x */
   .side-header .sb-btn { margin-left: auto; } .side-header .sb-btn svg { width: 16px; height: 16px; }
-  .sm-x { display: flex; flex-shrink: 0; padding: 2px; border-radius: 4px; color: rgba(var(--as-ink-rgb),.5); transition: background-color .15s, color .15s; }
-  .sm-x:hover { background: rgba(var(--as-ink-rgb),.08); color: rgb(var(--as-ink-rgb)); }
-  .sm-x svg { width: 14px !important; height: 14px !important; }
+  /* the search bars' x: the muted square (Home's .clear-button), the one clear button (2026-11-29) */
+  .sm-x { display: flex; flex-shrink: 0; padding: 3px; border-radius: 5px; background: var(--as-tile-3); color: var(--paper-text, rgb(var(--as-ink-rgb))); transition: background-color .15s; }
+  .sm-x:hover { background: var(--as-line-2); }
+  .sm-x svg { width: 12px !important; height: 12px !important; }
+
+  /* the SideBarMenu's width: --smw, set by its divider (parts/appshell.js); the 18px gap holds the grip */
+  html .side-wrap { position: relative; transition: width .5s ease-in-out, padding-right .5s ease-in-out; }
+  html .side-wrap.open { width: calc(var(--smw, 240px) + 18px); margin-right: 0; padding-right: 18px; }
+  html .sidebar { width: var(--smw, 240px); }
+  html .shell.sm-drag .side-wrap { transition: none; }
+  /* rows (2026-11-28): the Lab grid's rows are the one table design on every page: mono type, a # column, ruled cells, a sticky header */
+  .rows-wrap { max-width: 100%; overflow: auto; border-top: 1px solid var(--as-line); border-left: 1px solid var(--as-line); }
+  .rows { min-width: 100%; border-collapse: separate; border-spacing: 0; font: 12.5px/18px "JetBrains Mono", ui-monospace, monospace; color: rgb(var(--as-ink-rgb)); }
+  .rows th, .rows td { max-width: 280px; padding: 7px 14px; overflow: hidden; border-right: 1px solid var(--as-line); border-bottom: 1px solid var(--as-line-2); text-align: left; white-space: nowrap; text-overflow: ellipsis; }
+  .rows th { position: sticky; top: 0; z-index: 2; background: var(--as-surface); font-weight: 500; color: rgba(var(--as-ink-rgb),.58); }
+  .rows .rn { width: 65px; min-width: 65px; max-width: 65px; padding-left: 4px; padding-right: 4px; color: rgba(var(--as-ink-rgb),.4); text-align: center; }
+  .rows .num { text-align: right; }
+  .rows tbody tr:hover td, .rows tr.kb-cur td, .rows tr.on td { background: color-mix(in srgb, var(--as-tile) 55%, var(--as-surface)); }
+  .rows tr[data-open] { cursor: pointer; }
+  .rows a.wd { color: var(--acc-text); }
+  /* the combo box's list (Home's comboHtml; the Lab's database and table names): a search box, then the options, the picked one checked */
+  .combo-pop { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 20; padding: 4px; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 12px; background: var(--as-surface); box-shadow: 0 12px 24px -6px rgba(0,0,0,.4); }
+  .combo-search { display: flex; align-items: center; gap: 8px; height: 30px; margin-bottom: 4px; padding: 0 10px; border-bottom: 1px solid rgba(var(--as-ink-rgb),.08); color: rgba(var(--as-ink-rgb),.4); }
+  .combo-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 14px; color: rgb(var(--as-ink-rgb)); }
+  .combo-list { display: flex; flex-direction: column; max-height: 280px; overflow-y: auto; }
+  .combo-opt { display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 8px; line-height: 36px; font-size: 14px; color: rgb(var(--as-ink-rgb)); text-align: left; }
+  .combo-opt span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .combo-opt svg { flex-shrink: 0; visibility: hidden; }
+  .combo-opt.sel svg { visibility: visible; }
+  .combo-opt[hidden] { display: none; }
+  .combo-opt:hover, .combo-opt.on { background: rgba(var(--as-ink-rgb),.06); color: var(--as-strong); }
+  .combo-none { margin: 0; padding: 8px 10px; font-size: 13px; color: rgba(var(--as-ink-rgb),.58); }
+
+  /* every search bar (2026-11-29): the menu quick search's own design (its 2026-11-27 .sm-search rules) at 40px tall, on every search bar:
+     the menu's quick search, the AppShellHeader search, the LeftSidePanel's Dictionary and Glossary searches, Home's variable search,
+     the Organizations searches, the Download variable filter, the Lab's table picker */
+  html :is(.sm-search, .fake-input, .lx-search input, .dcv-q input, #org-q, #ds-q, #sv-q, #open-q) { height: 40px; border: 1px solid rgba(var(--as-ink-rgb),.16); border-radius: 8px; outline: none; transition: border-color .15s, box-shadow .2s; }
+  /* the focus rule names an id in each list so it outranks the rule above (whose list holds ids); without it the focus outline never showed */
+  html :is(.sm-search, .fake-input, #org-q):focus-within, html :is(.lx-search input, .dcv-q input, #org-q, #ds-q, #sv-q, #open-q):focus { border-color: var(--as-strong); box-shadow: 0 0 0 3px var(--acc-ring); }
+
+
+  /* the SearchBar and the QuickSearch (2026-11-29): one x, the QuickSearch's (.sm-x), in both; no "/" hint in either */
+  html :is(.sm-x, .fake-input .clear-button) { display: flex; flex-shrink: 0; margin: 0; padding: 3px; border-radius: 5px; background: var(--as-tile-3); color: var(--paper-text, rgb(var(--as-ink-rgb))); transition: background-color .15s; }
+  html :is(.sm-x, .fake-input .clear-button):hover { background: var(--as-line-2); }
+  html :is(.sm-x, .fake-input .clear-button) svg { width: 12px !important; height: 12px !important; }
+  html :is(.sm-x, .fake-input .clear-button)[hidden] { display: none; }
+  html :is(.sm-search, .fake-input) .kbd { display: none !important; }
+
+  /* the link standard (2026-11-29): light blue (--acc-text), the underline slides in from the left on hover; nsrgpt's .link-wipe (app/globals.css) */
+  .link-wipe { display: inline-block; padding-bottom: 3px; color: var(--acc-text); text-decoration: none !important; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 1.5px; transition: background-size .4s ease; }
+  .link-wipe:hover, .link-wipe:focus-visible { background-size: 100% 1.5px; outline: none; }
+  @media (prefers-reduced-motion: reduce) { .link-wipe { transition: none; } }
+
+  /* ── the AppShell, AppShellHeader and CircleButton (2026-11-29): once, here; pages no longer carry them ── */
+  .shell { display: flex; height: 100vh; padding: 18px; background: var(--as-bg); }
+  .frame { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: visible; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  .frame-body { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 0 0 15px 15px; }
+  .app-header { position: relative; z-index: 30; flex: 0 0 80px; display: flex; align-items: center; padding: 0 20px; border-bottom: 1px solid rgb(var(--as-ink-rgb)); border-radius: 15px 15px 0 0; background: var(--as-surface); transition: box-shadow .2s; }
+  .app-header .sp { flex: 1; }
+  .round { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 50%; background: var(--as-surface); color: #033882; box-shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1); transition: background-color .15s; }
+  .round:hover { background: rgba(var(--as-ink-rgb),.035); }
+  .round svg { width: 16px; height: 16px; fill: #dbe7fa; }
+  /* ── the SearchBar: one, in the AppShellHeader of every page, its filter icon at the end ── */
+  .search-box { display: flex; align-items: center; gap: 10px; flex: 0 1 640px; min-width: 0; margin: 0 auto; padding: 0 16px; }
+  .fake-input { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 14px; background: var(--as-tile); color: rgba(var(--as-ink-rgb),.45); font-size: 14px; cursor: text; }
+  .fake-input > svg { flex-shrink: 0; width: 16px; height: 16px; }
+  .fake-input input { flex: 1; width: 0; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; color: rgb(var(--as-ink-rgb)); }
+  .fake-input input::placeholder { color: rgba(var(--as-ink-rgb),.45); }
+  .fake-input .select { position: relative; display: flex; }
+  .fake-input .fi-btn { display: flex; padding: 2px; border-radius: 5px; color: inherit; transition: background-color .15s, color .15s; }
+  .fake-input .fi-btn:hover, .select.open .fi-btn { background: rgba(var(--as-ink-rgb),.06); color: rgb(var(--as-ink-rgb)); }
+  /* the SearchBar's sort menu (2026-12-01, moved out of index.html): the filter icon opens it; a check marks the order in use */
+  .select-options { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; min-width: 160px; padding: 4px; border: 1px solid var(--paper-rule); border-radius: 12px; background: var(--paper); box-shadow: 0 12px 24px -6px rgba(var(--as-ink-rgb),.14), 0 4px 8px -2px rgba(var(--as-ink-rgb),.06); }
+  .select.open .select-options { display: block; }
+  .select-option { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px; border-radius: 8px; line-height: 34px; font-size: 13px; font-weight: 500; text-align: left; }
+  .select-option:hover { background: rgba(var(--as-ink-rgb),.06); color: var(--as-strong); }
+  .select-option svg { width: 14px; height: 14px; visibility: hidden; }
+  .select-option.selected svg { visibility: visible; }
+  .fake-input .fi-btn svg { width: 16px; height: 16px; }
+  .sm-search > svg { flex-shrink: 0; width: 16px; height: 16px; }
+  /* PageTransition, the el goog animation (2026-11-30, elgoog.im's): the old content area moves up 35% and fades to half while the new one is uncovered from its bottom
+     edge up, in place; the AppShellHeader, SideBarMenu and RightSidePanel hold still. appshell.js names .frame-body "page" for the transition only. */
+  @view-transition { navigation: auto; }
+  @keyframes page-out { to { opacity: .5; transform: translateY(-35%); } }
+  @keyframes page-in { from { clip-path: polygon(0% 100%, 100% 100%, 100% 100%, 0% 100%); } to { clip-path: polygon(0% 100%, 100% 100%, 100% 0%, 0% 0%); } }
+  ::view-transition-group(page) { overflow: clip; border-radius: 0 0 15px 15px; background: var(--as-surface); animation: none; }
+  ::view-transition-old(page), ::view-transition-new(page) { mix-blend-mode: normal; animation: 1s cubic-bezier(.87,0,.13,1) both page-out; }
+  ::view-transition-new(page) { background: var(--as-surface); animation-name: page-in; }
+  /* going back (2026-12-01): the same motion rewound, same 1s and easing. The page being left stays on top and is covered back down to its
+     bottom edge; the page returned to slides down from 35% above, half strength to full. appshell.js sets .vt-back on <html> for a step back. */
+  html.vt-back::view-transition-old(page) { z-index: 1; background: var(--as-surface); animation-name: page-in; animation-direction: reverse; }
+  html.vt-back::view-transition-new(page) { animation-name: page-out; animation-direction: reverse; }
+  /* the LeftInsetPanel holds still when both pages have it open */
+  ::view-transition-group(lip) { animation: none; }
+  ::view-transition-old(lip):not(:only-child) { display: none; }
+  ::view-transition-new(lip):not(:only-child) { animation: none; mix-blend-mode: normal; }
+  @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+  /* DocsTemplate (2026-11-30): the Intro page's column and type, on the About pages and every docs page. .frame-body in front so a page's own copy never wins. */
+  .frame-body :is(.ap, .dx-doc) { width: min(720px, 100% - 48px); max-width: none; min-width: 0; margin: 0 auto; padding: 64px 0 96px; font-size: 1rem; line-height: 1.6rem; color: rgb(var(--as-ink-rgb)); }
+  .frame-body :is(.ap, .dx-doc) h1 { margin: 0 0 24px; font-family: "Fraunces", Georgia, serif; font-size: 40px; font-weight: 400; line-height: 1.15; }
+  .frame-body :is(.ap, .dx-doc) p { margin: 0 0 16px; font-size: 1rem; line-height: 1.6rem; }
+  .frame-body .ap p { white-space: pre-wrap; }
+  .frame-body .ap .lead, .frame-body .dx-doc h1 + p { margin: 0 0 32px; font-size: 1.375rem; line-height: 1.75rem; font-weight: 300; }
+  .frame-body .dx-doc h2 { margin: 48px 0 16px; font-family: "Fraunces", Georgia, serif; font-size: 28px; font-weight: 400; line-height: 1.2; }
+  .frame-body .dx-doc h3 { margin: 32px 0 12px; font-size: 1.25rem; font-weight: 500; line-height: 1.35; }
+  .frame-body .dx-doc h4 { margin: 24px 0 10px; font-size: 1.05rem; font-weight: 600; }
+  .frame-body .dx-doc a { color: var(--acc-text); } .frame-body .dx-doc a:hover { text-decoration: underline; }
+  .frame-body .dx-doc :is(ul, ol) { margin: 0 0 16px; padding-left: 24px; }
+  .frame-body .dx-doc li { margin: 4px 0; } .frame-body .dx-doc li p { margin: 0 0 6px; } .frame-body .dx-doc li > :is(ul, ol) { margin: 4px 0; }
+  .frame-body .dx-doc code { padding: 1px 5px; border-radius: 4px; background: rgba(var(--as-ink-rgb),.07); font: 13.5px var(--font-mono); overflow-wrap: anywhere; }
+  .frame-body .dx-doc pre { margin: 0 0 16px; padding: 14px 16px; overflow-x: auto; border: 1px solid rgba(var(--as-ink-rgb),.12); border-radius: 8px; background: rgba(var(--as-ink-rgb),.035); font: 13px/1.55 var(--font-mono); }
+  .frame-body .dx-doc pre code { padding: 0; background: none; font: inherit; overflow-wrap: normal; }
+  .frame-body .dx-doc table { display: block; width: 100%; margin: 0 0 18px; overflow-x: auto; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  .frame-body .dx-doc :is(th, td) { padding: 8px 10px; border: 1px solid rgba(var(--as-ink-rgb),.14); text-align: left; vertical-align: top; }
+  .frame-body .dx-doc th { background: rgba(var(--as-ink-rgb),.04); font-weight: 600; }
+  .frame-body .dx-doc img { max-width: 100%; height: auto; }
+  .frame-body .dx-doc blockquote { margin: 0 0 16px; padding: 10px 16px; border-left: 3px solid var(--acc-text); background: rgba(var(--as-ink-rgb),.03); }
+  .frame-body .dx-doc .breadcrumb { display: flex; flex-wrap: wrap; margin: 0 0 16px; padding: 0; list-style: none; font-size: 13px; line-height: 1.4; }
+  .frame-body .dx-doc .breadcrumb li { margin: 0; } .frame-body .dx-doc .breadcrumb li + li::before { content: "/"; margin: 0 8px; color: rgba(var(--as-ink-rgb),.4); }
+  .frame-body .dx-doc .breadcrumb .active { color: rgba(var(--as-ink-rgb),.58); }
+  .frame-body .dh { padding: 64px 40px 96px; } .frame-body .dh h1 { font-size: 40px; }
+
+  /* the Accordion (2026-11-30, moved from parts/detail-panel.css; markup AppShell.accordionHtml): a header with a chevron, or a button elsewhere, folds the body open and shut */
+  .kc-sec { border-bottom: 1px solid var(--paper-rule-soft); }
+  .kc-h { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 18px 0; font-size: 18px; font-weight: 400; color: var(--paper-text); text-align: left; }
+  .kc-h svg { flex-shrink: 0; transform: rotate(180deg); transition: transform .25s ease-in-out; }
+  .kc-sec.open .kc-h svg { transform: none; }
+  .kc-b { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s ease-in-out; }
+  .kc-b > div { min-height: 0; overflow: hidden; }
+  .kc-sec.open .kc-b { grid-template-rows: 1fr; }
+  .kc-b > div > :last-child { margin-bottom: 20px; }

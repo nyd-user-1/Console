@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(t => document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)))(localStorage.getItem('theme') || 'dark');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quickstart · NYSgpt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="parts/nysgpt-cards-data.js"></script>
+<script src="parts/appshell.js"></script>
+<script src="parts/glossary.js"></script><script src="parts/docs-nav.js"></script><script src="parts/inset-panels.js"></script>
+<link rel="stylesheet" href="parts/sbm.css">
+<style>
+  :root {
+    --lp-text: rgb(var(--as-ink-rgb)); --lp-muted: rgba(var(--as-ink-rgb),.58); --lp-faint: rgba(var(--as-ink-rgb),.4); --lp-line: var(--as-line-2); --lp-tip-bg: var(--acc); --lp-tip-text: #fff;
+    --paper: var(--as-surface);
+    --paper-text: rgb(var(--as-ink-rgb));
+    --paper-muted: rgba(var(--as-ink-rgb),.58);
+    --paper-faint: rgba(var(--as-ink-rgb),.4);
+    --paper-rule: rgb(var(--as-ink-rgb));
+    --paper-rule-soft: rgba(var(--as-ink-rgb),.08);
+    --paper-quiet: rgba(var(--as-ink-rgb),.035);
+    --paper-strong: var(--as-strong);
+    --font-display: "Fraunces", Georgia, serif;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --col-max: 1200px;
+    --gutter: 48px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--paper-text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+
+  /* ── shell: log panel | frame | switchboard ── */
+  /* ── AppShell (components/AppLayout.tsx): 18px gutter, 240px sidebar, 500ms ease-in-out ── */
+  /* AppShellHeader: the frame's and the sidebar's top row, ruled off like the AppShell border */
+
+  .side-wrap { flex-shrink: 0; width: 0; margin-right: 0; overflow: hidden; display: flex; justify-content: flex-end; transition: width .5s ease-in-out, margin-right .5s ease-in-out; }
+  .side-wrap.open { width: 240px; margin-right: 18px; }
+  .sidebar { flex-shrink: 0; width: 240px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .side-header { gap: 10px; }
+  .sm-search [data-icon] svg { width: 15px; height: 15px; }
+  .brand-mark svg { display: block; width: 26px; height: 26px; }
+  .brand-word { font-family: "Fraunces", Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+  .side-body h3 { margin: 0; font-size: 15px; font-weight: 600; }
+
+  .side-sec { margin-top: 28px; }
+  #sm-browse .sb-count { max-width: 42%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #sm-browse { margin: 12px -20px -20px; border-top: 1px solid rgba(var(--as-ink-rgb),.08); }
+  .side-sec h3 { margin-bottom: 8px; }
+  .type-check { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; cursor: pointer; }
+  /* minimalist scrollbar (app/globals.css .thin-scrollbar) */
+  .thin-scrollbar { --thumb: rgba(0,0,0,.22); }
+  .thin-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-track, .thin-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-thumb { background: var(--thumb); background-clip: padding-box; border: 3px solid transparent; border-radius: 9999px; }
+  @supports not selector(::-webkit-scrollbar) { .thin-scrollbar { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } }
+  /* LeftSidePanel (2026-11-27): the RightSidePanel's mirror, pushed in between the SideBarMenu and the frame with the same width
+     animation; Fields and Joins live here. Its grip sits in the 18px gap and resizes it. */
+  .ls-wrap { position: relative; flex-shrink: 0; display: flex; justify-content: flex-end; width: 0; padding-right: 0; overflow: hidden; transition: width .5s ease-in-out, padding-right .5s ease-in-out; }
+  .ls-wrap.open { width: calc(var(--lsw, 400px) + 18px); padding-right: 18px; }
+  .shell.ls-drag .ls-wrap { transition: none; }
+  .shell.ls-drag, .shell.ls-drag * { cursor: col-resize !important; user-select: none; }
+  .ls-panel { position: relative; flex-shrink: 0; display: flex; flex-direction: column; width: var(--lsw, 400px); height: 100%; overflow: visible; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  html[data-radius] .ls-panel { border-radius: var(--as-r); }
+  .ls-header { gap: 4px; padding: 0 12px 0 10px; }
+  .ls-wrap.open .bite { display: block; }
+  .ls-handle { position: absolute; top: 50%; right: 0; z-index: 5; display: flex; align-items: center; justify-content: center; width: 18px; height: 64px; translate: 0 -50%; cursor: col-resize; touch-action: none; outline: none; }
+  .ls-handle span { width: 4px; height: 32px; border-radius: 999px; background: rgba(var(--as-ink-rgb),.18); transition: background-color .15s; }
+  .ls-handle:hover span, .ls-handle:focus-visible span, .shell.ls-drag .ls-handle span { background: var(--as-strong); }
+  .ls-body { flex: 1; min-height: 0; overflow-y: auto; border-radius: 0 0 15px 15px; }
+  /* the LeftSidePanel's Dictionary and Glossary (2026-11-29): tabs like the Lab's Fields | Joins, a search, the list */
+  .ls-tabs { display: flex; align-self: stretch; padding: 0 4px; }
+  .ls-tabs button { position: relative; padding: 0 14px; font-size: 15px; color: rgba(var(--as-ink-rgb),.58); transition: color .15s; }
+  .ls-tabs button:hover, .ls-tabs button.on { color: rgb(var(--as-ink-rgb)); }
+  .ls-tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: rgb(var(--as-ink-rgb)); }
+  .lx-search { position: sticky; top: 0; z-index: 1; padding: 14px 16px 10px; background: var(--as-surface); }
+  .lx-search input { width: 100%; height: 30px; padding: 0 12px; border: 1px solid var(--as-line); border-radius: 8px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font: inherit; font-size: 14px; outline: none; }
+  .lx-search input:focus { border-color: var(--acc-text); box-shadow: 0 0 0 3px var(--acc-ring); }
+  .lx-group { margin: 14px 16px 4px; font-size: 12px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; color: rgba(var(--as-ink-rgb),.5); }
+  .gl-item { border-bottom: 1px solid var(--as-line); margin: 0 16px; }
+  .gl-term { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 0; text-align: left; font-size: 14.5px; font-weight: 500; }
+  .gl-term .pm { margin-left: auto; color: rgba(var(--as-ink-rgb),.5); font-weight: 400; }
+  .gl-tag { padding: 1px 7px; border: 1px solid var(--acc-line); border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--acc-text); }
+  .gl-def { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: rgba(var(--as-ink-rgb),.78); }
+  .gl-item.hit { background: rgba(var(--as-ink-rgb),.035); }
+  .dx-f { margin: 0 16px; padding: 9px 0; border-bottom: 1px solid var(--as-line); }
+  .dx-f b { font: 500 13px var(--font-mono); }
+  .dx-f p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(var(--as-ink-rgb),.72); }
+  .lx-none { margin: 16px; font-size: 14px; color: rgba(var(--as-ink-rgb),.5); }
+  /* "click to define": a label with a glossary entry carries a book icon that opens it */
+  .def { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border-bottom: 1px dotted rgba(var(--as-ink-rgb),.4); }
+  .def svg { width: 14px; height: 14px; color: var(--acc-text); }
+  .def:hover { color: var(--acc-text); }
+
+  .scroll { height: 100%; overflow-y: auto; }
+  .col { width: min(var(--col-max), 100% - var(--gutter) * 2); margin: 0 auto; }
+
+
+  .ip-none { padding: 12px; font-size: 12px; color: var(--paper-muted); }
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="side-wrap" id="side-wrap"><script>document.write(AppShell.sideBarHtml({"lmp": true}))</script></div>
+<div class="ls-wrap" id="ls-wrap"><aside class="ls-panel" id="ls-panel" aria-label="Dictionary and Glossary">
+  <header class="app-header ls-header"><div class="ls-tabs" role="tablist"><button type="button" data-lt="dictionary" role="tab">Dictionary</button><button type="button" data-lt="glossary" role="tab">Glossary</button></div><span style="flex:1"></span><button type="button" class="sb-btn" id="cp-x" data-icon18="x" aria-label="Close the panel"></button></header>
+  <div class="ls-body thin-scrollbar" id="ls-body">
+    <div data-lp="dictionary" hidden><div class="lx-search"><input id="dx-q" placeholder="Search..." autocomplete="off" aria-label="Search the dictionary"></div><div id="dx-list"></div></div>
+    <div data-lp="glossary" hidden><div class="lx-search"><input id="gl-q" placeholder="Search..." autocomplete="off" aria-label="Search the glossary"></div><div id="gl-list"></div></div>
+  </div>
+</aside><div class="ls-handle" id="ls-handle" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0"><span></span></div></div>
+
+  <main class="frame" id="frame">
+    <header class="app-header"><script>document.write(AppShell.headerHtml({}))</script></header>
+    <div class="frame-body">
+      <div class="scroll thin-scrollbar" id="scroll">
+        <div class="ix dx">
+          <div class="ip ip-left open" data-side="left" data-title="Docs" data-docs-nav><script>document.write(AppShell.navHtml("Docs", [], { open: true }))</script></div>
+          <div class="ix-main thin-scrollbar" id="ix-main"><div class="dx-doc"><div id="main-doc-content">
+                <nav aria-label="Breadcrumb" id="main-breadcrumb">
+                  <ol class="breadcrumb">
+                      <li class="breadcrumb-item">
+                        <a href="docs-custom-dc.html">
+                          Build your own Data Commons
+                        </a>
+                      </li>
+                    <li class="breadcrumb-item active"><span>Quickstart </span></li>
+                  </ol>
+                </nav>
+            <h1 class="no_toc" id="quickstart">Quickstart</h1>
+<p>This page shows you how to run a local custom Data Commons instance inside Docker containers and load sample custom data from a local SQLite database. A custom Data Commons instance uses code from the public open-source repo, available at <a href="https://github.com/datacommonsorg/" target="_blank" rel="noopener">https://github.com/datacommonsorg/</a>.</p>
+<p>This is step 1 of the <a href="docs-custom-dc.html#workflow">recommended workflow</a>.</p>
+<ul id="markdown-toc">
+  <li><a href="#overview" id="markdown-toc-overview">System overview</a></li>
+  <li><a href="#prerequisites" id="markdown-toc-prerequisites">Prerequisites</a></li>
+  <li><a href="#setup" id="markdown-toc-setup">One-time setup steps</a>    <ul>
+      <li><a href="#get-a-data-commons-api-key" id="markdown-toc-get-a-data-commons-api-key">Get a Data Commons API key</a></li>
+      <li><a href="#maps-key" id="markdown-toc-maps-key">Enable Google Cloud APIs and get a Maps API key</a></li>
+      <li><a href="#clone" id="markdown-toc-clone">Clone the Data Commons repository</a></li>
+      <li><a href="#env-vars" id="markdown-toc-env-vars">Set environment variables</a></li>
+    </ul>
+  </li>
+  <li><a href="#about-the-downloaded-files" id="markdown-toc-about-the-downloaded-files">About the downloaded files</a></li>
+  <li><a href="#look-at-the-sample-data" id="markdown-toc-look-at-the-sample-data">Look at the sample data</a></li>
+  <li><a href="#load-sample-data-and-start-the-services" id="markdown-toc-load-sample-data-and-start-the-services">Load sample data and start the services</a>    <ul>
+      <li><a href="#stop-and-restart-the-services" id="markdown-toc-stop-and-restart-the-services">Stop and restart the services</a></li>
+    </ul>
+  </li>
+  <li><a href="#view-the-local-website" id="markdown-toc-view-the-local-website">View the local website</a></li>
+  <li><a href="#send-an-api-request" id="markdown-toc-send-an-api-request">Send an API request</a></li>
+  <li><a href="#docker" id="markdown-toc-docker">Docker commands</a></li>
+  <li><a href="#troubleshooting" id="markdown-toc-troubleshooting">Troubleshooting</a></li>
+</ul>
+<h2 id="overview">System overview</h2>
+<p>The instructions in this page use the following setup:</p>
+<p><img src="https://docs.datacommons.org/assets/images/custom_dc/customdc_setup2.png" alt="local setup" /></p>
+<p>The “data management” Docker container consists of scripts that do the following:</p>
+<ul>
+  <li>Convert custom CSV file data into SQL tables and store them in a data store – for now, in a local SQLite database</li>
+  <li>Generate NL embeddings for custom data and store them – for now, in the local file system</li>
+</ul>
+<p>The “services” Docker container consists of the following Data Commons components:</p>
+<ul>
+  <li>A <a href="https://www.nginx.com/resources/glossary/reverse-proxy-server/" target="_blank" rel="noopener">Nginx reverse proxy server</a>, which routes incoming requests to the web or API server</li>
+  <li>A Python-Flask web server, which handles interactive requests from users</li>
+  <li>An Python-Flask NL server, for serving natural language queries</li>
+  <li>An <a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener">MCP server</a>, for serving tool responses to an MCP-compliant AI agent (e.g. Google ADK apps, Gemini CLI, Google Antigravity)</li>
+  <li>A Go Mixer, also known as the API server, which serves programmatic requests using Data Commons APIs. The SQL query engine is built into the Mixer, which sends queries to both the local and remote data stores to find the right data. If the Mixer determines that it cannot fully resolve a user query from the custom data, it will make a REST API call, as an anonymous “user” to the base Data Commons Mixer and data.</li>
+</ul>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+  <li>Obtain a <a href="https://cloud.google.com/docs/get-started" target="_blank" rel="noopener">GCP</a> account and project.</li>
+  <li>If you are developing on Windows, install <a href="https://learn.microsoft.com/en-us/windows/wsl/install" target="_blank" rel="noopener">WSL 2</a> (any distribution will do, but we recommend the default, Ubuntu), and enable <a href="https://docs.docker.com/desktop/wsl/" target="_blank" rel="noopener">WSL 2 integration with Docker</a>.</li>
+  <li>Install <a href="https://docs.docker.com/engine/install/" target="_blank" rel="noopener">Docker Desktop/Engine</a>.</li>
+  <li>Install <a href="https://git-scm.com/" target="_blank" rel="noopener">Git</a>.</li>
+</ul>
+<blockquote>
+  <p><strong>Tip:</strong> If you use <a href="https://cloud.google.com/shell/docs" target="_blank" rel="noopener">Google Cloud Shell</a> as your development environment, Git and Docker come pre-installed.</p>
+</blockquote>
+<ul>
+  <li>Optional: Get a <a href="http://github.com" target="_blank" rel="noopener">Github</a> account, if you would like to browse the Data Commons source repos using your browser.</li>
+</ul>
+<h2 id="setup">One-time setup steps</h2>
+<h3 id="get-a-data-commons-api-key">Get a Data Commons API key</h3>
+<p>An API key is required to authorize requests from your site to the base Data Commons site. API keys are managed by a self-serve portal. To obtain an API key, go to <a href="https://apikeys.datacommons.org" target="_blank" rel="noopener">https://apikeys.datacommons.org</a> and request a key for the <code class="language-plaintext highlighter-rouge">api.datacommons.org</code> domain.</p>
+<h3 id="maps-key">Enable Google Cloud APIs and get a Maps API key</h3>
+<ol>
+  <li>Go to <a href="https://console.cloud.google.com/apis/dashboard" target="_blank" rel="noopener">https://console.cloud.google.com/apis/dashboard</a> for your project.</li>
+  <li>Click <strong>Enable APIs &amp; Services</strong>.</li>
+  <li>Under <strong>Maps</strong>, enable <strong><a href="https://console.cloud.google.com/apis/library/places-backend.googleapis.com" target="_blank" rel="noopener">Places API</a></strong> and <strong><a href="https://console.cloud.google.com/apis/library/maps-backend.googleapis.com" target="_blank" rel="noopener">Maps Javascript API</a></strong>.</li>
+  <li>Go to <a href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener">https://console.cloud.google.com/google/maps-apis/credentials</a> for your project.</li>
+  <li>Click <strong>Create Credentials</strong> &gt; <strong>API Key</strong>.</li>
+  <li>Record the key and click <strong>Close</strong>.</li>
+  <li>From the drop-down menu, enable <strong>Places API</strong> and <strong>Maps Javascript API</strong>. (Optionally enable other APIs for which you want to use this key.)</li>
+  <li>Click <strong>OK</strong> and <strong>Save</strong>.</li>
+</ol>
+<h3 id="clone">Clone the Data Commons repository</h3>
+<blockquote>
+  <p><strong>Note:</strong> If you are using WSL on Windows, open the Linux distribution app as your command shell. You must use the Linux-style file structure for Data Commons to work correctly.</p>
+</blockquote>
+<ol>
+  <li>Open a terminal or Cloud Shell window, and go to a directory to which you would like to download the Data Commons repository.</li>
+  <li>Clone the website Data Commons repository:
+    <pre>git clone https://github.com/datacommonsorg/website.git [<var>DIRECTORY</var>]</pre>
+    <p>If you don’t specify a directory name, this creates a local <code class="language-plaintext highlighter-rouge">website</code> subdirectory. If you specify a directory name, all files are created under that directory, without a <code class="language-plaintext highlighter-rouge">website</code> subdirectory.</p>
+  </li>
+</ol>
+<p>When the downloads are complete, navigate to the root directory of the repo (e.g. <code class="language-plaintext highlighter-rouge">website</code>). References to various files and commands in these procedures are relative to this root.</p>
+<pre>
+cd website
+</pre>
+<h3 id="env-vars">Set environment variables</h3>
+<ol>
+  <li>Using your favorite editor, copy <code class="language-plaintext highlighter-rouge">custom_dc/env.list.sample</code> and save it as a new file <code class="language-plaintext highlighter-rouge">custom_dc/env.list</code>. It provides a template for getting started.</li>
+  <li>Enter the relevant values for <code class="language-plaintext highlighter-rouge">DC_API_KEY</code> and <code class="language-plaintext highlighter-rouge">MAPS_API_KEY</code>.</li>
+  <li>Set <code class="language-plaintext highlighter-rouge">INPUT_DIR</code> to the full path to the <code class="language-plaintext highlighter-rouge">website/custom_dc/sample/</code> directory. For example if you have cloned the repo directly to your home directory, this might be <code>/home/<var>USERNAME</var>/website/custom_dc/sample/</code>. (If you’re not sure, type <code class="language-plaintext highlighter-rouge">pwd</code> to get the working directory.)</li>
+  <li>For <code class="language-plaintext highlighter-rouge">OUTPUT_DIR</code>, set it to the same path as the <code class="language-plaintext highlighter-rouge">INPUT_DIR</code>.</li>
+  <li>If you are using Google Cloud Shell as your environment, set <code class="language-plaintext highlighter-rouge">GOOGLE_CLOUD_PROJECT</code> to your project ID.</li>
+  <li>For now, leave all the other defaults.</li>
+</ol>
+<p><strong>Warning:</strong> Do not use any quotes (single or double) or spaces when specifying the values.</p>
+<h2 id="about-the-downloaded-files">About the downloaded files</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Directory/file</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+      <tr>
+      <td width="300"><a href="https://github.com/datacommonsorg/website/tree/master/run_cdc_dev_docker.sh" target="_blank" rel="noopener"><code>run_cdc_dev_docker.sh</code></a></td>
+      <td>A convenience shell script to simplify management of Docker commands. Throughout the pages in this guide, we reference this script as well as giving the underlying commands. Documentation for running the script is available at the top of the file or by running <code>./run_cdc_dev_docker.sh --help</code> from the root website directory.</td>
+    </tr>
+    <tr>
+      <td width="300"><a href="https://github.com/datacommonsorg/website/tree/master/custom_dc/sample" target="_blank" rel="noopener"><code>custom_dc/sample/</code></a></td>
+      <td>Sample data and config file (`config.json`) that can be added to a Custom Data Commons. This page describes the model and format of this data and how you can load and view it.  </td>
+    </tr>
+    <tr>
+      <td><a href="https://github.com/datacommonsorg/website/tree/master/deploy/terraform-custom-datacommons" target="_blank" rel="noopener"><code>deploy/terraform-custom-datacommons</code></a></td>
+      <td>Contains <a href="https://developer.hashicorp.com/terraform" target="_blank" rel="noopener">Terraform</a> and convenience shell scripts for setting up your instance on Google Cloud Platform. See <a href="docs-custom-dc-deploy-cloud.html">Deploy your custom instance to Google Cloud</a> for complete details.</td>
+    </tr>
+  </tbody>
+</table>
+<p>Additional files, that control the site user interface, are described in <a href="docs-custom-dc-custom-ui.html">Customize the site</a>.</p>
+<h2 id="look-at-the-sample-data">Look at the sample data</h2>
+<p>Before you start up a Data Commons site, it’s important to understand the basics of the data model that is expected in a custom Data Commons instance. Let’s look at the sample data in the CSV files in the <code class="language-plaintext highlighter-rouge">custom_dc/sample/</code> folder. This data is from the Organisation for Economic Co-operation and Development (OECD): “per country data for annual average wages” and “gender wage gaps”:</p>
+<table>
+  <thead>
+    <tr>
+      <th>entity</th>
+      <th>date</th>
+      <th>variable</th>
+      <th>value</th>
+      <th>unit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>country/BEL</td>
+      <td>2000</td>
+      <td>average_annual_wage</td>
+      <td>54577.62735</td>
+      <td>USD</td>
+    </tr>
+    <tr>
+      <td>country/BEL</td>
+      <td>2001</td>
+      <td>average_annual_wage</td>
+      <td>54743.96009</td>
+      <td>USD</td>
+    </tr>
+    <tr>
+      <td>country/BEL</td>
+      <td>2002</td>
+      <td>average_annual_wage</td>
+      <td>56157.24355</td>
+      <td>USD</td>
+    </tr>
+    <tr>
+      <td>country/BEL</td>
+      <td>2003</td>
+      <td>average_annual_wage</td>
+      <td>56491.99591</td>
+      <td>USD</td>
+    </tr>
+    <tr>
+      <td>…</td>
+      <td>…</td>
+      <td>…</td>
+      <td>…</td>
+      <td>…</td>
+    </tr>
+  </tbody>
+</table>
+<table>
+  <thead>
+    <tr>
+      <th>entity</th>
+      <th>date</th>
+      <th>variable</th>
+      <th>value</th>
+      <th>unit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>country/DNK</td>
+      <td>2005</td>
+      <td>gender_wage_gap</td>
+      <td>10.16733044</td>
+      <td>percent</td>
+    </tr>
+    <tr>
+      <td>country/DNK</td>
+      <td>2006</td>
+      <td>gender_wage_gap</td>
+      <td>10.17206126</td>
+      <td>percent</td>
+    </tr>
+    <tr>
+      <td>country/DNK</td>
+      <td>2007</td>
+      <td>gender_wage_gap</td>
+      <td>9.850297951</td>
+      <td>percent</td>
+    </tr>
+    <tr>
+      <td>country/DNK</td>
+      <td>2008</td>
+      <td>gender_wage_gap</td>
+      <td>10.18354903</td>
+      <td>percent</td>
+    </tr>
+    <tr>
+      <td>…</td>
+      <td>…</td>
+      <td>…</td>
+      <td>…</td>
+      <td>…</td>
+    </tr>
+  </tbody>
+</table>
+<p>There are a few important things to note:</p>
+<ul>
+  <li>There are only 4 required columns: one representing a place or “entity”, identified by a unique Data Commons identifier (“DCID”); one representing a date; one representing a <a href="docs-glossary.html#variable"><em>statistical variable</em></a>, which is a Data Commons concept for a metric; and one representing the value of the variable.</li>
+  <li>Every row is a separate <a href="docs-glossary.html#observation"><em>observation</em></a>. An observation is a value of the variable for a given place and time. There could be multiple different variables in a given CSV file (and these two files could actually be combined into one).</li>
+  <li>There is an additional, optional column, <code class="language-plaintext highlighter-rouge">unit</code>, that provides more details about each observation.</li>
+</ul>
+<p>This is the format to which your data must conform for correct loading. (This topic is discussed in detail in <a href="docs-custom-dc-custom-data.html">Preparing and loading your data</a>.)</p>
+<h2 id="load-sample-data-and-start-the-services">Load sample data and start the services</h2>
+<p>To start up Data Commons:</p>
+<ol>
+  <li>If you are running on Windows or Mac, start Docker Desktop and ensure that the Docker Engine is running.</li>
+</ol>
+<blockquote>
+  <p>Note: If you are running on Linux, depending on whether you have created a <a href="https://docs.docker.com/engine/install/linux-postinstall/" target="_blank" rel="noopener">“sudoless” Docker group</a>, you may need to preface every script or <code class="language-plaintext highlighter-rouge">docker</code> invocation with <code class="language-plaintext highlighter-rouge">sudo</code>.</p>
+</blockquote>
+<ol>
+  <li>
+    <p>Open a terminal window, and from the website root directory, run the following command to run the Docker containers:</p>
+    <div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code>  <span class="nb">cd </span>website
+  ./run_cdc_dev_docker.sh
+</code></pre></div>    </div>
+    <p>This does the following:</p>
+  </li>
+</ol>
+<ul>
+  <li>The first time you run it, downloads the latest stable Data Commons data image, <code class="language-plaintext highlighter-rouge">gcr.io/datcom-ci/datacommons-data:stable</code>, and services image, <code class="language-plaintext highlighter-rouge">gcr.io/datcom-ci/datacommons-services:stable</code>, from the Google Cloud Artifact Registry, which may take a few minutes. Subsequent runs use the locally stored images.</li>
+  <li>Maps the input sample data to a Docker path.</li>
+  <li>Starts the Docker data management container.</li>
+  <li>Imports the data from the CSV files, resolves entities, and writes the data to a SQLite database file, <code class="language-plaintext highlighter-rouge">custom_dc/sample/datacommons/datacommons.db</code>.</li>
+  <li>Generates embeddings in <code class="language-plaintext highlighter-rouge">custom_dc/sample/datacommons/nl</code>. (To learn more about embeddings generation, see the <a href="docs-custom-dc-faq.html#natural-language-processing">FAQ</a>).</li>
+  <li>Starts the services Docker container.</li>
+  <li>Starts development/debug versions of the Web server, MCP server, NL server, and Mixer, as well as the Nginx proxy, inside the container.</li>
+  <li>Maps the output sample data to a Docker path.</li>
+</ul>
+<p>You can see the actual Docker commands that the script runs at the <a href="#docker">end of this page</a>.</p>
+<h3 id="stop-and-restart-the-services">Stop and restart the services</h3>
+<p>If you need to restart the services for any reason, do the following:</p>
+<ol>
+  <li>In the terminal window where the container is running, press Ctrl-c to kill the Docker container.</li>
+  <li>Run the script with the option to restart only the services container:
+    <div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code>  ./run_cdc_dev_docker.sh <span class="nt">-c</span> service
+</code></pre></div>    </div>
+  </li>
+</ol>
+<p>Tip: If you closed the terminal window in which you started the Docker services container, you can kill it as follows:</p>
+<ol>
+  <li>Open another terminal window, and from the root directory, get the Docker container ID.
+    <div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code>  docker ps
+</code></pre></div>    </div>
+    <p>The <code class="language-plaintext highlighter-rouge">CONTAINER ID</code> is the first column in the output.</p>
+  </li>
+  <li>Run:
+    <pre>docker kill <var>CONTAINER_ID</var></pre>
+  </li>
+</ol>
+<h2 id="view-the-local-website">View the local website</h2>
+<p>Once the services are up and running, visit your local instance by pointing your browser to <a href="http://localhost:8080" target="_blank" rel="noopener">http://localhost:8080</a>. You should see something like this:</p>
+<p><img src="https://docs.datacommons.org/assets/images/custom_dc/customdc_screenshot1.png" alt="screenshot_homepage" width="900" /></p>
+<p>Now click the <strong>Statistical Variable Explorer</strong> chip to show the Statistical Variable Explorer. You should see the new <strong>OECD</strong> group of variables at the top of the left pane. Select one of them and you will see some linked sample countries that have data for these variables.</p>
+<p><img src="https://docs.datacommons.org/assets/images/custom_dc/customdc_screenshot2.png" alt="screenshot_timeline" width="900" /></p>
+<p>Now, select <strong>Tools</strong> &gt; <strong>Timeline Explorer</strong> to open the Timeline Explorer. In the <strong>Select places</strong> field, enter an OECD country, for example, Canada, and select one or both variables from the left pane. The timeline chart automatically loads in the right pane.</p>
+<p><img src="https://docs.datacommons.org/assets/images/custom_dc/customdc_screenshot3.png" alt="screenshot_display" width="900" /></p>
+<p>Now try issuing some natural-language queries. Click the <strong>Data Commons</strong> link to go back to the home page. In the search bar, type in queries against the sample data. For example, enter “What are the average annual wages in Canada  Try NL queries against the sample data you just loaded, e.g. “Average annual wages in Canada”.</p>
+<p><img src="https://docs.datacommons.org/assets/images/custom_dc/customdc_screenshot3a.png" alt="screenshot_search" width="900" /></p>
+<h2 id="send-an-api-request">Send an API request</h2>
+<p>A custom instance can accept <a href="docs-api-rest-v2.html">REST API</a> requests at the endpoint <code class="language-plaintext highlighter-rouge">/core/api/v2/</code>, which can access both the custom and base data. To try it out, here’s an example request you can make to your local instance that returns the same data as the interactive queries above, using the <code class="language-plaintext highlighter-rouge">observation</code> API. Try entering this query in your browser address bar:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>http://localhost:8080/core/api/v2/observation?entity.dcids=country%2FCAN&amp;select=entity&amp;select=variable&amp;select=value&amp;select=date&amp;variable.dcids=average_annual_wage
+</code></pre></div></div>
+<blockquote>
+  <p>Note: You do not need to specify an API key as a <a href="https://docs.datacommons.org/api/rest/v2/getting_started.html#query-param" target="_blank" rel="noopener">query parameter</a>.</p>
+</blockquote>
+<p>If you select <strong>Prettyprint</strong>, you should see output like this:</p>
+<p><img src="https://docs.datacommons.org/assets/images/custom_dc/customdc_screenshot4.png" alt="screenshot_api_call" height="400" /></p>
+<h2 id="docker">Docker commands</h2>
+<p>The Bash script used on this page runs the following commands:</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>docker run <span class="se">\</span>
+  <span class="nt">--env-file</span> <span class="nv">$PWD</span>/custom_dc/env.list <span class="se">\</span>
+  <span class="nt">-v</span> <span class="nv">$PWD</span>/custom_dc/sample:<span class="nv">$PWD</span>/custom_dc/sample <span class="se">\</span>
+  <span class="nt">-v</span> <span class="nv">$PWD</span>/custom_dc/sample:<span class="nv">$PWD</span>/custom_dc/sample <span class="se">\</span>
+  gcr.io/datcom-ci/datacommons-data:stable
+docker run <span class="nt">-i</span> <span class="se">\</span>
+  <span class="nt">-p</span> 8080:8080 <span class="se">\</span>
+  <span class="nt">-e</span> <span class="nv">DEBUG</span><span class="o">=</span><span class="nb">true</span> <span class="se">\</span>
+  <span class="nt">--env-file</span> <span class="nv">$PWD</span>/custom_dc/env.list <span class="se">\</span>
+  <span class="nt">-v</span> <span class="nv">$PWD</span>/custom_dc/sample:<span class="nv">$PWD</span>/custom_dc/sample <span class="se">\</span>
+  <span class="nt">-v</span> <span class="nv">$PWD</span>/custom_dc/sample:<span class="nv">$PWD</span>/custom_dc/sample <span class="se">\</span>
+  gcr.io/datcom-ci/datacommons-services:stable
+</code></pre></div></div>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<p>Having trouble? Visit our <a href="docs-custom-dc-troubleshooting.html">Troubleshooting Guide</a> for detailed solutions to common problems.</p>
+          </div>
+          <div style="text-align:center" id="metadata">
+            <p>
+             Page last updated: November 16, 2026 &#8226; <a target="_blank" href="https://docs.google.com/forms/d/e/1FAIpQLSf23mC17idzIpzg6v4frCh8iWTl9dxeb4iSTVgo0WiBvnv5ZA/viewform?usp=pp_url&amp;entry.871991796=/custom_dc/quickstart.html" target="_blank" rel="noopener">
+              Send feedback about this page
+              </a>
+            </p>
+          </div></div></div>
+          <div class="ip ip-right" data-side="right" data-title="On this page"><script>document.write(AppShell.navHtml("On this page", [["System overview", "#overview"], ["Prerequisites", "#prerequisites"], ["One-time setup steps", "#setup", [["Get a Data Commons API key", "#get-a-data-commons-api-key"], ["Enable Google Cloud APIs and get a Maps API key", "#maps-key"], ["Clone the Data Commons repository", "#clone"], ["Set environment variables", "#env-vars"]]], ["About the downloaded files", "#about-the-downloaded-files"], ["Look at the sample data", "#look-at-the-sample-data"], ["Load sample data and start the services", "#load-sample-data-and-start-the-services", [["Stop and restart the services", "#stop-and-restart-the-services"]]], ["View the local website", "#view-the-local-website"], ["Send an API request", "#send-an-api-request"], ["Docker commands", "#docker"], ["Troubleshooting", "#troubleshooting"]], { open: true }))</script></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const L = {"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"chevron-left":[["path",{"d":"m15 18-6-6 6-6"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-up":[["path",{"d":"m18 15-6-6-6 6"}]],"arrow-left":[["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-down":[["path",{"d":"M12 5v14"}],["path",{"d":"m19 12-7 7-7-7"}]],"compass":[["path",{"d":"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"}],["circle",{"cx":"12","cy":"12","r":"10"}]],"notebook-pen":[["path",{"d":"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{"d":"M2 6h4"}],["path",{"d":"M2 10h4"}],["path",{"d":"M2 14h4"}],["path",{"d":"M2 18h4"}],["path",{"d":"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]],"audio-lines":[["path",{"d":"M2 10v3"}],["path",{"d":"M6 6v11"}],["path",{"d":"M10 3v18"}],["path",{"d":"M14 8v7"}],["path",{"d":"M18 5v13"}],["path",{"d":"M22 10v3"}]],"film":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M7 3v18"}],["path",{"d":"M3 7.5h4"}],["path",{"d":"M3 12h18"}],["path",{"d":"M3 16.5h4"}],["path",{"d":"M17 3v18"}],["path",{"d":"M17 7.5h4"}],["path",{"d":"M17 16.5h4"}]],"shapes":[["path",{"d":"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"}],["rect",{"x":"3","y":"14","width":"7","height":"7","rx":"1"}],["circle",{"cx":"17.5","cy":"17.5","r":"3.5"}]],"monitor-play":[["path",{"d":"M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"}],["path",{"d":"M12 17v4"}],["path",{"d":"M8 21h8"}],["rect",{"x":"2","y":"3","width":"20","height":"14","rx":"2"}]],"paperclip":[["path",{"d":"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"}]],"video":[["path",{"d":"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"}],["rect",{"x":"2","y":"6","width":"14","height":"12","rx":"2"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"thumbs-up":[["path",{"d":"M7 10v12"}],["path",{"d":"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"}]],"thumbs-down":[["path",{"d":"M17 14V2"}],["path",{"d":"M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"sliders-horizontal":[["line",{"x1":"21","x2":"14","y1":"4","y2":"4"}],["line",{"x1":"10","x2":"3","y1":"4","y2":"4"}],["line",{"x1":"21","x2":"12","y1":"12","y2":"12"}],["line",{"x1":"8","x2":"3","y1":"12","y2":"12"}],["line",{"x1":"21","x2":"16","y1":"20","y2":"20"}],["line",{"x1":"12","x2":"3","y1":"20","y2":"20"}],["line",{"x1":"14","x2":"14","y1":"2","y2":"6"}],["line",{"x1":"8","x2":"8","y1":"10","y2":"14"}],["line",{"x1":"16","x2":"16","y1":"18","y2":"22"}]],"clapperboard":[["path",{"d":"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"}],["path",{"d":"m6.2 5.3 3.1 3.9"}],["path",{"d":"m12.4 3.4 3.1 4"}],["path",{"d":"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"}]],"user":[["path",{"d":"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"}],["circle",{"cx":"12","cy":"7","r":"4"}]],"messages-square":[["path",{"d":"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"}],["path",{"d":"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"}]],"database":[["ellipse",{"cx":"12","cy":"5","rx":"9","ry":"3"}],["path",{"d":"M3 5V19A9 3 0 0 0 21 19V5"}],["path",{"d":"M3 12A9 3 0 0 0 21 12"}]],"table":[["path",{"d":"M12 3v18"}],["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M3 9h18"}],["path",{"d":"M3 15h18"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"at-sign":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"}]],"sparkles":[["path",{"d":"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"}],["path",{"d":"M20 3v4"}],["path",{"d":"M22 5h-4"}],["path",{"d":"M4 17v2"}],["path",{"d":"M5 18H3"}]],"volume-2":[["path",{"d":"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"}],["path",{"d":"M16 9a5 5 0 0 1 0 6"}],["path",{"d":"M19.364 18.364a9 9 0 0 0 0-12.728"}]],"square-play":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"m9 8 6 4-6 4Z"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]]};
+const lu = (n, s = 16) => `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${L[n].map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')}</svg>`;
+L['book-open'] = [['path', { d: 'M12 7v14' }], ['path', { d: 'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z' }]];
+const UI = window.NYSGPT.ui;
+Object.assign(L, Object.fromEntries(Object.entries(UI).filter(([k]) => !L[k])));
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = lu(el.dataset.icon, 24); });
+document.querySelectorAll('[data-icon18]').forEach(el => { el.innerHTML = lu(el.dataset.icon18, 18); });
+const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const reflowed = () => {  };
+
+
+/* ── LeftSidePanel (the Lab's): the menu row opens it, the x and the corner tab close it, the grip resizes it (300–640px, kept; a double click resets) ── */
+const savedW = +localStorage.getItem('lab-ls-w'); if (savedW) $('ls-wrap').style.setProperty('--lsw', savedW + 'px');
+let lsTab = localStorage.getItem('ls-tab') || 'glossary', glOpen = new Set();
+const DICT = [];
+function setCp(on) { $('ls-wrap').classList.toggle('open', on); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', on && r.dataset.lsp === lsTab)); setTimeout(reflowed, 520); }
+function lsShow(tab) { lsTab = tab; localStorage.setItem('ls-tab', tab); document.querySelectorAll('[data-lt]').forEach(b => b.classList.toggle('on', b.dataset.lt === tab)); document.querySelectorAll('[data-lp]').forEach(p => { p.hidden = p.dataset.lp !== tab; }); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', $('ls-wrap').classList.contains('open') && r.dataset.lsp === tab)); }
+function glRender(hit) {
+  const q = $('gl-q').value.trim().toLowerCase(), G = (window.GLOSSARY || []).filter(g => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+  const groups = [...new Set(G.map(g => g.group))];
+  $('gl-list').innerHTML = G.length ? groups.map(gr => `<p class="lx-group">${esc(gr)}</p>` + G.filter(g => g.group === gr).map(g => { const o = glOpen.has(g.term) || !!q; return `<div class="gl-item${hit === g.term ? ' hit' : ''}" data-gt="${esc(g.term)}"><button type="button" class="gl-term" aria-expanded="${o}">${esc(g.term)}${g.proposed ? '<span class="gl-tag">Proposed</span>' : ''}<span class="pm">${o ? '−' : '+'}</span></button>${o ? `<p class="gl-def">${esc(g.def)}</p>` : ''}</div>`; }).join('')).join('') : '<p class="lx-none">No terms match.</p>';
+}
+function dxRender() {
+  const q = $('dx-q').value.trim().toLowerCase(), F = DICT.filter(x => !q || (x.f + ' ' + x.d + ' ' + x.t).toLowerCase().includes(q)), ts = [...new Set(F.map(x => x.t))];
+  $('dx-list').innerHTML = DICT.length ? (F.length ? ts.map(t => `<p class="lx-group">${esc(t)}</p>` + F.filter(x => x.t === t).map(x => `<div class="dx-f"><b>${esc(x.f)}</b><p>${esc(x.d)}</p></div>`).join('')).join('') : '<p class="lx-none">No fields match.</p>') : '<p class="lx-none">This page has no tables.</p>';
+}
+function define(term) { glOpen.add(term); $('gl-q').value = ''; lsShow('glossary'); glRender(term); setCp(true); setTimeout(() => document.querySelector(`[data-gt="${CSS.escape(term)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); }
+$('gl-list').addEventListener('click', e => { const b = e.target.closest('.gl-term'); if (!b) return; const t = b.parentElement.dataset.gt; glOpen.has(t) ? glOpen.delete(t) : glOpen.add(t); glRender(); });
+$('gl-q').addEventListener('input', () => glRender()); $('dx-q').addEventListener('input', dxRender);
+document.querySelectorAll('[data-lt]').forEach(b => b.addEventListener('click', () => lsShow(b.dataset.lt)));
+document.addEventListener('click', e => { const d = e.target.closest('[data-term]'); if (d) { e.preventDefault(); define(d.dataset.term); } });
+document.querySelectorAll('[data-term]').forEach(d => { d.classList.add('def'); d.title = 'Click to define'; d.insertAdjacentHTML('afterbegin', lu('book-open', 14)); });
+glRender(); dxRender(); lsShow(lsTab);
+$('cp-x').addEventListener('click', () => setCp(false));
+{ const h = $('ls-handle'), shell = document.querySelector('.shell'), wrap = $('ls-wrap');
+  const to = x => { const w = Math.round(Math.max(300, Math.min(640, x - $('ls-panel').getBoundingClientRect().left))); wrap.style.setProperty('--lsw', w + 'px'); };
+  h.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); h.setPointerCapture(e.pointerId); shell.classList.add('ls-drag'); });
+  h.addEventListener('pointermove', e => { if (h.hasPointerCapture(e.pointerId)) to(e.clientX); });
+  const stop = () => { if (!shell.classList.contains('ls-drag')) return; shell.classList.remove('ls-drag'); localStorage.setItem('lab-ls-w', parseInt(getComputedStyle(wrap).getPropertyValue('--lsw')) || 400); reflowed(); };
+  h.addEventListener('pointerup', stop); h.addEventListener('lostpointercapture', stop);
+  h.addEventListener('dblclick', () => { wrap.style.removeProperty('--lsw'); localStorage.removeItem('lab-ls-w'); });
+  h.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); to($('ls-panel').getBoundingClientRect().right + (e.key === 'ArrowLeft' ? -24 : 24)); });
+}
+
+/* ── the shell: Home's SideBarMenu, AppShellHeader and RightSidePanel ── */
+$('sm-menu').addEventListener('click', e => { const r = e.target.closest('.sm-row'); if (!r) return; if (r.dataset.lsp) { const open = $('ls-wrap').classList.contains('open'); if (open && lsTab === r.dataset.lsp) return setCp(false); lsShow(r.dataset.lsp); return setCp(true); } location.href = r.dataset.href; });
+$('sm-close').addEventListener('click', () => $('side-toggle').click());
+$('side-toggle').addEventListener('click', () => { const open = $('side-wrap').classList.toggle('open'); AppShell.reflow(); $('side-toggle').innerHTML = lu(open ? 'panel-left-close' : 'panel-left-open', 24); setTimeout(reflowed, 520); });
+AppShell.lists([{ list: '#sm-menu', item: '.sm-row' }]);
+if (location.hash === '#glossary' || location.hash === '#dictionary') { lsShow(location.hash.slice(1)); setCp(true); }
+AppShell.init({
+  title: '', themeRow: true, pageBite: '', storeKey: 'sketch-lucide-v2', root: '../../public/', kebabClick: true, onTheme: () => {  },
+  tileSelector: '.page-no-tiles', keyOf: el => el.dataset.k, itemKey: c => c.slug,
+  get: k => { const c = window.NYSGPT.cards.find(x => x.slug === k); return c && { title: c.title, group: c.group || '', noun: c.kind, color: '#033882', icon: '', desc: c.desc }; },
+  open: k => { location.href = `index.html#${k}`; }, tryApi: k => { location.href = `index.html#${k}`; },
+  copy: t => navigator.clipboard.writeText(t), copyAlt: () => {}, search: () => $('sm-q'), refresh: () => {},
+  shortcuts: [['Search (the menu\'s quick search)', '/']],
+});
+{ const ht = document.querySelector('.hdr-title'); if (ht) { ht.setAttribute('role', 'button'); ht.tabIndex = 0; ht.setAttribute('aria-label', 'Open the menu'); ht.addEventListener('click', () => $('side-toggle').click()); ht.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('side-toggle').click(); } }); } }
+$('sb-toggle').addEventListener('click', () => AppShell.togglePanel());
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input, textarea')) { e.preventDefault(); if (!$('side-wrap').classList.contains('open')) $('side-toggle').click(); $('sm-q').focus(); } });
+// the SideBarMenu's and the LeftSidePanel's corner tabs (AppShell's bite): the x closes the panel
+$('ls-panel').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'left')); $('sidebar').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'side')); AppShell.fitBites();
+document.addEventListener('click', e => { if (e.target.closest('[data-bx="left"]')) setCp(false); if (e.target.closest('[data-bx="side"]') && $('side-wrap').classList.contains('open')) $('side-toggle').click(); });
+</script>
+<script src="parts/charts-menu.js"></script>
+</body>
+</html>

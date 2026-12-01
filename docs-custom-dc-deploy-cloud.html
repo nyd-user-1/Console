@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(t => document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)))(localStorage.getItem('theme') || 'dark');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploy your custom instance to Google Cloud · NYSgpt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="parts/nysgpt-cards-data.js"></script>
+<script src="parts/appshell.js"></script>
+<script src="parts/glossary.js"></script><script src="parts/docs-nav.js"></script><script src="parts/inset-panels.js"></script>
+<link rel="stylesheet" href="parts/sbm.css">
+<style>
+  :root {
+    --lp-text: rgb(var(--as-ink-rgb)); --lp-muted: rgba(var(--as-ink-rgb),.58); --lp-faint: rgba(var(--as-ink-rgb),.4); --lp-line: var(--as-line-2); --lp-tip-bg: var(--acc); --lp-tip-text: #fff;
+    --paper: var(--as-surface);
+    --paper-text: rgb(var(--as-ink-rgb));
+    --paper-muted: rgba(var(--as-ink-rgb),.58);
+    --paper-faint: rgba(var(--as-ink-rgb),.4);
+    --paper-rule: rgb(var(--as-ink-rgb));
+    --paper-rule-soft: rgba(var(--as-ink-rgb),.08);
+    --paper-quiet: rgba(var(--as-ink-rgb),.035);
+    --paper-strong: var(--as-strong);
+    --font-display: "Fraunces", Georgia, serif;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --col-max: 1200px;
+    --gutter: 48px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--paper-text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+
+  /* ── shell: log panel | frame | switchboard ── */
+  /* ── AppShell (components/AppLayout.tsx): 18px gutter, 240px sidebar, 500ms ease-in-out ── */
+  /* AppShellHeader: the frame's and the sidebar's top row, ruled off like the AppShell border */
+
+  .side-wrap { flex-shrink: 0; width: 0; margin-right: 0; overflow: hidden; display: flex; justify-content: flex-end; transition: width .5s ease-in-out, margin-right .5s ease-in-out; }
+  .side-wrap.open { width: 240px; margin-right: 18px; }
+  .sidebar { flex-shrink: 0; width: 240px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .side-header { gap: 10px; }
+  .sm-search [data-icon] svg { width: 15px; height: 15px; }
+  .brand-mark svg { display: block; width: 26px; height: 26px; }
+  .brand-word { font-family: "Fraunces", Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+  .side-body h3 { margin: 0; font-size: 15px; font-weight: 600; }
+
+  .side-sec { margin-top: 28px; }
+  #sm-browse .sb-count { max-width: 42%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #sm-browse { margin: 12px -20px -20px; border-top: 1px solid rgba(var(--as-ink-rgb),.08); }
+  .side-sec h3 { margin-bottom: 8px; }
+  .type-check { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; cursor: pointer; }
+  /* minimalist scrollbar (app/globals.css .thin-scrollbar) */
+  .thin-scrollbar { --thumb: rgba(0,0,0,.22); }
+  .thin-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-track, .thin-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-thumb { background: var(--thumb); background-clip: padding-box; border: 3px solid transparent; border-radius: 9999px; }
+  @supports not selector(::-webkit-scrollbar) { .thin-scrollbar { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } }
+  /* LeftSidePanel (2026-11-27): the RightSidePanel's mirror, pushed in between the SideBarMenu and the frame with the same width
+     animation; Fields and Joins live here. Its grip sits in the 18px gap and resizes it. */
+  .ls-wrap { position: relative; flex-shrink: 0; display: flex; justify-content: flex-end; width: 0; padding-right: 0; overflow: hidden; transition: width .5s ease-in-out, padding-right .5s ease-in-out; }
+  .ls-wrap.open { width: calc(var(--lsw, 400px) + 18px); padding-right: 18px; }
+  .shell.ls-drag .ls-wrap { transition: none; }
+  .shell.ls-drag, .shell.ls-drag * { cursor: col-resize !important; user-select: none; }
+  .ls-panel { position: relative; flex-shrink: 0; display: flex; flex-direction: column; width: var(--lsw, 400px); height: 100%; overflow: visible; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  html[data-radius] .ls-panel { border-radius: var(--as-r); }
+  .ls-header { gap: 4px; padding: 0 12px 0 10px; }
+  .ls-wrap.open .bite { display: block; }
+  .ls-handle { position: absolute; top: 50%; right: 0; z-index: 5; display: flex; align-items: center; justify-content: center; width: 18px; height: 64px; translate: 0 -50%; cursor: col-resize; touch-action: none; outline: none; }
+  .ls-handle span { width: 4px; height: 32px; border-radius: 999px; background: rgba(var(--as-ink-rgb),.18); transition: background-color .15s; }
+  .ls-handle:hover span, .ls-handle:focus-visible span, .shell.ls-drag .ls-handle span { background: var(--as-strong); }
+  .ls-body { flex: 1; min-height: 0; overflow-y: auto; border-radius: 0 0 15px 15px; }
+  /* the LeftSidePanel's Dictionary and Glossary (2026-11-29): tabs like the Lab's Fields | Joins, a search, the list */
+  .ls-tabs { display: flex; align-self: stretch; padding: 0 4px; }
+  .ls-tabs button { position: relative; padding: 0 14px; font-size: 15px; color: rgba(var(--as-ink-rgb),.58); transition: color .15s; }
+  .ls-tabs button:hover, .ls-tabs button.on { color: rgb(var(--as-ink-rgb)); }
+  .ls-tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: rgb(var(--as-ink-rgb)); }
+  .lx-search { position: sticky; top: 0; z-index: 1; padding: 14px 16px 10px; background: var(--as-surface); }
+  .lx-search input { width: 100%; height: 30px; padding: 0 12px; border: 1px solid var(--as-line); border-radius: 8px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font: inherit; font-size: 14px; outline: none; }
+  .lx-search input:focus { border-color: var(--acc-text); box-shadow: 0 0 0 3px var(--acc-ring); }
+  .lx-group { margin: 14px 16px 4px; font-size: 12px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; color: rgba(var(--as-ink-rgb),.5); }
+  .gl-item { border-bottom: 1px solid var(--as-line); margin: 0 16px; }
+  .gl-term { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 0; text-align: left; font-size: 14.5px; font-weight: 500; }
+  .gl-term .pm { margin-left: auto; color: rgba(var(--as-ink-rgb),.5); font-weight: 400; }
+  .gl-tag { padding: 1px 7px; border: 1px solid var(--acc-line); border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--acc-text); }
+  .gl-def { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: rgba(var(--as-ink-rgb),.78); }
+  .gl-item.hit { background: rgba(var(--as-ink-rgb),.035); }
+  .dx-f { margin: 0 16px; padding: 9px 0; border-bottom: 1px solid var(--as-line); }
+  .dx-f b { font: 500 13px var(--font-mono); }
+  .dx-f p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(var(--as-ink-rgb),.72); }
+  .lx-none { margin: 16px; font-size: 14px; color: rgba(var(--as-ink-rgb),.5); }
+  /* "click to define": a label with a glossary entry carries a book icon that opens it */
+  .def { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border-bottom: 1px dotted rgba(var(--as-ink-rgb),.4); }
+  .def svg { width: 14px; height: 14px; color: var(--acc-text); }
+  .def:hover { color: var(--acc-text); }
+
+  .scroll { height: 100%; overflow-y: auto; }
+  .col { width: min(var(--col-max), 100% - var(--gutter) * 2); margin: 0 auto; }
+
+
+  .ip-none { padding: 12px; font-size: 12px; color: var(--paper-muted); }
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="side-wrap" id="side-wrap"><script>document.write(AppShell.sideBarHtml({"lmp": true}))</script></div>
+<div class="ls-wrap" id="ls-wrap"><aside class="ls-panel" id="ls-panel" aria-label="Dictionary and Glossary">
+  <header class="app-header ls-header"><div class="ls-tabs" role="tablist"><button type="button" data-lt="dictionary" role="tab">Dictionary</button><button type="button" data-lt="glossary" role="tab">Glossary</button></div><span style="flex:1"></span><button type="button" class="sb-btn" id="cp-x" data-icon18="x" aria-label="Close the panel"></button></header>
+  <div class="ls-body thin-scrollbar" id="ls-body">
+    <div data-lp="dictionary" hidden><div class="lx-search"><input id="dx-q" placeholder="Search..." autocomplete="off" aria-label="Search the dictionary"></div><div id="dx-list"></div></div>
+    <div data-lp="glossary" hidden><div class="lx-search"><input id="gl-q" placeholder="Search..." autocomplete="off" aria-label="Search the glossary"></div><div id="gl-list"></div></div>
+  </div>
+</aside><div class="ls-handle" id="ls-handle" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0"><span></span></div></div>
+
+  <main class="frame" id="frame">
+    <header class="app-header"><script>document.write(AppShell.headerHtml({}))</script></header>
+    <div class="frame-body">
+      <div class="scroll thin-scrollbar" id="scroll">
+        <div class="ix dx">
+          <div class="ip ip-left open" data-side="left" data-title="Docs" data-docs-nav><script>document.write(AppShell.navHtml("Docs", [], { open: true }))</script></div>
+          <div class="ix-main thin-scrollbar" id="ix-main"><div class="dx-doc"><div id="main-doc-content">
+                <nav aria-label="Breadcrumb" id="main-breadcrumb">
+                  <ol class="breadcrumb">
+                      <li class="breadcrumb-item">
+                        <a href="docs-custom-dc.html">
+                          Build your own Data Commons
+                        </a>
+                      </li>
+                    <li class="breadcrumb-item active"><span>Deploy to Google Cloud </span></li>
+                  </ol>
+                </nav>
+            <h1 class="no_toc" id="deploy-your-custom-instance-to-google-cloud">Deploy your custom instance to Google Cloud</h1>
+<p>This page shows you how to create a development environment in Google Cloud Platform, using <a href="https://cloud.google.com/docs/terraform" target="_blank" rel="noopener">Terraform</a>. This is step 5 of the <a href="docs-custom-dc.html#workflow">recommended workflow</a>.</p>
+<blockquote>
+  <p><strong>Note</strong>: It’s recommended that you go through the <a href="docs-custom-dc-quickstart.html">Quickstart</a> to start up a local instance before attempting to set up a Google Cloud instance. This will ensure you have all the necessary prerequisites, and give you a chance to test out your own data to make sure everything is working.</p>
+</blockquote>
+<ul id="markdown-toc">
+  <li><a href="#system-overview" id="markdown-toc-system-overview">System overview</a></li>
+  <li><a href="#prerequisites" id="markdown-toc-prerequisites">Prerequisites</a></li>
+  <li><a href="#optional-set-your-project-id-as-a-variable-value-for-this-page" id="markdown-toc-optional-set-your-project-id-as-a-variable-value-for-this-page">(Optional) Set your project ID as a variable value for this page</a></li>
+  <li><a href="#gen-creds" id="markdown-toc-gen-creds">Generate credentials for Google Cloud authentication</a></li>
+  <li><a href="#one-time-setup-enable-apis" id="markdown-toc-one-time-setup-enable-apis">One-time setup: Enable APIs</a></li>
+  <li><a href="#registry" id="markdown-toc-registry">One-time setup: Create a Google Cloud Artifact Registry repository for custom builds</a></li>
+  <li><a href="#terraform" id="markdown-toc-terraform">Configure and run a Terraform deployment</a>    <ul>
+      <li><a href="#configure-the-terraform-deployment" id="markdown-toc-configure-the-terraform-deployment">Configure the Terraform deployment</a></li>
+      <li><a href="#run-terraform" id="markdown-toc-run-terraform">Run the Terraform deployment</a></li>
+    </ul>
+  </li>
+  <li><a href="#optional-set-common-variable-values-for-this-page" id="markdown-toc-optional-set-common-variable-values-for-this-page">(Optional) Set common variable values for this page</a></li>
+  <li><a href="#manage-your-data" id="markdown-toc-manage-your-data">Manage your data</a>    <ul>
+      <li><a href="#data" id="markdown-toc-data">Upload data files to Google Cloud Storage</a></li>
+      <li><a href="#run-job" id="markdown-toc-run-job">Run the data management container</a></li>
+      <li><a href="#inspect-sql" id="markdown-toc-inspect-sql">Inspect the Cloud SQL database</a></li>
+    </ul>
+  </li>
+  <li><a href="#view-app" id="markdown-toc-view-app">View your running application</a></li>
+  <li><a href="#service" id="markdown-toc-service">Manage your service</a>    <ul>
+      <li><a href="#start-service" id="markdown-toc-start-service">Start/restart the services container</a>        <ul>
+          <li><a href="#image" id="markdown-toc-image">(Re)start the container with a new image</a></li>
+        </ul>
+      </li>
+      <li><a href="#upload" id="markdown-toc-upload">Upload a custom Docker image to the Artifact Registry</a>        <ul>
+          <li><a href="#verify-the-upload" id="markdown-toc-verify-the-upload">Verify the upload</a></li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+  <li><a href="#instructions" id="markdown-toc-instructions">Optional: Provide custom MCP instructions files</a></li>
+  <li><a href="#mcp" id="markdown-toc-mcp">Connect an AI agent to the MCP server</a></li>
+  <li><a href="#update-terraform" id="markdown-toc-update-terraform">Update your Terraform deployment</a></li>
+  <li><a href="#multiple" id="markdown-toc-multiple">Manage multiple Terraform deployments</a></li>
+</ul>
+<h2 id="system-overview">System overview</h2>
+<p>Here is the Data Commons setup in Google Cloud Platform (GCP):</p>
+<p><img src="https://docs.datacommons.org/assets/images/custom_dc/customdc_setup3.png" alt="GCP setup" /></p>
+<p>You upload your data and configuration files to <a href="https://cloud.google.com/storage" target="_blank" rel="noopener">Google Cloud Storage</a>, and run the Data Commons data management Docker container as a <a href="https://cloud.google.com/run/" target="_blank" rel="noopener">Cloud Run</a> job. The job will transform and store the data in a <a href="https://cloud.google.com/sql" target="_blank" rel="noopener">Google Cloud SQL</a> database, and generate NL embeddings stored in Cloud Storage. The services Docker container runs as a Cloud Run service, using the Docker image stored in a <a href="https://cloud.google.com/artifact-registry" target="_blank" rel="noopener">Google Cloud Artifact Registry</a> repository.</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+  <li>You must have a <a href="https://cloud.google.com/docs/get-started" target="_blank" rel="noopener">GCP</a> billing account and project.</li>
+  <li>You must have relevant API keys. If you haven’t obtained them yet, see <a href="docs-custom-dc-quickstart.html#setup">One-time setup steps</a> in the Quickstart.</li>
+  <li>
+    <p>You must have installed git (if you are running in a local environment) and cloned the <a href="https://github.com/datacommonsorg/website" target="_blank" rel="noopener">https://github.com/datacommonsorg/website</a> repo. For cloning procedures, see <a href="docs-custom-dc-quickstart.html#clone">One-time setup steps</a> in the Quickstart.</p>
+  </li>
+  <li>Install <a href="https://cloud.google.com/sdk/docs/install-sdk" target="_blank" rel="noopener">gcloud CLI</a> on your local machine. gcloud is required for authentication and management tasks.</li>
+  <li>Install <a href="https://developer.hashicorp.com/terraform/install?product_intent=terraform" target="_blank" rel="noopener">Terraform</a> on your local machine. Terraform is used to automate the setup steps of all the components.</li>
+</ul>
+<blockquote>
+  <p><strong>Tip:</strong> If you use <a href="https://cloud.google.com/shell/docs" target="_blank" rel="noopener">Google Cloud Shell</a> as your development environment, gcloud and Terraform come pre-installed.</p>
+</blockquote>
+<h2 id="optional-set-your-project-id-as-a-variable-value-for-this-page">(Optional) Set your project ID as a variable value for this page</h2>
+<p>If you would like to more easily copy and paste commands from this page, supply the value for the following field, and the page will automatically populate all occurrences.</p>
+<p><label for="project">GCP project ID:</label>
+<input type="text" id="project" data-bind="project" placeholder="Your GCP project ID" />
+<br /></p>
+<h2 id="gen-creds">Generate credentials for Google Cloud authentication</h2>
+<p>You will need to regenerate credentials on a periodic basis whenever you run gcloud or Terraform scripts. You can also adjust the frequency with which credentials must be refreshed; see <a href="https://support.google.com/a/answer/9368756" target="_blank" rel="noopener">https://support.google.com/a/answer/9368756</a> for details.</p>
+<p>From any directory, run:</p>
+<div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code>gcloud auth application-default login
+</code></pre></div></div>
+<p>This opens a browser window that prompts you to enter credentials, sign in to Google Auth Library and allow Google Auth Library to access your account. Accept the prompts. When it has completed, a credential JSON file is created in
+<code class="language-plaintext highlighter-rouge">$HOME/.config/gcloud/application_default_credentials.json</code>. Use this in the command below to authenticate from the docker container.</p>
+<p>The first time you run it, may be prompted to specify a quota project for billing that will be used in the credentials file. If so, run this command:</p>
+<pre>
+gcloud auth application-default set-quota-project <span data-var="project">Your GCP project ID</span>
+</pre>
+<h2 id="one-time-setup-enable-apis">One-time setup: Enable APIs</h2>
+<p><code class="language-plaintext highlighter-rouge">website/deploy/terraform-custom-datacommons/setup.sh</code> is a convenience script to set up all necessary Cloud APIs. To run it:</p>
+<pre>
+ cd website/deploy/terraform-custom-datacommons
+ ./setup.sh <span data-var="project">Your GCP project ID</span></pre>
+<h2 id="registry">One-time setup: Create a Google Cloud Artifact Registry repository for custom builds</h2>
+<p>If you are building your own services Docker image, this is necessary. If you are only reusing the image provided by Data Commons with no customizations, you can skip this step.</p>
+<p><code class="language-plaintext highlighter-rouge">website/deploy/terraform-custom-datacommons/create_artifact_repository.sh</code> is a convenience script to create a repository in the <a href="https://cloud.google.com/artifact-registry/docs/overview" target="_blank" rel="noopener">Google Artifact Registry</a>. The script creates a repository called <code><span data-var="project">My GCP project ID</span>-artifacts</code>, where you store uploaded Docker images you build. You will upload a custom image in the subsequent steps.</p>
+<p>To run it:</p>
+<pre>cd website/deploy/terraform-custom-datacommons
+./create_artifact_repository.sh <span data-var="project">My GCP project ID</span></pre>
+<p>The project ID may be the same project you are using for all other resources, or it may be a separate one you use for pushing releases.</p>
+<p>To verify that the repository is created, go to <a href="https://console.cloud.google.com/artifacts" target="_blank" rel="noopener">https://console.cloud.google.com/artifacts</a> for your project. You should see the repository in the list.</p>
+<h2 id="terraform">Configure and run a Terraform deployment</h2>
+<p>We recommend using the Data Commons Terraform scripts to greatly simplify and automate the deployment of all the required GCP services. The scripts are located at <a href="https://github.com/datacommonsorg/website/edit/master/deploy/terraform-custom-datacommons/" target="_blank" rel="noopener">website/deploy/terraform-custom-datacommons</a>.</p>
+<p>Terraform provisions and runs all the necessary Cloud Platform services:</p>
+<ul>
+  <li>Creates a service account for your project and namespace and assigns it various permissions (<a href="https://docs.cloud.google.com/iam/docs/roles-overview" target="_blank" rel="noopener">IAM roles</a>).</li>
+  <li>Creates a Cloud Storage bucket and top-level folder, which will store your data files. You will upload your input data in the subsequent steps.</li>
+  <li>Creates a Cloud SQL MySQL instance, with basic resources, a default database user and a random password.</li>
+  <li>Creates the Data Commons data management container as a Cloud Run job, with basic resources.</li>
+  <li>Creates a single instance of the Data Commons services container as a Cloud Run service, with basic resources. By default this uses the prebuilt image provided by Data Commons team; you will change this to your custom image in subsequent steps.</li>
+  <li>Stores all secrets (API keys and database passwords) in the <a href="https://cloud.google.com/secret-manager/docs/overview" target="_blank" rel="noopener">Cloud Secret Manager</a>.</li>
+  <li>Creates a URL for accessing your service in the browser.</li>
+</ul>
+<p>Follow the steps below to create and run a Terraform deployment.</p>
+<h3 id="configure-the-terraform-deployment">Configure the Terraform deployment</h3>
+<ol>
+  <li>From the root directory of the <code class="language-plaintext highlighter-rouge">website</code> repo, using your favorite editor, copy <code class="language-plaintext highlighter-rouge">deploy/terraform-custom-datacommons/modules/terraform.tfvars.sample</code> and save it as a new file <code class="language-plaintext highlighter-rouge">deploy/terraform-custom-datacommons/modules/terraform.tfvars</code>.</li>
+  <li>Edit the required variables to specify the relevant values. The <code class="language-plaintext highlighter-rouge">namespace</code> variable allows you uniquely identify the Data Commons deployment, in the case that you decide to set up <a href="#multiple">multiple instances</a>, e.g. development, staging, testing, production, etc. Since this is a development environment, you may want to have a suffix such as <code class="language-plaintext highlighter-rouge">-dev</code>.</li>
+</ol>
+<h4 id="optional" class="no_toc">Edit optional variables</h4>
+<p>All of the deployment options you can configure are listed in <a href="https://github.com/datacommonsorg/website/blob/master/deploy/terraform-custom-datacommons/modules/variables.tf" target="_blank" rel="noopener">deploy/terraform-custom-datacommons/modules/variables.tf</a>. We recommend you keep the default settings for most options at this point. However, you may want to override the following:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Option</th>
+      <th>Default</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">region</code></td>
+      <td><code class="language-plaintext highlighter-rouge">us-central1</code>, close to the base Data Commons data</td>
+      <td>Specifies where your services will be run and data will be served from. If you want to set this to a different value, for a list of supported regions, see Cloud SQL <a href="https://cloud.google.com/sql/docs/mysql/locations" target="_blank" rel="noopener">Manage instance locations</a>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">gcs_data_bucket_name</code></td>
+      <td><code><var>NAMESPACE</var>-datacommons-data-<span data-var="project">Your GCP project ID</span></code></td>
+      <td>Cloud Storage bucket name. You can override the <code class="language-plaintext highlighter-rouge">datacommons-data</code> portion of the name.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">gcs_data_bucket_location</code></td>
+      <td><code class="language-plaintext highlighter-rouge">US</code></td>
+      <td>Specifies where your uploaded data is stored.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">gcs_data_bucket_input_folder</code></td>
+      <td><code class="language-plaintext highlighter-rouge">input</code></td>
+      <td>The GCS folder to which you will upload your data and config files. If you have subfolders, you create these manually.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">gcs_data_bucket_output_folder</code></td>
+      <td><code class="language-plaintext highlighter-rouge">output</code></td>
+      <td>The GCS folder where NL embeddings will be stored.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">mysql_instance_name</code></td>
+      <td><code><var>NAMESPACE</var>-datacommons-mysql-instance</code></td>
+      <td>Cloud SQL instance name. You can override the <code class="language-plaintext highlighter-rouge">datacommons-mysql-instance</code> portion of the name.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">mysql_database_name</code></td>
+      <td><code class="language-plaintext highlighter-rouge">datacommons</code></td>
+      <td>The MySQL database managed by Cloud SQL.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">mysql_user</code></td>
+      <td><code class="language-plaintext highlighter-rouge">datacommons</code></td>
+      <td>The default user of the MySQL database.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">dc_web_service_image</code></td>
+      <td><code class="language-plaintext highlighter-rouge">gcr.io/datcom-ci/datacommons-services:stable</code></td>
+      <td>Specifies the image for the Docker services container. You will want to change this to a custom image once you have created it in <a href="#upload">Upload a custom Docker image</a>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">make_dc_web_service_public</code></td>
+      <td><code class="language-plaintext highlighter-rouge">true</code></td>
+      <td>If you intend to restrict access to your instance, set this to <code class="language-plaintext highlighter-rouge">false</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">disable_google_maps</code></td>
+      <td><code class="language-plaintext highlighter-rouge">false</code></td>
+      <td>If you want to disable showing Google Maps in the website, set this to <code class="language-plaintext highlighter-rouge">true</code>.</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">enable_mcp</code></td>
+      <td><code class="language-plaintext highlighter-rouge">true</code></td>
+      <td>If you want to disable the MCP server from running, set this to <code class="language-plaintext highlighter-rouge">false</code>.</td>
+    </tr>
+  </tbody>
+</table>
+<p>Other recommended settings for a production environment are provided in <a href="docs-custom-dc-launch-cloud.html#create-env">Launch your Data Commons</a>.</p>
+<p>To customize any option, <em>do not edit in place</em> in <code class="language-plaintext highlighter-rouge">variables.tf</code>. Instead, add the variable to the <code class="language-plaintext highlighter-rouge">terraform.tfvars</code> file and set it to the desired value. For example, if you wanted to set the <code class="language-plaintext highlighter-rouge">region</code> variable to <code class="language-plaintext highlighter-rouge">us-east1</code>, specify it as follows:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>region  = "us-east1"
+</code></pre></div></div>
+<h3 id="run-terraform">Run the Terraform deployment</h3>
+<ol>
+  <li>Open a terminal and navigate to the <code class="language-plaintext highlighter-rouge">website/deploy/terraform-custom-datacommons/modules</code> directory.</li>
+  <li>
+    <p>Initialize Terraform and validate the configuration:</p>
+    <div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code>terraform init
+terraform plan
+</code></pre></div>    </div>
+  </li>
+  <li>Review the plan for any possible configuration errors and fix them if needed.</li>
+  <li>
+    <p>Deploy the instance:</p>
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>terraform apply
+</code></pre></div>    </div>
+  </li>
+  <li>At the prompt asking you to confirm the actions before creating resources, type <code class="language-plaintext highlighter-rouge">yes</code> to proceed. It will take about 15 minutes to complete. You will see extensive output showing the progress of the deployment. You may want to take note of the names of the various services created.</li>
+  <li>To view the running application, which initially just serves the default “Custom Data Commons” UI with the base data, open the browser link listed in the <code class="language-plaintext highlighter-rouge">cloud_run_service_url</code> output, or see <a href="#view-app">View the running application</a> for more details. To run the application with your own data and/or custom build, continue with the rest of this page.</li>
+</ol>
+<h2 id="optional-set-common-variable-values-for-this-page">(Optional) Set common variable values for this page</h2>
+<p>If you would like to more easily copy and paste commands from this page, supply the values you’ve provided for Terraform for the following fields. The page will automatically populate all occurrences.</p>
+<p><label for="namespace">Data Commons namespace:</label>
+<input type="text" id="namespace" data-bind="namespace" placeholder="Your DC namespace" />
+<br />
+<label for="region">Region:</label>
+<input type="text" id="region" data-bind="region" placeholder="Your GCP region" /></p>
+<h2 id="manage-your-data">Manage your data</h2>
+<h3 id="data">Upload data files to Google Cloud Storage</h3>
+<blockquote>
+  <p><strong>Note</strong>: Before proceeding, make sure your data is in the correct format required by Data Commons, and you’ve written an accompanying config file. Please see <a href="docs-custom-dc-custom-data.html">Prepare and load your own data</a> for complete details.</p>
+</blockquote>
+<p>By default, the Terraform scripts create a Cloud Storage bucket called <code><span data-var="namespace">Your Data Commons namespace</span>-datacommons-data-<span data-var="project">Your GCP project ID</span></code>, with a top-level folder <code class="language-plaintext highlighter-rouge">input</code>. You upload your CSV, JSON, and MCF files to this folder. You can create subfolders of <code class="language-plaintext highlighter-rouge">input</code>, but remember to set <code class="language-plaintext highlighter-rouge">"includeInputSubdirs": true</code> in <code class="language-plaintext highlighter-rouge">config.json</code>.</p>
+<p>As you are iterating on changes to the files, you can re-upload them at any time, either overwriting existing files or creating new folders. If you want versioned snapshots, you can create new folders to store them. A simple strategy would be to move the older versions to other folders, and keep the latest versions in <code class="language-plaintext highlighter-rouge">input</code>, to avoid having to update configuration variables. If you prefer to simply incrementally update, you can simply overwrite files. Creating new versions of files is slower but safer. Overwriting files is faster but riskier.</p>
+<p>To upload data files:</p>
+<div class="gcp-tab-group">
+  <ul class="gcp-tab-headers">
+    <li class="active">Cloud Console</li>
+    <li>gcloud CLI</li>
+  </ul>
+  <div class="gcp-tab-content">
+      <div class="active">
+           <ol>
+        <li>Go to <a href="https://console.cloud.google.com/storage/browse" target="_blank" rel="noopener">https://console.cloud.google.com/storage/browse</a> for your service and select the Data Commons bucket that was created by the Terraform script.</li>
+        <li>Select the <b>input</b> folder.</li>
+        <li>Click <b>Upload Files</b>, and select the CSV files, MCF files, and <code>config.json</code> from your local file system.</li>
+        </ol>
+      </div>
+    <div>
+    <ol>
+         <li>Navigate to your local "input" directory where your source files are located.</li>
+         <li>Run the following command:
+             <pre>gcloud storage cp config.json [<var>PATH</var>/]*.csv  [<var>PATH</var>/]*.mcf gs://<var>BUCKET_NAME</var>/<var>input</var></pre>
+          <p>The path names are only required if you are using subdirectories to store your files.</p>
+        </li>
+      </ol>
+   </div>
+  </div>
+</div>
+<blockquote>
+  <p><strong>Note:</strong> Do not upload the local <code class="language-plaintext highlighter-rouge">datacommons</code> subdirectory or its files.</p>
+</blockquote>
+<p>Once you have uploaded the new data, you must <a href="#run-job">rerun the data management Cloud Run job</a> and <a href="#start-service">restart the services Cloud Run service</a>.</p>
+<h3 id="run-job">Run the data management container</h3>
+<p>By default, the Terraform scripts create and run a Google Run job called <code><span data-var="namespace">Your Data Commons namespace</span>-datacommons-data-job</code>. When you run the data management job, it converts CSV (and MCF) data into tables in the Cloud SQL database and generates embeddings in the <code class="language-plaintext highlighter-rouge">output</code> folder of the Cloud Storage bucket.</p>
+<p>Every time you upload new input files to Google Cloud Storage, you will need to rerun the job. You can simply run <code class="language-plaintext highlighter-rouge">terraform apply</code> again, or use any of the other methods described below.</p>
+<div class="gcp-tab-group">
+  <ul class="gcp-tab-headers">
+    <li class="active">Cloud Console</li>
+    <li>gcloud CLI</li>
+  </ul>
+  <div class="gcp-tab-content">
+      <div class="active">
+           <ol>
+           <li>Go to <a href="https://console.cloud.google.com/run/jobs" target="_blank" rel="noopener">https://console.cloud.google.com/run/jobs</a> for your project.</li>
+        <li>From the list of jobs, select the job created by the Terraform script. </li>
+      <li>Click <b>Execute</b>. It will take several minutes for the job to run. </li>
+        </ol>
+      </div>
+    <div>
+    <p>From any local directory, run the following command:
+           <pre>gcloud run jobs execute <var>JOB_NAME</var> --region <span data-var="region">us-central1</span></pre>
+  </p>
+      </div>
+      </div>
+</div>
+<p>When it completes, to verify that the data has been loaded correctly, see <a href="#inspect-sql">Inspect the Cloud SQL database</a>. Then <a href="#start-service">restart the services Cloud Run service</a>.</p>
+<h4 id="schema-update-mode" class="no_toc">(Optional) Run the data management Cloud Run job in schema update mode</h4>
+<p>If you have tried to start a container, and have received a <code class="language-plaintext highlighter-rouge">SQL check failed</code> error, this indicates that a database schema update is needed. You need to restart the data management container, and you can specify an additional, optional, flag, <code class="language-plaintext highlighter-rouge">DATA_RUN_MODE=schemaupdate</code>. This mode updates the database schema without re-importing data or re-building natural language embeddings. This is the quickest way to resolve a SQL check failed error during services container startup.</p>
+<div class="gcp-tab-group">
+  <ul class="gcp-tab-headers">
+    <li class="active">Cloud Console</li>
+    <li>gcloud CLI</li>
+  </ul>
+  <div class="gcp-tab-content">
+      <div class="active">
+           <ol>
+           <li> Go to <a href="https://console.cloud.google.com/run/jobs" target="_blank" rel="noopener">https://console.cloud.google.com/run/jobs</a> for your project.</li>
+             <li>From the list of jobs, select the job created by the Terraform script.</li>
+            <li>Select <b>Execute</b> &gt; <b>Execute with overrides</b> and click <b>Add variable</b> to set a new variable with name <code>DATA_RUN_MODE</code> and value <code>schemaupdate</code>.</li>
+            <li>Click <b>Execute</b>. It will take several minutes for the job to run. </li>
+        </ol>
+      </div>
+    <div>
+   <p>From any local directory, run the following command:
+            <pre>gcloud run jobs execute <var>JOB_NAME</var> --update-env-vars DATA_RUN_MODE=schemaupdate --region <span data-var="region">us-central1</span></pre>
+         </p>
+   </div>
+  </div>
+</div>
+<h3 id="inspect-sql">Inspect the Cloud SQL database</h3>
+<p>By default, the Terraform scripts create a Cloud SQL instance called <code><span data-var="project">Your GCP project ID</span>:us-central1:<span data-var="namespace">Your DC namespace</span>-datacommons-mysql-instance</code>, with a database named <code class="language-plaintext highlighter-rouge">datacommons</code>, and a default user with admin permissions called <code class="language-plaintext highlighter-rouge">datacommons</code>.</p>
+<p>Before you can inspect the database, you need to retrieve the password created by the Terraform scripts:</p>
+<ol>
+  <li>Go to <a href="https://console.cloud.google.com/security/secret-manager" target="_blank" rel="noopener">https://console.cloud.google.com/security/secret-manager</a> for your project and in the list of secrets, select <code><span data-var="namespace">Your DC namespace</span>-datacommons-mysql-password</code>.</li>
+  <li>Click the <strong>Versions</strong> tab, and select <strong>Actions &gt; View secret value</strong>. Record the password.</li>
+</ol>
+<p>To view the tables:</p>
+<ol>
+  <li>Go to <a href="https://console.cloud.google.com/sql/instances" target="_blank" rel="noopener">https://console.cloud.google.com/sql/instances</a> for your project.</li>
+  <li>Select the instance created by the Terraform script.</li>
+  <li>In the left panel, select <strong>Cloud SQL Studio</strong>.</li>
+  <li>In the <strong>Sign in to SQL Studio</strong> page, from the <strong>Database</strong> field, select the database created by the Terraform script.</li>
+  <li>In the <strong>User</strong> field, select the user created by the Terraform script.</li>
+  <li>In the <strong>Password</strong> field, enter the password you have retrieved from the Cloud Secret Manager.</li>
+  <li>In the left Explorer pane that appears, expand the <strong>Databases</strong> icon, your database name, and <strong>Tables</strong>. The table of interest is <strong>observations</strong>. You can see column names and other metadata.</li>
+  <li>To view the actual data, in the main window, click <strong>New SQL Editor tab</strong>. This opens an environment in which you can enter and run SQL queries.</li>
+  <li>
+    <p>Enter a query and click <strong>Run</strong>. For example, for the sample OECD data, if you do <code class="language-plaintext highlighter-rouge">select * from observations limit 10;</code>, you should see output like this:</p>
+    <p><img src="https://docs.datacommons.org/assets/images/custom_dc/customdc_screenshot6.png" alt="screenshot_sqlite" height="400" /></p>
+  </li>
+</ol>
+<p>If you don’t see any data, go to <a href="https://console.cloud.google.com/run/jobs" target="_blank" rel="noopener">https://console.cloud.google.com/run/jobs</a> for your project, select
+the job you ran in the previous step, and click the <strong>Logs</strong> tab to look for errors.</p>
+<h2 id="view-app">View your running application</h2>
+<p>If this is the first time you are viewing the default image with your data, restart the service by running <code class="language-plaintext highlighter-rouge">terraform apply</code> again. If you want to change the image, see <a href="#image">(Re)start the container with a new image</a>.</p>
+<p>The URL for your service is in the form <code>https://<span data-var="namespace">Your DC namespace</span>-datacommons-web-service-<var>XXXXX</var>.<span data-var="region">us-central1</span>.run.app</code>. To get the exact URL:</p>
+<ol>
+  <li>Go to the <a href="https://console.cloud.google.com/run/services" target="_blank" rel="noopener">https://console.cloud.google.com/run/services</a> page for your project.</li>
+  <li>From the list of services, click the link the service created by the Terraform script. The app URL appears at the top of the page. If the service is running, the URL will be a clickable link. When you click on it, it should open in in another browser window or tab.</li>
+</ol>
+<p>If the link is not clickable and the service is not running, go back to the Console Cloud Run page, click the  <strong>Logs</strong> tab and look for errors. Also check the output of your <code class="language-plaintext highlighter-rouge">terraform apply</code> run.</p>
+<h2 id="service">Manage your service</h2>
+<p>By default, the Terraform scripts create a Cloud Run service named <code><span data-var="namespace">Your DC namespace</span>-datacommons-web-service</code>.</p>
+<p>You need to restart the service every time you do any of the following:</p>
+<ul>
+  <li>(Re)run the <a href="#run-job">data management job</a> to process new data: see <a href="#start-service">Restart the services container</a></li>
+  <li>Add or change service environment variables: see <a href="#start-service">Restart the services container</a></li>
+  <li>Pick up a newly released prebuilt image: see <a href="#start-service">Restart the services container</a></li>
+  <li>(Re)build a <a href="docs-custom-dc-image.html#build-repo">custom image</a>: see <a href="#image">Restart the container with a new image</a></li>
+</ul>
+<h3 id="start-service">Start/restart the services container</h3>
+<p>By default, the Terraform scripts create a service using the prebuilt Data Commons services image, <code class="language-plaintext highlighter-rouge">gcr.io/datcom-ci/datacommons-services:stable</code>.</p>
+<p>If you are not making any changes to the image used in the container, you can just run <code class="language-plaintext highlighter-rouge">terraform apply</code> every time to restart. For example, if you are just setting service environment variables, you can add them to your <code class="language-plaintext highlighter-rouge">terraform.tfvars</code> file and rerun <code class="language-plaintext highlighter-rouge">terraform apply</code>.</p>
+<p>Alternatively, you can use the following procedure.</p>
+<div class="gcp-tab-group">
+  <ul class="gcp-tab-headers">
+  <li class="active">Cloud Console</li>
+  <li>gcloud CLI</li>
+  </ul>
+  <div class="gcp-tab-content">
+   <div class="active">
+      <ol>
+        <li>Go to the <a href="https://console.cloud.google.com/run/services" target="_blank" rel="noopener">https://console.cloud.google.com/run/services</a> page for your project.</li>
+        <li>From the list of services, click the link of the service created by the Terraform scripts.</li>
+        <li>Click <b>Edit &amp; Deploy Revision</b>.</li>
+        <li>Optionally, make any necessary changes to the service that do not involve changing the container image URL. For example, to add or change an environment variable, click <b>Variables &amp; Secrets</b> and <b>Add variable</b>.</li>
+        <li>Click <b>Deploy</b>. It will take several minutes for the service to start. </li>
+     </ol>
+  </div>
+  <div><p>From any local directory, run the following command:
+      <pre>gcloud run deploy <var>SERVICE_NAME</var> --image gcr.io/datcom-ci/datacommons-services:stable --region <span data-var="region">us-central1</span> [<var>OTHER_OPTIONS...</var>]</pre>
+      You can specify any options as flags (see the <a href="https://docs.cloud.google.com/sdk/gcloud/reference/run/deploy" target="_blank" rel="noopener">gcloud deploy reference documentation</a>). For example, to add or change an environment variable, use <code>--set-env-vars</code>.
+      </p>
+  </div>
+</div>
+</div>
+<h4 id="image">(Re)start the container with a new image</h4>
+<p>If you want to switch the prebuilt image or use a custom image, use the following procedure. To use a newly built custom image, you must first <a href="#upload">upload the image to the Artifact Registry</a> before performing this procedure.</p>
+<div class="gcp-tab-group">
+  <ul class="gcp-tab-headers">
+  <li class="active">Terraform (recommended)</li>
+  <li>Cloud Console</li>
+  <li>gcloud CLI</li>
+  </ul>
+  <div class="gcp-tab-content">
+  <div class="active">
+    <ol><li>Open the file <code>website/deploy/terraform-custom-datacommons/modules/terraform.tfvars</code> and add the following line:
+    <pre>dc_web_service_image = "<var>CONTAINER_IMAGE_URL</var>"</pre>
+    The container image URL is the name of a <a href="docs-custom-dc-image.html#prebuilt">prebuilt image</a>, or the package name of a container you have <a href="#upload">uploaded to the Artifact Registry</a>.</li>
+    <li>Optionally, add any other variables you want to change to <code>terraform.tfvars</code>.</li>
+  <li>From the <code>modules</code> directory, run <code>terraform apply</code>.</li>
+  </ol>
+  </div>
+  <div>
+    <ol>
+      <li>Go to the <a href="https://console.cloud.google.com/run/services" target="_blank" rel="noopener">https://console.cloud.google.com/run/services</a> page for your project.</li>
+      <li>From the list of services, click the link of the service created by the Terraform scripts.</li>
+      <li>Click <b>Edit &amp; Deploy Revision</b>.</li>
+      <li>Under <b>Container image URL</b>, click <b>Select</b>.</li>
+      <li>In the <b>Select container image from Artifact Registry</b> pane, do either of the following:
+          <ul>
+            <li>To select an image you have <a href="#upload">uploaded to the Artifact Registry</a>: <p>Expand your artifact repo, expand the package name, and select an image/tag that you specified when you built the image.</p></li>
+            <li>To select a prebuilt Data Commons image: 
+              <ol>
+                <li>Click <b>Change project</b>.</li>
+                <li>In the search bar, enter <code>datcom-ci</code> and click on the link that appears.</li>
+                <li>Expand <b>gcr.io/datcom-ci</b> and <b>datacommons-services</b>.</li>
+                <li>Select the most recent image with the label <b>stable</b>.</li>
+              </ol>
+            </li>
+          </ul>
+        </li>
+          <li>Optionally, make any other changes you want to the service.</li>
+        <li>Click <b>Deploy</b>. It will take several minutes for the service to start. </li>
+      </ol>
+    </div>
+    <div><p>From any local directory, run the following command:
+      <pre>gcloud run deploy <var>SERVICE_NAME</var> --image <var>CONTAINER_IMAGE_URL</var> --region <span data-var="region">us-central1</span> [<var>OTHER_OPTIONS...</var>]</pre>
+      The container image URL is the name of a <a href="docs-custom-dc-image.html#prebuilt">prebuilt image</a>, or the package name of a container you have <a href="#upload">uploaded to the Artifact Registry</a>.</p>
+     &lt;/p&gt;
+    </div>
+  </div>
+</div>
+<h3 id="upload">Upload a custom Docker image to the Artifact Registry</h3>
+<p>When you ran the <a href="#registry">create artifact registry script</a>, it created a repository called <code><span data-var="project">Your GCP project ID</span>-artifacts</code>. If you are using a <a href="docs-custom-dc-image.html#build-repo">custom-built Docker service image</a>, you need to upload it to the Google Cloud Artifact Registry repository, where it will be picked up by the Cloud Run Docker services container.</p>
+<p>Any time you make changes to the website and want to deploy your changes to the cloud, you need to rerun this procedure.</p>
+<div class="gcp-tab-group">
+  <ul class="gcp-tab-headers">
+    <li class="active">Bash script</li>
+    <li>Docker commands</li>
+  </ul>
+  <div class="gcp-tab-content">
+   <div class="active">
+   To upload an already built image:
+    <pre>./run_cdc_dev_docker.sh --actions upload --image <var>SOURCE_IMAGE_NAME</var>:<var>SOURCE_IMAGE_TAG</var> [--package <var>TARGET_IMAGE_NAME</var>:<var>TARGET_IMAGE_TAG</var>]</pre>
+   To build a new image and and upload it:
+   <pre>./run_cdc_dev_docker.sh --actions build_upload --image <var>IMAGE_NAME</var>:<var>IMAGE_TAG</var> [--package <var>TARGET_IMAGE_NAME</var>:<var>TARGET_IMAGE_TAG</var>]</pre>
+   If you don't specify the <code>--package</code> option, the package name and tag will be the same as the source image.
+   </div>
+    <div><ol><li>Build a local version of the Docker image, following the procedure in <a href="docs-custom-dc-image.html#build-repo">Build a local image</a>.</li>
+      <li>Generate credentials for the Docker package: 
+    <pre>gcloud auth configure-docker <span data-var="region">us-central1</span>-docker.pkg.dev</pre></li>
+   <li>Create a package from the source image you created in step 1:
+    <pre>docker tag <var>SOURCE_IMAGE_NAME</var>:<var>SOURCE_IMAGE_TAG</var> \
+   <var>REGION</var>-docker.pkg.dev/<var>PROJECT_ID</var>/<var>ARTIFACT_REPO</var>/<var>TARGET_IMAGE_NAME</var>:<var>TARGET_IMAGE_TAG</var></pre>
+   The artifact repo is <code><span data-var="project">Your GCP project ID</span>-artifacts</code>.</li>
+   <li>Push the image to the registry:
+   <pre>docker push <var>CONTAINER_IMAGE_URL</var></pre>
+    The container image URL is the full name of the package you created in the previous step, including the tag. For example: `us-central1-docker-pkg.dev/myproject/myrepo/datacommons:latest`.</li>
+  </ol>
+   </div>
+  </div>
+</div>
+<ul>
+  <li>The target image name and tag can be the same as the source or different.</li>
+  <li>Docker package names must be in the format <code><span data-var="region">us-central1</span>-docker-pkg.dev</code>. The default region in the Terraform scripts is <code class="language-plaintext highlighter-rouge">us-central1</code>.</li>
+</ul>
+<blockquote>
+  <p>Tip: We suggest you name and tag your image the same for every release, and let the Artifact Registry manage versioning. This way you won’t have to continually update your Terraform configuration to a new name every time you upload a new build.</p>
+</blockquote>
+<p>It will take several minutes to upload.</p>
+<p>To deploy the new image, <a href="#image">restart the web services Cloud Run service</a> to pick it up.</p>
+<h4 id="verify-the-upload">Verify the upload</h4>
+<p>When the push completes, verify that the container has been uploaded in the Cloud Console:</p>
+<ol>
+  <li>Go to <a href="https://console.cloud.google.com/artifacts" target="_blank" rel="noopener">https://console.cloud.google.com/artifacts</a> for your project.</li>
+  <li>In the list of repositories, click on <code><span data-var="project">Your GCP project ID</span>-artifacts</code>. You should see your image in the list. You can click through to view revisions and tags.</li>
+</ol>
+<h2 id="instructions">Optional: Provide custom MCP instructions files</h2>
+<p>As described in <a href="docs-custom-dc-mcp.html#instructions">Provide custom instructions for the server</a>, you can upload custom instructions files to Google Cloud Storage, that will be loaded by the MCP server when it is restarted.</p>
+<p>Before running this procedure, please see <a href="docs-custom-dc-mcp.html#structure">Required directory structure</a>, download the default Markdown instruction file(s) you want to customize from <a href="https://github.com/datacommonsorg/agent-toolkit/blob/main/packages/datacommons-mcp/datacommons_mcp/instructions/tools" target="_blank" rel="noopener">https://github.com/datacommonsorg/agent-toolkit/blob/main/packages/datacommons-mcp/datacommons_mcp/instructions/tools</a>, and make your edits to the files locally.</p>
+<div class="gcp-tab-group">
+  <ul class="gcp-tab-headers">
+  <li class="active">Cloud Console</li>
+  <li>gcloud CLI</li>
+  </ul>
+  <div class="gcp-tab-content">
+   <div class="active">
+   <p>Step 1: Upload your files to Google Cloud Storage:
+      <ol>
+        <li>Go to <a href="https://console.cloud.google.com/storage/browse" target="_blank" rel="noopener">https://console.cloud.google.com/storage/browse</a> for your service and select the <a href="#data">Data Commons bucket</a> that was created by the Terraform script.</li>
+        <li>Click <b>Create folder</b>.</li>
+        <li>In the <b>Create folder</b> dialog, provide a name for the folder. It can be anything you want; for example, `mcp_instructions`.</li>
+        <li>Click on the link of the new folder you just created, and click <b>Create folder</b> again.</li>
+        <li>In the <b>Create folder</b> dialog, name the new folder <code>tools</code>.</li>
+        <li>Click on the link of the <b>tools</b> folder.</li>
+        <li>Click <b>Upload files</b> and select any of the customized <code><var>TOOL_NAME</var>.md</code> file you want to upload.</li>
+     </ol>
+     </p>
+     <p>Step 2: Set the environment variable and restart the Cloud Run service:
+    <ol>
+        <li>Go to the <a href="https://console.cloud.google.com/run/services" target="_blank" rel="noopener">https://console.cloud.google.com/run/services</a> page for your project.</li>
+        <li>From the list of services, click the link of the service created by the Terraform scripts.</li>
+        <li>Click <b>Edit &amp; Deploy Revision</b> and select the <b>Variables &amp; Secrets</b> tab.</li>
+        <li>Click <b>Add variable</b>.</li>
+        <li>Add a new variable as follows:
+        <ul><li><b>name</b>: <code>DC_INSTRUCTIONS_DIR</code></li>
+        <li><b>value</b>: The GCS path to your instructions directory, in the form <code>gs://<var>GCS_BUCKET</var>/<var>INSTRUCTIONS_FOLDER</var></code></li></ul></li>
+        <li>Click <b>Deploy</b>. It will take several minutes for the service to start.</li>
+     </ol>
+     </p>
+  </div>
+  <div>
+  <p>
+  Step 1: Upload your files to Google Cloud Storage:
+   <ol>
+         <li>Navigate to a local directory where your customized Markdown files are stored, e.g. <code>website/instructions/tools/</code>.</li>
+         <li>Run the following command:
+             <pre>gcloud storage cp *.md gs://<var>BUCKET_NAME</var>/<var>INSTRUCTIONS_FOLDER</var>/tools/</pre>
+          The instructions folder can be any name you want.
+        </li>
+      </ol>
+      </p>
+  <p>Step 2: Set the environment variable and restart the Cloud Run service:</p>
+  <p>From any local directory, run the following command:
+      <pre>gcloud run deploy <var>SERVICE_NAME</var> --image <var>CONTAINER_IMAGE_URL</var> --set-env-vars DC_INSTRUCTIONS_DIR=gs://<var>GCS_BUCKET</var>/<var>INSTRUCTIONS_FOLDER</var> --region <span data-var="region">us-central1</span></pre>
+      <ul>
+      <li>The container image URL is a prebuilt Data Commons image, or a custom image you have previously uploaded to the artifact registry.</li>
+      <li>The instructions folder is the one you created in the previous step, specified in the form <code>gs://<var>GCS_BUCKET</var>/<var>INSTRUCTIONS_FOLDER</var></code>.</li>
+      </ul>
+      </p>
+  </div>
+</div>
+</div>
+<h2 id="mcp">Connect an AI agent to the MCP server</h2>
+<p>You can use any AI agent to connect to the MCP server. The MCP server is addressable at any hostname plus the <code class="language-plaintext highlighter-rouge">/mcp</code> path. You can use the internal Cloud Run service app name during development. Your users would use the public domain name you <a href="docs-custom-dc-launch-cloud.html#serve">configure for your website</a>.</p>
+<p>To connect an AI agent to the Cloud Run service app:</p>
+<ol>
+  <li>Obtain the <a href="#view-app">app URL</a> for your service.</li>
+  <li>In the configuration for the agent/client, specify the HTTP URL as the hostname for your service + <code class="language-plaintext highlighter-rouge">mcp</code> path. For example, for Google Antigravity, you would add this to the <code class="language-plaintext highlighter-rouge">~/.gemini/config/mcp_config.json</code> file:
+    <pre>
+ {
+   "mcpServers": {
+     "<var>SERVER_NAME</var>": {
+       "serverUrl": "<var>APP_URL</var>/mcp"
+     }
+   }
+ }
+</pre>
+    <p>The server name can be anything you want, for example, <code class="language-plaintext highlighter-rouge">datacommons-mcp-custom</code>.</p>
+  </li>
+  <li>Run the agent as usual.</li>
+</ol>
+<h2 id="update-terraform">Update your Terraform deployment</h2>
+<p>If you want to continue to use Terraform to deploy changes to your service, do the following:</p>
+<ol>
+  <li>Add your updated variables in the <code class="language-plaintext highlighter-rouge">terraform.tfvars</code> file.</li>
+  <li><a href="#gen-creds">Authenticate to GCP</a>.</li>
+  <li>Run all the Terraform commands as listed in <a href="#run-terraform">Run the Terraform deployment</a>.</li>
+</ol>
+<blockquote>
+  <p><strong>Note:</strong> Whenever you make future updates to your deployments, we recommend using Terraform to do so. If you use the Cloud Console or gcloud to make updates and try to run Terraform again, it will override any changes you have made outside of Terraform. For options that are available as variables in the Data Commons <code class="language-plaintext highlighter-rouge">variables.tf</code>, you must sync your <code class="language-plaintext highlighter-rouge">terraform.tfvars</code> options to the same values you have set outside Terraform before running Terraform commands again. If you use the Cloud Console or gcloud to configure options that are not available as Data Commons variables, you <em>must not</em> run Terraform again.</p>
+</blockquote>
+<p>If you intend to deploy several Google Cloud instances, see the next section for a recommended way of using Terraform to do this.</p>
+<h2 id="multiple">Manage multiple Terraform deployments</h2>
+<p>If you would like to create multiple Terraform deployments, for example, development, staging, and production, you can easily do so using Terraform Workspaces and multiple <code class="language-plaintext highlighter-rouge">tfvars</code> configuration files. You can run the deployments in different projects, or run them in the same project using namespaces to keep them separate.</p>
+<p>To create additional deployments:</p>
+<ol>
+  <li>In the <code class="language-plaintext highlighter-rouge">website/deploy/terraform-custom-datacommons/modules</code> directory, make a copy of the <code class="language-plaintext highlighter-rouge">terraform.tfvars</code> and name it to something different that indicates its purpose, for example:
+    <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>cp terraform.tfvars terraform_prod.tfvars
+</code></pre></div>    </div>
+    <blockquote>
+      <p>Tip: You may wish to rename the original <code class="language-plaintext highlighter-rouge">terraform.tfvars</code> to something more descriptive as well.</p>
+    </blockquote>
+  </li>
+  <li>Do any of the following:
+    <ul>
+      <li>If you intend to run the new deployment in a different GCP project, edit the <code class="language-plaintext highlighter-rouge">project</code> variable and specify the project ID.</li>
+      <li>If you intend to run the new deployment in the same GCP project, edit the <code class="language-plaintext highlighter-rouge">namespace</code> variable to name it according to the environment you are creating, e.g. <code class="language-plaintext highlighter-rouge">-prod</code>. When you run the deployment, all created services will use the new namespace.</li>
+    </ul>
+  </li>
+  <li>Add any relevant variables you want to change to the file, as described in <a href="#optional">Edit optional variables</a>. For example, for a production environment, you may want to increase the number of service replicas, add a caching layer, and so on. (See <a href="docs-custom-dc-launch-cloud.html">Launch on Cloud</a> for more details.)</li>
+  <li>Add a new workspace for each environment you want:
+    <pre>terraform workspace new <var>WORKSPACE_NAME</var></pre>
+    <p>This creates an empty workspace with no configuration attached to it.</p>
+  </li>
+  <li>When you are ready to actually run the deployment, switch to the desired workspace, and attach the relevant configuration to it:
+    <pre>
+terraform workspace select <var>WORKSPACE_NAME</var>
+terraform plan -var-file=<var>FILE_NAME</var>
+</pre>
+  </li>
+  <li>When you are ready to run the deployment, specify the configuration file again:
+    <pre>terraform apply -var-file=<var>FILE_NAME</var></pre>
+  </li>
+</ol>
+          </div>
+          <div style="text-align:center" id="metadata">
+            <p>
+             Page last updated: November 16, 2026 &#8226; <a target="_blank" href="https://docs.google.com/forms/d/e/1FAIpQLSf23mC17idzIpzg6v4frCh8iWTl9dxeb4iSTVgo0WiBvnv5ZA/viewform?usp=pp_url&amp;entry.871991796=/custom_dc/deploy_cloud.html" target="_blank" rel="noopener">
+              Send feedback about this page
+              </a>
+            </p>
+          </div></div></div>
+          <div class="ip ip-right" data-side="right" data-title="On this page"><script>document.write(AppShell.navHtml("On this page", [["System overview", "#system-overview"], ["Prerequisites", "#prerequisites"], ["(Optional) Set your project ID as a variable value for this page", "#optional-set-your-project-id-as-a-variable-value-for-this-page"], ["Generate credentials for Google Cloud authentication", "#gen-creds"], ["One-time setup: Enable APIs", "#one-time-setup-enable-apis"], ["One-time setup: Create a Google Cloud Artifact Registry repository for custom builds", "#registry"], ["Configure and run a Terraform deployment", "#terraform", [["Configure the Terraform deployment", "#configure-the-terraform-deployment"], ["Run the Terraform deployment", "#run-terraform"]]], ["(Optional) Set common variable values for this page", "#optional-set-common-variable-values-for-this-page"], ["Manage your data", "#manage-your-data", [["Upload data files to Google Cloud Storage", "#data"], ["Run the data management container", "#run-job"], ["Inspect the Cloud SQL database", "#inspect-sql"]]], ["View your running application", "#view-app"], ["Manage your service", "#service", [["Start/restart the services container", "#start-service"], ["Upload a custom Docker image to the Artifact Registry", "#upload"]]], ["Optional: Provide custom MCP instructions files", "#instructions"], ["Connect an AI agent to the MCP server", "#mcp"], ["Update your Terraform deployment", "#update-terraform"], ["Manage multiple Terraform deployments", "#multiple"]], { open: true }))</script></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const L = {"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"chevron-left":[["path",{"d":"m15 18-6-6 6-6"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-up":[["path",{"d":"m18 15-6-6-6 6"}]],"arrow-left":[["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-down":[["path",{"d":"M12 5v14"}],["path",{"d":"m19 12-7 7-7-7"}]],"compass":[["path",{"d":"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"}],["circle",{"cx":"12","cy":"12","r":"10"}]],"notebook-pen":[["path",{"d":"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{"d":"M2 6h4"}],["path",{"d":"M2 10h4"}],["path",{"d":"M2 14h4"}],["path",{"d":"M2 18h4"}],["path",{"d":"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]],"audio-lines":[["path",{"d":"M2 10v3"}],["path",{"d":"M6 6v11"}],["path",{"d":"M10 3v18"}],["path",{"d":"M14 8v7"}],["path",{"d":"M18 5v13"}],["path",{"d":"M22 10v3"}]],"film":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M7 3v18"}],["path",{"d":"M3 7.5h4"}],["path",{"d":"M3 12h18"}],["path",{"d":"M3 16.5h4"}],["path",{"d":"M17 3v18"}],["path",{"d":"M17 7.5h4"}],["path",{"d":"M17 16.5h4"}]],"shapes":[["path",{"d":"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"}],["rect",{"x":"3","y":"14","width":"7","height":"7","rx":"1"}],["circle",{"cx":"17.5","cy":"17.5","r":"3.5"}]],"monitor-play":[["path",{"d":"M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"}],["path",{"d":"M12 17v4"}],["path",{"d":"M8 21h8"}],["rect",{"x":"2","y":"3","width":"20","height":"14","rx":"2"}]],"paperclip":[["path",{"d":"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"}]],"video":[["path",{"d":"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"}],["rect",{"x":"2","y":"6","width":"14","height":"12","rx":"2"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"thumbs-up":[["path",{"d":"M7 10v12"}],["path",{"d":"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"}]],"thumbs-down":[["path",{"d":"M17 14V2"}],["path",{"d":"M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"sliders-horizontal":[["line",{"x1":"21","x2":"14","y1":"4","y2":"4"}],["line",{"x1":"10","x2":"3","y1":"4","y2":"4"}],["line",{"x1":"21","x2":"12","y1":"12","y2":"12"}],["line",{"x1":"8","x2":"3","y1":"12","y2":"12"}],["line",{"x1":"21","x2":"16","y1":"20","y2":"20"}],["line",{"x1":"12","x2":"3","y1":"20","y2":"20"}],["line",{"x1":"14","x2":"14","y1":"2","y2":"6"}],["line",{"x1":"8","x2":"8","y1":"10","y2":"14"}],["line",{"x1":"16","x2":"16","y1":"18","y2":"22"}]],"clapperboard":[["path",{"d":"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"}],["path",{"d":"m6.2 5.3 3.1 3.9"}],["path",{"d":"m12.4 3.4 3.1 4"}],["path",{"d":"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"}]],"user":[["path",{"d":"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"}],["circle",{"cx":"12","cy":"7","r":"4"}]],"messages-square":[["path",{"d":"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"}],["path",{"d":"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"}]],"database":[["ellipse",{"cx":"12","cy":"5","rx":"9","ry":"3"}],["path",{"d":"M3 5V19A9 3 0 0 0 21 19V5"}],["path",{"d":"M3 12A9 3 0 0 0 21 12"}]],"table":[["path",{"d":"M12 3v18"}],["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M3 9h18"}],["path",{"d":"M3 15h18"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"at-sign":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"}]],"sparkles":[["path",{"d":"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"}],["path",{"d":"M20 3v4"}],["path",{"d":"M22 5h-4"}],["path",{"d":"M4 17v2"}],["path",{"d":"M5 18H3"}]],"volume-2":[["path",{"d":"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"}],["path",{"d":"M16 9a5 5 0 0 1 0 6"}],["path",{"d":"M19.364 18.364a9 9 0 0 0 0-12.728"}]],"square-play":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"m9 8 6 4-6 4Z"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]]};
+const lu = (n, s = 16) => `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${L[n].map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')}</svg>`;
+L['book-open'] = [['path', { d: 'M12 7v14' }], ['path', { d: 'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z' }]];
+const UI = window.NYSGPT.ui;
+Object.assign(L, Object.fromEntries(Object.entries(UI).filter(([k]) => !L[k])));
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = lu(el.dataset.icon, 24); });
+document.querySelectorAll('[data-icon18]').forEach(el => { el.innerHTML = lu(el.dataset.icon18, 18); });
+const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const reflowed = () => {  };
+
+
+/* ── LeftSidePanel (the Lab's): the menu row opens it, the x and the corner tab close it, the grip resizes it (300–640px, kept; a double click resets) ── */
+const savedW = +localStorage.getItem('lab-ls-w'); if (savedW) $('ls-wrap').style.setProperty('--lsw', savedW + 'px');
+let lsTab = localStorage.getItem('ls-tab') || 'glossary', glOpen = new Set();
+const DICT = [];
+function setCp(on) { $('ls-wrap').classList.toggle('open', on); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', on && r.dataset.lsp === lsTab)); setTimeout(reflowed, 520); }
+function lsShow(tab) { lsTab = tab; localStorage.setItem('ls-tab', tab); document.querySelectorAll('[data-lt]').forEach(b => b.classList.toggle('on', b.dataset.lt === tab)); document.querySelectorAll('[data-lp]').forEach(p => { p.hidden = p.dataset.lp !== tab; }); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', $('ls-wrap').classList.contains('open') && r.dataset.lsp === tab)); }
+function glRender(hit) {
+  const q = $('gl-q').value.trim().toLowerCase(), G = (window.GLOSSARY || []).filter(g => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+  const groups = [...new Set(G.map(g => g.group))];
+  $('gl-list').innerHTML = G.length ? groups.map(gr => `<p class="lx-group">${esc(gr)}</p>` + G.filter(g => g.group === gr).map(g => { const o = glOpen.has(g.term) || !!q; return `<div class="gl-item${hit === g.term ? ' hit' : ''}" data-gt="${esc(g.term)}"><button type="button" class="gl-term" aria-expanded="${o}">${esc(g.term)}${g.proposed ? '<span class="gl-tag">Proposed</span>' : ''}<span class="pm">${o ? '−' : '+'}</span></button>${o ? `<p class="gl-def">${esc(g.def)}</p>` : ''}</div>`; }).join('')).join('') : '<p class="lx-none">No terms match.</p>';
+}
+function dxRender() {
+  const q = $('dx-q').value.trim().toLowerCase(), F = DICT.filter(x => !q || (x.f + ' ' + x.d + ' ' + x.t).toLowerCase().includes(q)), ts = [...new Set(F.map(x => x.t))];
+  $('dx-list').innerHTML = DICT.length ? (F.length ? ts.map(t => `<p class="lx-group">${esc(t)}</p>` + F.filter(x => x.t === t).map(x => `<div class="dx-f"><b>${esc(x.f)}</b><p>${esc(x.d)}</p></div>`).join('')).join('') : '<p class="lx-none">No fields match.</p>') : '<p class="lx-none">This page has no tables.</p>';
+}
+function define(term) { glOpen.add(term); $('gl-q').value = ''; lsShow('glossary'); glRender(term); setCp(true); setTimeout(() => document.querySelector(`[data-gt="${CSS.escape(term)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); }
+$('gl-list').addEventListener('click', e => { const b = e.target.closest('.gl-term'); if (!b) return; const t = b.parentElement.dataset.gt; glOpen.has(t) ? glOpen.delete(t) : glOpen.add(t); glRender(); });
+$('gl-q').addEventListener('input', () => glRender()); $('dx-q').addEventListener('input', dxRender);
+document.querySelectorAll('[data-lt]').forEach(b => b.addEventListener('click', () => lsShow(b.dataset.lt)));
+document.addEventListener('click', e => { const d = e.target.closest('[data-term]'); if (d) { e.preventDefault(); define(d.dataset.term); } });
+document.querySelectorAll('[data-term]').forEach(d => { d.classList.add('def'); d.title = 'Click to define'; d.insertAdjacentHTML('afterbegin', lu('book-open', 14)); });
+glRender(); dxRender(); lsShow(lsTab);
+$('cp-x').addEventListener('click', () => setCp(false));
+{ const h = $('ls-handle'), shell = document.querySelector('.shell'), wrap = $('ls-wrap');
+  const to = x => { const w = Math.round(Math.max(300, Math.min(640, x - $('ls-panel').getBoundingClientRect().left))); wrap.style.setProperty('--lsw', w + 'px'); };
+  h.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); h.setPointerCapture(e.pointerId); shell.classList.add('ls-drag'); });
+  h.addEventListener('pointermove', e => { if (h.hasPointerCapture(e.pointerId)) to(e.clientX); });
+  const stop = () => { if (!shell.classList.contains('ls-drag')) return; shell.classList.remove('ls-drag'); localStorage.setItem('lab-ls-w', parseInt(getComputedStyle(wrap).getPropertyValue('--lsw')) || 400); reflowed(); };
+  h.addEventListener('pointerup', stop); h.addEventListener('lostpointercapture', stop);
+  h.addEventListener('dblclick', () => { wrap.style.removeProperty('--lsw'); localStorage.removeItem('lab-ls-w'); });
+  h.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); to($('ls-panel').getBoundingClientRect().right + (e.key === 'ArrowLeft' ? -24 : 24)); });
+}
+
+/* ── the shell: Home's SideBarMenu, AppShellHeader and RightSidePanel ── */
+$('sm-menu').addEventListener('click', e => { const r = e.target.closest('.sm-row'); if (!r) return; if (r.dataset.lsp) { const open = $('ls-wrap').classList.contains('open'); if (open && lsTab === r.dataset.lsp) return setCp(false); lsShow(r.dataset.lsp); return setCp(true); } location.href = r.dataset.href; });
+$('sm-close').addEventListener('click', () => $('side-toggle').click());
+$('side-toggle').addEventListener('click', () => { const open = $('side-wrap').classList.toggle('open'); AppShell.reflow(); $('side-toggle').innerHTML = lu(open ? 'panel-left-close' : 'panel-left-open', 24); setTimeout(reflowed, 520); });
+AppShell.lists([{ list: '#sm-menu', item: '.sm-row' }]);
+if (location.hash === '#glossary' || location.hash === '#dictionary') { lsShow(location.hash.slice(1)); setCp(true); }
+AppShell.init({
+  title: '', themeRow: true, pageBite: '', storeKey: 'sketch-lucide-v2', root: '../../public/', kebabClick: true, onTheme: () => {  },
+  tileSelector: '.page-no-tiles', keyOf: el => el.dataset.k, itemKey: c => c.slug,
+  get: k => { const c = window.NYSGPT.cards.find(x => x.slug === k); return c && { title: c.title, group: c.group || '', noun: c.kind, color: '#033882', icon: '', desc: c.desc }; },
+  open: k => { location.href = `index.html#${k}`; }, tryApi: k => { location.href = `index.html#${k}`; },
+  copy: t => navigator.clipboard.writeText(t), copyAlt: () => {}, search: () => $('sm-q'), refresh: () => {},
+  shortcuts: [['Search (the menu\'s quick search)', '/']],
+});
+{ const ht = document.querySelector('.hdr-title'); if (ht) { ht.setAttribute('role', 'button'); ht.tabIndex = 0; ht.setAttribute('aria-label', 'Open the menu'); ht.addEventListener('click', () => $('side-toggle').click()); ht.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('side-toggle').click(); } }); } }
+$('sb-toggle').addEventListener('click', () => AppShell.togglePanel());
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input, textarea')) { e.preventDefault(); if (!$('side-wrap').classList.contains('open')) $('side-toggle').click(); $('sm-q').focus(); } });
+// the SideBarMenu's and the LeftSidePanel's corner tabs (AppShell's bite): the x closes the panel
+$('ls-panel').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'left')); $('sidebar').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'side')); AppShell.fitBites();
+document.addEventListener('click', e => { if (e.target.closest('[data-bx="left"]')) setCp(false); if (e.target.closest('[data-bx="side"]') && $('side-wrap').classList.contains('open')) $('side-toggle').click(); });
+</script>
+<script src="parts/charts-menu.js"></script>
+</body>
+</html>
