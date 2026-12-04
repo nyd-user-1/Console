@@ -377,7 +377,15 @@ $('ax-cx').addEventListener('click', () => {
 });
 
 function pick(a) { ax.api = a; ax.i = 0; ax.pv = {}; ax.res = null; $('ax-docs').href = a.docs; drawCS(); drawSpec(); drawEps(); drawMid(); drawRight(); if (ax.mode === 'api') run(); }
-drawModes(); addEventListener('DOMContentLoaded', () => pick(APIS[0]));
+/* shown inside unified.html (?rail=0): that page draws the rail and picks the API, the endpoint and the mode */
+const QP = new URLSearchParams(location.search);
+if (QP.get('rail') === '0') {
+  document.documentElement.classList.add('norail');
+  document.head.insertAdjacentHTML('beforeend', '<style>html.norail .ax-bar, html.norail #ax-left { display: none; } html.norail .ax-cols { grid-template-columns: minmax(280px, var(--mid, 1fr)) minmax(280px, 1fr); }</style>');
+  if (MODES.some(m => m[0] === QP.get('mode'))) ax.mode = QP.get('mode');
+  addEventListener('message', e => { const m = e.data || {}; if (m.mode && m.mode !== ax.mode && MODES.some(x => x[0] === m.mode)) { ax.mode = m.mode; drawModes(); drawMid(); drawRight(); } });
+}
+drawModes(); addEventListener('DOMContentLoaded', () => { pick(APIS.find(a => a.id === QP.get('api')) || APIS[0]); const i = eps().findIndex(e => e.p === QP.get('ep')); if (i > 0) { ax.i = i; ax.pv = {}; ax.res = null; drawEps(); drawMid(); drawRight(); if (ax.mode === 'api') run(); } });
 
 /* ── the LeftMiniPanel (Dictionary and Glossary) ── */
 const savedW = +localStorage.getItem('lab-ls-w'); if (savedW) $('ls-wrap').style.setProperty('--lsw', savedW + 'px');

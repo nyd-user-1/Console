@@ -1299,6 +1299,16 @@ $('dp-learn').addEventListener('click', aboutData);
 /* ── start: ?db=…&table=… (a database alone opens its largest table) ── */
 const P = new URLSearchParams(location.search);
 load(P.get('db') || 'Bills', P.get('table'), { view: P.get('view'), field: P.get('field'), joins: (P.get('join') || '').split('|').filter(Boolean) });
+/* shown inside unified.html (?rail=0): that page draws the rail and picks the tab; this page tells it when its table changes */
+if (P.get('rail') === '0') {
+  document.documentElement.classList.add('norail');
+  document.head.insertAdjacentHTML('beforeend', '<style>html.norail .tabs { display: none; }</style>');
+  const TABK = ['sample', 'ai', 'sql', 'py'];
+  if (TABK.includes(P.get('tab')) && P.get('tab') !== 'sample') setTab(P.get('tab'));
+  const rs = history.replaceState.bind(history);
+  history.replaceState = (...a) => { rs(...a); parent.postMessage({ lab: [T.d, T.t] }, '*'); };
+  addEventListener('message', e => { const m = e.data || {}; if (TABK.includes(m.tab) && m.tab !== tab) setTab(m.tab); });
+}
 </script>
 <script src="parts/charts-menu.js"></script>
 </body>
