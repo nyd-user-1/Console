@@ -125,16 +125,16 @@
   /* the explorer: a bar, then the LeftInsetPanel and two equal columns (apitracker.io's layout) */
   .frame-body { display: flex; flex-direction: column; }
   .ax-bar { display: flex; flex-shrink: 0; align-items: stretch; height: 65px; border-bottom: 1px solid var(--line); }
-  .ax-bar .cs { display: flex; flex-shrink: 0; width: var(--lif-w); border-right: 1px solid var(--line); }
-  .ax-bar .cs-swap { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 64px; border-left: 1px solid var(--line); color: var(--muted); } .ax-bar .cs-swap:hover { background: var(--panel-2); color: var(--text); }
-  .ax-bar .cs-btn > span:not(.cs-lg) { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+  :is(.ax-bar, .ax-row2) .cs { display: flex; flex-shrink: 0; width: var(--lif-w); border-right: 1px solid var(--line); }
+  :is(.ax-bar, .ax-row2) .cs-swap { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 64px; border-left: 1px solid var(--line); color: var(--muted); } .ax-bar .cs-swap:hover { background: var(--panel-2); color: var(--text); }
+  :is(.ax-bar, .ax-row2) .cs-btn > span:not(.cs-lg) { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
   .cs-ck { display: flex; flex-shrink: 0; width: 16px; color: var(--link); } .cs-row.on b { color: var(--link); } .cs-back { color: var(--muted); }
   .ax-bar #cs-list { max-height: 420px; overflow-y: auto; }
-  .ax-bar .cs-btn { flex: 1; min-width: 0; width: auto; height: 100%; padding: 0 18px; border-radius: 0; background: none; font-size: 14px; }
-  .ax-bar .cs-btn .cs-lg { width: 24px; height: 24px; }
-  .ax-bar .cs-btn:hover, .ax-bar .cs.open .cs-btn { background: var(--panel-2); }
-  .ax-bar .cs-pop { top: calc(100% + 6px); left: 8px; right: 8px; width: auto; }
-  .ax-bar .cs-row { padding: 10px; font-size: 15px; }
+  :is(.ax-bar, .ax-row2) .cs-btn { flex: 1; min-width: 0; width: auto; height: 100%; padding: 0 18px; border-radius: 0; background: none; font-size: 14px; }
+  :is(.ax-bar, .ax-row2) .cs-btn .cs-lg { width: 24px; height: 24px; }
+  :is(.ax-bar, .ax-row2) .cs-btn:hover, :is(.ax-bar, .ax-row2) .cs.open .cs-btn { background: var(--panel-2); }
+  :is(.ax-bar, .ax-row2) .cs-pop { top: calc(100% + 6px); left: 8px; right: 8px; width: auto; }
+  :is(.ax-bar, .ax-row2) .cs-row { padding: 10px; font-size: 15px; }
   .ax-bar .tl { border-right: 1px solid var(--line); }
   .ax-bar .tr { flex-shrink: 0; white-space: nowrap; }   /* Completeness, Docs and About keep their line when the table tabs fill the rail */
   .ax-bar .tl .tab-kb:disabled { opacity: .35; cursor: default; }
@@ -142,8 +142,8 @@
   .ax-bar .tr a, .ax-bar .tr button { margin-left: 18px; font-size: 14px; color: var(--muted); } .ax-bar .tr a:hover, .ax-bar .tr button:hover { color: var(--text); }
   /* "Returned N of M" (2026-12-03): the response's own total, under the response */
   #ax-fields .kico { display: none; margin-left: 8px; color: var(--link); opacity: .8; } #ax-fields .kico svg { display: block; }
-  html:is([data-density="compact"], .ax-compact) #ax-left.lab .frail { height: 32px; margin-top: 0; }   /* compact: the Fields head is as tall as the table's own header row */
-  html:is([data-density="compact"], .ax-compact) #ax-left.lab .frail button { font-size: 13px; }
+  html:is([data-density="compact"], .ax-compact) #ax-left.lab .ax-row2 { height: 32px; }   /* compact: the Fields head is as tall as the table's own header row */
+  html:is([data-density="compact"], .ax-compact) #ax-left.lab .ax-row2 .cs-btn { font-size: 13px; } html:is([data-density="compact"], .ax-compact) #ax-left.lab .ax-row2 .cs-lg { width: 16px; height: 16px; } html:is([data-density="compact"], .ax-compact) #ax-left.lab .ax-row2 .cs-lg svg { width: 14px; height: 14px; }
   html:is([data-density="compact"], .ax-compact) #ax-fields li { align-items: center; padding-top: 7px; padding-bottom: 7px; }
   html:is([data-density="compact"], .ax-compact) #ax-fields .chk { margin-top: 0; }
   html:is([data-density="compact"], .ax-compact) #ax-fields .fname { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -196,6 +196,7 @@
   .ax-head { padding: 18px 18px 0; } .ax-head h2 { margin: 0; font: 400 24px var(--font-display); } .ax-head p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
   .ax-req { display: flex; align-items: center; gap: 10px; margin: 16px 18px 0; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 8px; }
   .ax-req .meta { flex: 1; min-width: 0; overflow: hidden; font: 13px var(--mono); white-space: nowrap; text-overflow: ellipsis; }
+  .ax-row2 { display: flex; flex-shrink: 0; height: 64px; border-bottom: 1px solid var(--line); } .ax-row2 .cs { flex: 1; width: auto; min-width: 0; border-right: 0; }   /* the first column's second row: the table picker or the API picker */
   .ax-col .frail { height: 52px; margin-top: 12px; border-bottom: 1px solid var(--line); }
   .ax-col .frail .n { margin-left: 6px; font: 12px var(--mono); color: var(--faint); }
   .ax-body { flex: 1; min-height: 0; overflow: auto; }
@@ -222,13 +223,13 @@
     <header class="app-header"><script>document.write(AppShell.headerHtml({}))</script></header>
     <div class="frame-body">
       <div class="ax-bar">
-        <div class="cs" id="cs"></div>
+        <div class="cs ax-cs0"></div>
         <div class="tl" id="ax-modes"></div>
         <div class="frail" id="ax-tt" role="tablist" hidden></div>
         <div class="tr"><button type="button" id="ax-cx">Completeness</button><a id="ax-docs" href="#" target="_blank" rel="noopener">Docs ↗</a><a href="about.html">About</a></div>
       </div>
       <div class="ax-cols">
-        <section class="card ax-col ax-lif" id="ax-left" aria-label="Endpoints"><div class="frail" id="ax-spec"></div><div id="ax-imp-host"></div><div class="fjoins thin-scrollbar" id="ax-eps"></div><ul class="fields thin-scrollbar" id="ax-fields" hidden></ul></section>
+        <section class="card ax-col ax-lif" id="ax-left" aria-label="Endpoints"><div class="ax-row2" id="ax-spec"><div class="cs" id="cs"></div></div><div id="ax-imp-host"></div><div class="fjoins thin-scrollbar" id="ax-eps"></div><ul class="fields thin-scrollbar" id="ax-fields" hidden></ul></section>
         <section class="card ax-col" id="ax-mid"></section>
         <section class="card ax-col" id="ax-right"></section>
         <section class="card ax-col" id="ax-table" hidden><iframe id="ax-table-f" title="Table"></iframe></section>
@@ -296,7 +297,6 @@ $('ax-modes').addEventListener('click', e => { if (e.target.closest('#ax-menu'))
 
 /* the LeftInFramePanel: the SearchBar (its filter picks a method), then each group's endpoints in the Joins panel's rows: the name, the method, the path */
 function drawSpec() {
-  $('ax-spec').innerHTML = `<button type="button" class="on" tabindex="-1">${isLab() ? 'Fields' : 'Endpoints'}</button>`;
   const open = $('ax-imp').classList.contains('open'); $('imp-btn').textContent = open ? 'Close' : 'Import'; $('imp-btn').setAttribute('aria-expanded', open);
 }
 $('ax-imp-host').outerHTML = AppShell.accordionHtml('', `<div class="ax-imp-b"><div class="search-box"><label class="fake-input" id="imp-field"><input id="imp-url" type="url" placeholder="Paste URL" autocomplete="off" spellcheck="false" aria-label="OpenAPI or Swagger URL"><span class="ax-sep" aria-hidden="true"></span><button type="button" class="fi-btn" id="imp-up" aria-label="Upload a JSON or YAML file" title="Upload a JSON or YAML file">${icon('upload', 16)}</button></label></div><input id="imp-file" type="file" accept=".json,.yaml,.yml" hidden><p class="note" id="imp-note">Add OpenAPI or Swagger URL</p></div>`, { id: 'ax-imp' });
