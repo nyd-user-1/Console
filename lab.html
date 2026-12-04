@@ -569,11 +569,13 @@ $('q').addEventListener('input', () => { const v = !!$('q').value; $('q-x').hidd
 /* ── Sample / SQL / API tabs ── */
 let tab = 'sample';
 LabUI.ICONS['square-terminal'] = [['path', { d: 'm7 11 2-2-2-2' }], ['path', { d: 'M11 13h4' }], ['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2', ry: '2' }]];
+LabUI.ICONS['clipboard-check'] = [['rect', { width: '8', height: '4', x: '8', y: '2', rx: '1', ry: '1' }], ['path', { d: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2' }], ['path', { d: 'm9 14 2 2 4-4' }]];
 const ICON_TABS = [['sample', 'table', 'Sample'], ['ai', 'cpu', 'AI'], ['sql', 'database', 'SQL'], ['py', 'square-terminal', 'Python'], ['apix', 'plug', 'API'], ['explorer', 'telescope', 'API explorer', 'api-explorer.html']];
 const TABS = [['api', 'API'], ['code', 'Code'], ['mcp', 'MCP'], ['schema', 'Schema'], ['changes', 'Changes']];
 let pins = JSON.parse(localStorage.getItem('lab-pins') || '[]');
 function renderTabs() {   // the tab rail (parts/lab-ui.js railHtml)
   $('tabs-l').innerHTML = LabUI.railHtml({ cur: tab, icons: ICON_TABS, panels: [['completeness', 'Completeness']], tabs: TABS.filter(([k]) => pins.includes(k) || k === tab) });
+  { const cb = $('tabs-l').querySelector('[data-lm="completeness"]'); if (cb) { cb.classList.add('ti-btn'); cb.dataset.tip = 'Completeness'; cb.setAttribute('aria-label', 'Completeness'); cb.innerHTML = LabUI.icon('clipboard-check', 18); } }   // Completeness: an icon box like the others
 }
 const TAB_ICON = { api: 'plug', code: 'code', mcp: 'unplug', schema: 'table-properties', changes: 'clock' };
 /* the Kebab's Menu (2026-12-03, brief 97): File, Edit, View, Share, Fields, Joins and Tabs, each a row with its own sub-menu */
