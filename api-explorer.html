@@ -15,6 +15,7 @@
 <script src="parts/glossary.js"></script>
 <script src="parts/completeness-data.js"></script>
 <script src="parts/lab-catalog.js"></script>
+<script src="parts/app-footer.js"></script>
 <link rel="stylesheet" href="parts/sbm.css">
 <link rel="stylesheet" href="parts/lab-ui.css">
 <style>
@@ -137,7 +138,8 @@
   .ax-bar .tl { border-right: 1px solid var(--line); }
   .ax-bar .tr a, .ax-bar .tr button { margin-left: 18px; font-size: 14px; color: var(--muted); } .ax-bar .tr a:hover, .ax-bar .tr button:hover { color: var(--text); }
   /* "Returned N of M" (2026-12-03): the response's own total, under the response */
-  .ax-of { flex-shrink: 0; padding: 9px 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .dp-learn.ax-of { font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; } .dp-learn.ax-of:hover { text-decoration: none; }
+  html.norail .dp-dock { display: none; }
   .ax-of b { font-weight: 500; color: var(--text); }
   .frame-body { --lif-w: 320px; }
   .ax-cols { position: relative; display: grid; flex: 1; grid-template-columns: var(--lif-w) minmax(280px, var(--mid, 1fr)) minmax(280px, 1fr); min-width: 0; min-height: 0; overflow: hidden; }
@@ -212,6 +214,7 @@
         <section class="card ax-col" id="ax-right"></section>
         <section class="card ax-col" id="ax-table" hidden><iframe id="ax-table-f" title="Table"></iframe></section>
       </div>
+      <script>document.write(AppShellFooter.html({ labels: ['API', 'endpoint'], frame: false }).replace(/<button type="button" class="dp-learn" id="dp-learn">Learn more<\/button>/, '<div class="dp-learn ax-of" id="ax-of"></div>'))</script>
     </div>
   </main>
 </div>
@@ -353,14 +356,19 @@ function syncTable() {
   $('ax-eps').hidden = on; $('ax-fields').hidden = !on;
   const key = ax.tdb + '|' + ax.tt; if (!on || key === tableKey) return; tableKey = key;
   $('ax-fields').innerHTML = '';
-  $('ax-table-f').src = 'lab.html?pane=1&rail=0&db=' + encodeURIComponent(ax.tdb) + '&table=' + encodeURIComponent(ax.tt) + '&tab=sample';
+  $('ax-table-f').src = 'lab.html?pane=1&rail=0&foot=0&db=' + encodeURIComponent(ax.tdb) + '&table=' + encodeURIComponent(ax.tt) + '&tab=sample';
 }
 addEventListener('message', e => { const m = e.data || {};   // the Lab says which table it shows and lists its fields
-  if (Array.isArray(m.lab) && (m.lab[0] !== ax.tdb || m.lab[1] !== ax.tt)) { [ax.tdb, ax.tt] = m.lab; tableKey = ax.tdb + '|' + ax.tt; if (ax.mode === 'table') drawCS(); }
+  if (Array.isArray(m.lab) && (m.lab[0] !== ax.tdb || m.lab[1] !== ax.tt)) { [ax.tdb, ax.tt] = m.lab; tableKey = ax.tdb + '|' + ax.tt; if (ax.mode === 'table') { drawCS(); drawCrumb(); } }
   if (Array.isArray(m.fields)) $('ax-fields').innerHTML = m.fields.map(([n, t, src, key, vis]) => `<li><span class="chk${vis ? ' is' : ''}">${vis ? icon('check', 16) : ''}</span><div class="fname"><b>${esc(n)}</b><span class="ftype">${esc(t)}${src ? `<span class="tag">${esc(src)}</span>` : ''}${key ? '<span class="tag key">Key</span>' : ''}</span></div></li>`).join('');
 });
+function drawCrumb() {
+  const T = ax.mode === 'table';
+  $('crumb-db').querySelector('span').textContent = T ? ax.tdb : ax.api.name;
+  $('crumb-t').querySelector('span').textContent = T ? ax.tt : ep().t;
+}
 function drawRight() {
-  syncTable();
+  syncTable(); drawCrumb();
   const R = $('ax-right');
   if (ax.mode === 'mcp') { R.innerHTML = `<div class="frail"><button class="on">Client config</button></div><div class="ax-body thin-scrollbar docb"><pre>${esc(JSON.stringify({ mcpServers: { nysgpt: { serverUrl: 'https://api.nysgpt.com/mcp', tools: [ax.api.id] } } }, null, 2))}</pre></div>`; return; }
   if (ax.mode === 'tests') { R.innerHTML = `<div class="frail"><button type="button" class="on" tabindex="-1">Choose contract checks</button></div><div class="ax-body thin-scrollbar"><p class="note" style="margin:14px 18px">Checks use the responses each operation returns.</p><ul class="fields">${['Successful status', 'Content type', 'Response schema', 'Response time'].map((l, i) => `<li><button class="chk${i < 3 ? ' is' : ''}" tabindex="-1">${i < 3 ? icon('check', 16) : ''}</button><div class="fname"><b>${l}</b></div></li>`).join('')}</ul><p style="padding:0 18px"><button class="run">Generate collection</button></p></div>`; return; }
@@ -373,7 +381,8 @@ function drawRight() {
   else if (ax.rtab === 'headers') body = `<pre class="api thin thin-scrollbar">${esc(r ? r.headers : 'No response yet.')}</pre>`;
   else body = `<pre class="api thin thin-scrollbar">${esc(code(ax.rtab))}</pre>`;
   const of = r && returnedOf(r.json);
-  R.innerHTML = `<div class="frail">${T.map(([k, l]) => `<button type="button" data-r="${k}" class="${ax.rtab === k ? 'on' : ''}">${l}</button>`).join('')}${r ? `<span class="meta" style="margin-left:auto;align-self:center;font-size:13px;color:var(--muted)">${esc(r.status)} · ${r.ms} ms${ax.rows.length ? ` · ${ax.rows.length} rows` : ''}</span>` : ''}</div><div class="ax-body thin-scrollbar">${body}</div>${of ? `<div class="ax-of">${of}</div>` : ''}`;
+  $('ax-of').innerHTML = ax.mode === 'table' ? '' : (of || '');
+  R.innerHTML = `<div class="frail">${T.map(([k, l]) => `<button type="button" data-r="${k}" class="${ax.rtab === k ? 'on' : ''}">${l}</button>`).join('')}${r ? `<span class="meta" style="margin-left:auto;align-self:center;font-size:13px;color:var(--muted)">${esc(r.status)} · ${r.ms} ms${ax.rows.length ? ` · ${ax.rows.length} rows` : ''}</span>` : ''}</div><div class="ax-body thin-scrollbar">${body}</div>`;
 }
 $('ax-right').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { ax.rtab = b.dataset.r; drawRight(); } });
 
@@ -425,6 +434,13 @@ if (QP.get('rail') === '0') {
   addEventListener('message', e => { const m = e.data || {}; if (m.mode && m.mode !== ax.mode && MODES.some(x => x[0] === m.mode)) { ax.mode = m.mode; drawModes(); drawMid(); drawRight(); } });
 }
 drawModes(); addEventListener('DOMContentLoaded', () => { pick(APIS.find(a => a.id === QP.get('api')) || APIS[0]); const i = eps().findIndex(e => e.p === QP.get('ep')); if (i > 0) { ax.i = i; ax.pv = {}; ax.res = null; drawEps(); drawMid(); drawRight(); if (ax.mode === 'api') run(); } });
+
+{ const C = () => window.LAB_CATALOG || { dbs: [], tables: [] }, tablesOf = d => C().tables.filter(t => t.d === d).map(t => t.t).sort((a, b) => a.localeCompare(b));
+  $('crumb-db').addEventListener('click', e => { if (ax.mode === 'table') { const ds = [...C().dbs].sort((a, b) => a.localeCompare(b)); return LabUI.crumbCombo(e.currentTarget, 'database', ds, ds.indexOf(ax.tdb), i => { ax.tdb = ds[i]; ax.tt = tablesOf(ds[i])[0]; drawCS(); drawRight(); }); }
+    LabUI.crumbCombo(e.currentTarget, 'API', APIS.map(a => a.name), APIS.indexOf(ax.api), i => pick(APIS[i])); });
+  $('crumb-t').addEventListener('click', e => { if (ax.mode === 'table') { const ts = tablesOf(ax.tdb); return LabUI.crumbCombo(e.currentTarget, 'table', ts, ts.indexOf(ax.tt), i => { ax.tt = ts[i]; drawCS(); drawRight(); }); }
+    LabUI.crumbCombo(e.currentTarget, 'endpoint', eps().map(x => x.t), ax.i, i => { ax.i = i; ax.pv = {}; ax.res = null; drawEps(); drawMid(); drawRight(); if (ax.mode === 'api') run(); }); });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#crumb-combo, #crumb-db, #crumb-t')) LabUI.closeCombo(); }); }
 
 /* ── the LeftMiniPanel (Dictionary and Glossary) ── */
 const savedW = +localStorage.getItem('lab-ls-w'); if (savedW) $('ls-wrap').style.setProperty('--lsw', savedW + 'px');
