@@ -138,7 +138,8 @@
   .ax-bar .tl { border-right: 1px solid var(--line); }
   .ax-bar .tr a, .ax-bar .tr button { margin-left: 18px; font-size: 14px; color: var(--muted); } .ax-bar .tr a:hover, .ax-bar .tr button:hover { color: var(--text); }
   /* "Returned N of M" (2026-12-03): the response's own total, under the response */
-  .dp-learn.ax-of { font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; } .dp-learn.ax-of:hover { text-decoration: none; }
+  .dp-dock .crumb { display: none; }   /* the first column already names the API and endpoint, or the table */
+  .dp-learn.ax-of { right: auto; left: 0; padding: 0 12px 0 18px; font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; } .dp-learn.ax-of:hover { text-decoration: none; }
   html.norail .dp-dock { display: none; }
   .ax-of b { font-weight: 500; color: var(--text); }
   .frame-body { --lif-w: 320px; }
