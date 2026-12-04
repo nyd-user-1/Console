@@ -142,6 +142,8 @@
   .ax-bar .tr a, .ax-bar .tr button { margin-left: 18px; font-size: 14px; color: var(--muted); } .ax-bar .tr a:hover, .ax-bar .tr button:hover { color: var(--text); }
   /* "Returned N of M" (2026-12-03): the response's own total, under the response */
   #ax-fields .kico { display: none; margin-left: 8px; color: var(--link); opacity: .8; } #ax-fields .kico svg { display: block; }
+  html:is([data-density="compact"], .ax-compact) #ax-left.lab .frail { height: 32px; margin-top: 0; }   /* compact: the Fields head is as tall as the table's own header row */
+  html:is([data-density="compact"], .ax-compact) #ax-left.lab .frail button { font-size: 13px; }
   html:is([data-density="compact"], .ax-compact) #ax-fields li { align-items: center; padding-top: 7px; padding-bottom: 7px; }
   html:is([data-density="compact"], .ax-compact) #ax-fields .chk { margin-top: 0; }
   html:is([data-density="compact"], .ax-compact) #ax-fields .fname { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -370,7 +372,7 @@ let tableKey = '';
 function syncTable() {
   const on = isLab();
   $('ax-mid').hidden = $('ax-right').hidden = on; $('ax-table').hidden = !on;
-  $('ax-eps').hidden = on; $('ax-fields').hidden = !on; drawSpec(); window.axPlace?.();
+  $('ax-left').classList.toggle('lab', on); $('ax-eps').hidden = on; $('ax-fields').hidden = !on; drawSpec(); window.axPlace?.();
   $('ax-tt').hidden = !on;
   if (on) {   // the table tabs, in the rail: the open tables of this database; a table picked elsewhere joins it
     const all = (window.LAB_CATALOG || { tables: [] }).tables.filter(t => t.d === ax.tdb).map(t => t.t);
