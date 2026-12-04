@@ -109,7 +109,7 @@
   .ip-none { padding: 12px; font-size: 12px; color: var(--paper-muted); }
 
   /* ── Completeness (2026-12-03): rows held beside each source's own total; API coverage from the registry's probes ── */
-  #scroll { container: cx / inline-size; }
+  #scroll { container: cx / inline-size; overflow-y: auto; }   /* parts/lab-ui.css stops #scroll from scrolling for the Lab; this page scrolls */
   .cx { max-width: 1240px; margin: 0 auto; padding: 26px clamp(14px, 3.5cqi, 44px) 72px; color: var(--text); }
   .cx h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.1; letter-spacing: -.01em; }
   .cx .dates { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
