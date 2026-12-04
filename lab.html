@@ -618,7 +618,7 @@ $('q').addEventListener('keydown', e => { if (e.key === 'Escape') { $('q').value
 function setTab(t) {
   tab = t;
   renderTabs();
-  document.querySelectorAll('.pane').forEach(p => { p.hidden = p.dataset.pane !== t; });
+  document.querySelectorAll('.pane[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== t; });   // not the html element, which carries the class pane when this page is shown inside another
   if (t === 'ai') $('ai-in').focus();
   if (t === 'sql' && !$('sql-out').innerHTML) runSql();
 }
@@ -1316,6 +1316,7 @@ if (P.get('rail') === '0') {
   // the page around this one sets the rows' height (its field rows') and passes on the Design panel's density
   document.head.insertAdjacentHTML('beforeend', '<style>html.norail.rowh .dg td { box-sizing: border-box; height: var(--rowh); padding-top: 0 !important; padding-bottom: 0 !important; } html.norail.rowh .dg th { box-sizing: border-box; height: var(--headh); padding-top: 0 !important; padding-bottom: 0 !important; }</style>');
   addEventListener('message', e => { const m = e.data || {}; if (TABK.includes(m.tab) && m.tab !== tab) setTab(m.tab);
+    if (m.menu === 1) $('tab-more').classList.contains('open') ? closeDD() : tabMenu(); else if (m.menu === 0) closeDD();   // the Menu box is drawn by the page around this one
     if (m.rowH) { const h = document.documentElement; h.style.setProperty('--rowh', m.rowH + 'px'); if (m.headH) h.style.setProperty('--headh', m.headH + 'px'); h.classList.add('rowh'); if (m.density) h.dataset.density = m.density; else delete h.dataset.density; } });
 }
 </script>
