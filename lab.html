@@ -135,6 +135,21 @@
   .fcx-none { padding: 18px 16px; }
   .fcx-none b { display: block; font-family: "Fraunces", Georgia, serif; font-weight: 400; font-size: 24px; }
   .fcx-none p { margin: 8px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+  /* the Python tab (2026-12-03): the SQL tab's editor and bar; the result below */
+  .py-note { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .py-out { flex: 1; min-height: 0; overflow: auto; }
+  .py-wait { margin: 0; padding: 16px 18px; font-size: 13.5px; color: var(--faint); }
+  .py-print, .py-text, .py-err { margin: 0; padding: 14px 18px; border-bottom: 1px solid var(--line); font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .py-print { color: var(--muted); }
+  .py-text { color: var(--text); }
+  .py-err { color: var(--err); }
+  .py-frame { overflow: auto; }
+  .py-frame .dg { min-width: 0; }
+  .py-frame .dg th.num, .py-frame .dg td.num { text-align: right; }
+  .py-frame .dg .ix { position: sticky; left: 0; z-index: 1; background: var(--panel); color: var(--muted); font-weight: 500; }
+  .py-frame .dg th.ix { z-index: 3; }
+  .py-frame .dg td.na { color: var(--faint); }
+  .py-dim { margin: 0; padding: 10px 18px 16px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -181,6 +196,11 @@
       <div class="sql-wrap"><pre class="sql-hl" id="sql-hl" aria-hidden="true"></pre><textarea class="sql-ed thin" id="sql" spellcheck="false"></textarea><button type="button" class="copy sql-copy" id="sql-copy" data-i="copy" aria-label="Copy SQL" data-tip="Copy"></button></div>
       <div class="sql-bar"><button class="run" id="run">Run</button><button class="tidy" id="format" data-i="wand-sparkles" data-s="16">Format</button><span id="sql-status"></span></div>
       <div class="grid-wrap thin"><table class="dg" id="sql-out"></table></div>
+    </div>
+    <div class="pane" data-pane="py" hidden>
+      <div class="sql-wrap"><pre class="sql-hl" id="py-hl" aria-hidden="true"></pre><textarea class="sql-ed thin" id="py" spellcheck="false" aria-label="Python"></textarea><button type="button" class="copy sql-copy" id="py-copy" data-i="copy" aria-label="Copy Python" data-tip="Copy"></button></div>
+      <div class="sql-bar"><button class="run" id="py-run">Run</button><button class="tidy" id="py-ex" data-i="code" data-s="16" aria-haspopup="menu">Examples</button><span class="py-note" id="py-note"></span></div>
+      <div class="py-out thin" id="py-out"></div>
     </div>
     <div class="pane doc thin" data-pane="code" hidden>
       <section class="step">
@@ -313,7 +333,7 @@ function defaultSel() { const j = F.findIndex(f => f.kind === 'num' && !f.hidden
 const col = j => rows.map(r => r[j]);
 
 /* ── render ── */
-function renderAll() { renderFJoins(); renderCx(); renderTabs(); renderCrumb(); renderFields(); renderGrid(); renderPreview(); renderMeta(); renderJoins(); renderSteps(); renderApi(); renderMenus(); renderAi(); renderMcp(); renderSchema(); renderChanges(); }
+function renderAll() { renderFJoins(); renderCx(); renderPy(); renderTabs(); renderCrumb(); renderFields(); renderGrid(); renderPreview(); renderMeta(); renderJoins(); renderSteps(); renderApi(); renderMenus(); renderAi(); renderMcp(); renderSchema(); renderChanges(); }
 function renderCrumb() {
   dpShow();
   $('crumb-db').querySelector('span').textContent = T.d;
@@ -544,7 +564,8 @@ $('q').addEventListener('input', () => { const v = !!$('q').value; $('q-x').hidd
 
 /* ── Sample / SQL / API tabs ── */
 let tab = 'sample';
-const ICON_TABS = [['sample', 'table', 'Sample'], ['ai', 'cpu', 'AI'], ['sql', 'database', 'SQL']];
+LabUI.ICONS['square-terminal'] = [['path', { d: 'm7 11 2-2-2-2' }], ['path', { d: 'M11 13h4' }], ['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2', ry: '2' }]];
+const ICON_TABS = [['sample', 'table', 'Sample'], ['ai', 'cpu', 'AI'], ['sql', 'database', 'SQL'], ['py', 'square-terminal', 'Python']];
 const TABS = [['api', 'API'], ['code', 'Code'], ['mcp', 'MCP'], ['schema', 'Schema'], ['changes', 'Changes']];
 let pins = JSON.parse(localStorage.getItem('lab-pins') || '[]');
 function renderTabs() {   // the tab rail (parts/lab-ui.js railHtml)
@@ -643,6 +664,204 @@ $('format').addEventListener('click', () => {
   $('sql').value = $('sql').value.replace(/\s+/g, ' ').trim()
     .replace(/\b(select|from|where|and|or|order by|limit|asc|desc|like|count)\b/gi, w => w.toUpperCase())
     .replace(/ (FROM|WHERE|ORDER BY|LIMIT) /g, '\n$1 ').replace(/ AND /g, '\n  AND ');
+});
+
+/* ── Python (2026-12-03): one editor, one result. Pyodide and pandas load from jsDelivr the first time Run is pressed, then stay.
+   Each run sets df (the table's sample rows), completeness (parts/completeness-data.js) and load(name) (another table of this database). ── */
+const PY_CDN = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
+const PY_PRELUDE = String.raw`
+import ast, io, json, sys, traceback
+import numpy as np
+import pandas as pd
+
+_lab_ns = {"pd": pd, "np": np}
+# the strings pd.read_csv reads as missing, by default
+_LAB_NA = ["", "#N/A", "#N/A N/A", "#NA", "-1.#IND", "-1.#QNAN", "-NaN", "-nan", "1.#IND", "1.#QNAN", "<NA>", "N/A", "NA", "NULL", "NaN", "None", "n/a", "nan", "null"]
+
+def _lab_frame(c, r):
+    d = pd.DataFrame(r, columns=c).replace({k: None for k in _LAB_NA})
+    for i in range(d.shape[1]):
+        s = d.iloc[:, i]
+        if s.notna().any() and not s.dropna().astype(str).str.match(r"^-?0\d").any():
+            n = pd.to_numeric(s, errors="coerce")
+            if n.notna().sum() == s.notna().sum():
+                d.isetitem(i, n)
+    return d
+
+def _lab_cell(x):
+    if pd.api.types.is_scalar(x) and pd.isna(x):
+        return "NaN"
+    return str(x)
+
+def _lab_show(v):
+    if v is None:
+        return {"kind": "none"}
+    if isinstance(v, pd.Series):
+        f = v.to_frame(name=v.name if v.name is not None else 0)
+    elif isinstance(v, pd.DataFrame):
+        f = v
+    else:
+        t = repr(v)
+        return {"kind": "text", "text": t if len(t) < 20000 else t[:20000] + "\n..."}
+    h = f.head(200)
+    return {"kind": "frame", "index_name": "" if h.index.name is None else str(h.index.name),
+            "index": [str(i) for i in h.index], "columns": [str(c) for c in h.columns],
+            "num": [bool(pd.api.types.is_numeric_dtype(t)) for t in h.dtypes],
+            "rows": [[_lab_cell(x) for x in row] for row in h.itertuples(index=False, name=None)],
+            "nrows": int(len(f)), "ncols": int(f.shape[1])}
+
+def _lab_run(src, ctx_json, sample):
+    ctx = json.loads(ctx_json)
+    ns = _lab_ns
+    ns["df"] = _lab_frame(ctx["c"], ctx["r"])
+    ns["completeness"] = ctx["completeness"]
+    names = ctx["tables"]
+    def load(name):
+        hit = next((t for t in names if t.lower() == str(name).lower()), None)
+        if hit is None:
+            raise KeyError(f"No table named {name!r} in {ctx['db']}. Its tables: {', '.join(names)}")
+        s = json.loads(sample(hit))
+        if not s:
+            raise ValueError(f"{hit} has no sample rows.")
+        return _lab_frame(s["c"], s["r"])
+    ns["load"] = load
+    out, keep = io.StringIO(), (sys.stdout, sys.stderr)
+    sys.stdout = sys.stderr = out
+    try:
+        tree = ast.parse(src, "<cell>")
+        last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
+        exec(compile(tree, "<cell>", "exec"), ns)
+        value = eval(compile(ast.Expression(last.value), "<cell>", "eval"), ns) if last else None
+        res = _lab_show(value)
+    except Exception as e:
+        if isinstance(e, SyntaxError):
+            text = "".join(traceback.format_exception_only(type(e), e))
+        else:
+            text = "".join(traceback.format_exception(type(e), e, e.__traceback__.tb_next if e.__traceback__ else None))
+        res = {"kind": "error", "text": text}
+    finally:
+        sys.stdout, sys.stderr = keep
+    res["out"] = out.getvalue()
+    return json.dumps(res, default=str)
+`;
+const PY_EXAMPLES = [
+  ['First rows', 'df.head(10)'],
+  ['Rows held and source total', `if completeness is None:
+    print("No source total is on file for this table.")
+    held = None
+else:
+    held = pd.DataFrame([{
+        "rows held": completeness["rows_held"],
+        "source total": completeness["source_total"],
+        "percent": completeness["percent"],
+        "rows held, counted": completeness["held_as_of"],
+        "source total, asked": completeness["asked_at"],
+    }])
+held`],
+  ['Rows by year', `by_year = (completeness or {}).get("by_year")
+if by_year:
+    years = pd.DataFrame(by_year, columns=["year", "rows held", "source count"])
+else:
+    text = df.select_dtypes(exclude="number")
+    dates = text.apply(pd.to_datetime, errors="coerce", format="mixed")
+    share = dates.notna().sum() / text.notna().sum()
+    date_cols = share[share > 0.8].index   # columns that read as dates
+    if len(date_cols):
+        years = dates[date_cols[0]].dt.year.astype("Int64").value_counts().sort_index().rename_axis("year").to_frame("rows")
+    else:
+        print("No date column in the sample.")
+        years = None
+years`],
+  ['Empty values per field', `empty = df.isna().mean().mul(100).round(1).sort_values(ascending=False)
+empty.rename("percent empty").to_frame()`],
+  ['Duplicate rows', `dupes = df[df.duplicated(keep=False)]
+print(df.duplicated().sum(), "duplicate rows")
+dupes`],
+];
+let pyP = null, pyRun = null, pyBusy = false, pyFor = '';
+function pyReady(say) {
+  if (pyP) return pyP;
+  pyP = (async () => {
+    say('Loading Python');
+    if (!window.loadPyodide) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = PY_CDN + 'pyodide.js'; s.onload = res; s.onerror = () => rej(Error(`Python could not be loaded from ${PY_CDN}`)); document.head.appendChild(s); });
+    const py = await loadPyodide({ indexURL: PY_CDN });
+    say('Loading pandas');
+    await py.loadPackage('pandas', { messageCallback: () => {} });
+    py.runPython(PY_PRELUDE);
+    pyRun = py.globals.get('_lab_run');
+    return py;
+  })();
+  pyP.catch(() => { pyP = null; });
+  return pyP;
+}
+const pySample = () => LabCore.sampleOf(T);
+function pyContext() {
+  const s = pySample(), es = (window.COMPLETENESS || []).filter(e => e.lab && e.lab[0] === T.d && e.lab[1] === T.t);
+  const e = es.find(x => x.percent != null) || es[0];
+  const completeness = e ? Object.assign({ rows_held: e.rows_held, source_total: e.source_total, percent: e.percent, asked_at: e.asked_at, held_as_of: e.held_as_of, request: e.request }, e.by_year ? { by_year: e.by_year } : {}) : null;
+  return { db: T.d, c: s ? s.c : T.f.map(f => f[0]), r: s ? s.r : [], completeness, tables: CAT.tables.filter(t => t.d === T.d).map(t => t.t) };
+}
+async function runPy() {
+  if (pyBusy) return; pyBusy = true;
+  const out = $('py-out');
+  try {
+    await pyReady(m => { out.innerHTML = `<p class="py-wait">${esc(m)}…</p>`; });
+    const res = JSON.parse(pyRun($('py').value, JSON.stringify(pyContext()), name => JSON.stringify(LabCore.sampleOf({ d: T.d, t: name }) || null)));
+    pyFor = T.d + '|' + T.t;
+    out.innerHTML = pyOutHtml(res);
+  } catch (err) { out.innerHTML = `<pre class="py-err">${esc(err.message || String(err))}</pre>`; }
+  finally { pyBusy = false; }
+}
+function pyOutHtml(r) {
+  const printed = r.out ? `<pre class="py-print">${esc(r.out.replace(/\n$/, ''))}</pre>` : '';
+  if (r.kind === 'error') return printed + `<pre class="py-err">${esc(r.text.trimEnd().split('\n').slice(-8).join('\n'))}</pre>`;
+  if (r.kind === 'text') return printed + `<pre class="py-text">${esc(r.text)}</pre>`;
+  if (r.kind !== 'frame') return printed;
+  const head = `<tr><th class="ix">${esc(r.index_name)}</th>${r.columns.map((c, j) => `<th class="${r.num[j] ? 'num' : ''}">${esc(c)}</th>`).join('')}</tr>`;
+  const body = r.rows.map((row, i) => `<tr><td class="ix">${esc(r.index[i])}</td>${row.map((v, j) => `<td class="${r.num[j] ? 'num' : ''}${v === 'NaN' ? ' na' : ''}">${esc(v)}</td>`).join('')}</tr>`).join('');
+  const n = (k, w) => `${fmt(k)} ${w}${k === 1 ? '' : 's'}`;
+  return printed + `<div class="py-frame thin"><table class="dg">${`<thead>${head}</thead><tbody>${body}</tbody>`}</table></div>
+    <p class="py-dim">${n(r.nrows, 'row')} × ${n(r.ncols, 'column')}${r.nrows > r.rows.length ? ` · the first ${fmt(r.rows.length)} shown` : ''}</p>`;
+}
+function renderPy() {
+  if (!T) return;
+  const s = pySample(), k = s ? s.r.length : 0;
+  $('py-note').textContent = `${k ? `df holds this table's ${fmt(k)} sample row${k === 1 ? '' : 's'}` : 'This table has no sample rows'}; the full table is read through the API with a key.`;
+  if (pyFor && pyFor !== T.d + '|' + T.t) { $('py-out').innerHTML = ''; pyFor = ''; }
+}
+// the editor's colors, as for SQL: a <pre> under the clear textarea, colored by token
+const PY_KW = new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '));
+const PY_FN = new Set('print len range sum min max sorted list dict set tuple str int float bool round abs any all zip enumerate map filter isinstance type repr next'.split(' '));
+const PY_OURS = new Set(['df', 'completeness', 'load', 'pd', 'np']);
+function hlPy(src) {
+  let out = '', last = 0, prev = '';
+  const re = /(#[^\n]*)|([rbfu]{0,2}"""[\s\S]*?(?:"""|$)|[rbfu]{0,2}'''[\s\S]*?(?:'''|$)|[rbfu]{0,2}"(?:\\.|[^"\\\n])*"?|[rbfu]{0,2}'(?:\\.|[^'\\\n])*'?)|(\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b)|([A-Za-z_]\w*)|([=<>!]+|[*+\-\/%&|^~@])|([()[\]{},:;.])/gi;
+  for (let m; (m = re.exec(src));) {
+    out += esc(src.slice(last, m.index)); last = re.lastIndex;
+    const [t, com, str, num, word, op] = m;
+    let c = com ? 'c' : str ? 's' : num ? 'n' : op ? 'o' : word ? '' : 'p';
+    if (word) c = PY_KW.has(word) ? 'k' : (prev === 'def' || prev === 'class') ? 't' : src[re.lastIndex] === '(' && (PY_FN.has(word) || src[m.index - 1] === '.') ? 'f' : PY_OURS.has(word) ? 'i' : 'p';
+    if (word) prev = word;
+    out += `<span class="q${c}">${esc(t)}</span>`;
+  }
+  return out + esc(src.slice(last));
+}
+function syncPy() { $('py-hl').innerHTML = hlPy($('py').value) + '\n'; $('py-hl').scrollTop = $('py').scrollTop; }
+{ const ta = $('py'), vd = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+  Object.defineProperty(ta, 'value', { get() { return vd.get.call(this); }, set(v) { vd.set.call(this, v); syncPy(); }, configurable: true }); }
+$('py').value = 'df.head(10)';
+$('py').addEventListener('input', syncPy);
+$('py').addEventListener('scroll', () => { $('py-hl').scrollTop = $('py').scrollTop; });
+$('py').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); runPy(); }
+  else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); document.execCommand('insertText', false, '    '); }
+});
+$('py-run').addEventListener('click', runPy);
+$('py-copy').addEventListener('click', () => copy($('py').value, 'Python copied'));
+$('py-ex').addEventListener('click', e => {
+  e.stopPropagation(); const b = $('py-ex');
+  if (b.classList.contains('open')) return closeDD();
+  openDD(b, PY_EXAMPLES.map(([l, code]) => ({ label: l, run: () => { $('py').value = code; $('py').focus(); } })), { align: 'left' });
 });
 
 /* ── AI: a question in plain English becomes SQL (faked for the sketch: three templates over the table's real columns) ── */
