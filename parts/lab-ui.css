@@ -309,3 +309,9 @@
   .ent-card b { display: block; margin-bottom: 4px; font-size: 14px; }
   .ent-card p { margin: 0 0 6px; line-height: 1.5; color: var(--muted); }
   .ent-card a { color: var(--mark); }
+  /* the DropDownMenu's sub-menus (2026-12-03): the row's chevron; the row stays highlighted while its box is open */
+  .dd .mi .sub-ar { display: flex; flex-shrink: 0; margin-right: -4px; color: rgba(var(--as-ink-rgb),.4); }
+  .dd .mi.sub-open, .dd .mi:focus-visible { outline: none; background: rgba(var(--as-ink-rgb),.06); }
+  .dd .mi.sub-open .ic, .dd .mi.sub-open .sub-ar { color: var(--as-strong); }
+  html.dark .dd .mi.sub-open .ic, html.dark .dd .mi.sub-open .sub-ar { color: var(--hov); }
+  .dd .dd-head span:only-child { white-space: normal; }   /* a header with no title wraps its one line */

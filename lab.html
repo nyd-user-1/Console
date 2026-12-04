@@ -110,6 +110,7 @@
 <link rel="stylesheet" href="parts/lab-ui.css">
 <style>
   /* the Completeness tab (2026-12-03): the table's rows held against its source's own total (parts/completeness-data.js) */
+  .ls-header #cp-x { margin-left: auto; }   /* the panel header's x, at the right edge (2026-12-03: its Kebab moved to the Menu) */
   .fcx { flex: 1; min-height: 0; overflow: auto; padding-bottom: 44px; border-radius: 0 0 15px 15px; }
   .fcx-e { padding: 16px; border-top: 1px solid var(--line-2); }
   .fcx-e:first-child { border-top: 0; }
@@ -156,7 +157,7 @@
 <div class="shell">
 <div class="side-wrap" id="side-wrap"><script>document.write(AppShell.sideBarHtml({"items": "<div class=\"sm-row\" data-browse><button class=\"sm-label\">Browse</button></div><div class=\"sm-row\" data-dp=\"source\"><button class=\"sm-label\">Organization</button></div><div class=\"sm-row\" data-dp=\"6\"><button class=\"sm-label\">ERD</button></div>"}))</script></div>
 <div class="ls-wrap" id="ls-wrap"><aside class="ls-panel" id="ls-panel" aria-label="Fields and Joins">
-  <header class="app-header ls-header"><div class="frail" id="fsw" role="tablist"><button type="button" data-fv="fields" role="tab">Fields</button><button type="button" data-fv="joins" role="tab">Joins</button><button type="button" data-fv="completeness" role="tab">Completeness</button></div><button class="kb-h" id="f-menu" data-i="ellipsis" data-s="18" aria-label="Options"></button><button type="button" class="sb-btn" id="cp-x" data-i="x" data-s="18" aria-label="Close the panel"></button></header>
+  <header class="app-header ls-header"><div class="frail" id="fsw" role="tablist"><button type="button" data-fv="fields" role="tab">Fields</button><button type="button" data-fv="joins" role="tab">Joins</button><button type="button" data-fv="completeness" role="tab">Completeness</button></div><button type="button" class="sb-btn" id="cp-x" data-i="x" data-s="18" aria-label="Close the panel"></button></header>
   <ul class="fields thin" id="fields"></ul>
   <div class="fjoins thin" id="fjoins" hidden></div>
   <div class="fcx thin" id="fcx" hidden></div>
@@ -549,35 +550,47 @@ function colMenu(btn, j, ctl = CTL.grid) {
     ...[['l', 'Align left', 'align-left'], ['c', 'Align center', 'align-center'], ['r', 'Align right', 'align-right']].map(([a, l, i]) => ({ label: l, icon: i, checked: alOf(j, idx[0]) === a, run: () => { align[f.name] = a; renderGrid(); renderSqlOut(); } })), '-',
   ], { head: { title: f.name, sub: f.type, desc: f.desc, copy: f.name }, foot: { text: `${snake(T.t)}.${f.name}`, copy: f.name } });
 }
-$('f-menu').addEventListener('click', e => { e.stopPropagation(); if ($('f-menu').classList.contains('open')) return closeDD(); fMenu($('f-menu'), fv); });
-function fMenu(btn, kind, o = {}) { if (kind === 'joins') return openDD(btn, [
+const joinItems = () => [
   { label: 'Remove all joins', icon: 'x', disabled: !joins.length, run: () => { snap(); for (let i = joins.length - 1; i >= 0; i--) removeJoin(i, false); renderAll(); } },
   { label: 'Copy joined table names', icon: 'copy', disabled: !joins.length, run: () => copy(joins.map(x => x.t.t).join(', '), 'Table names copied') },
-], { head: { title: 'Joins', sub: `${joins.length} joined` }, ...o }); openDD(btn, [
+];
+const fieldItems = () => [
   { label: 'Show all fields', icon: 'eye', run: () => { snap(); F.forEach(f => { f.hidden = false; }); renderFields(); renderGrid(); renderMenus(); } },
   { label: 'Show keys only', icon: 'key-round', run: () => { snap(); showAll = false; F.forEach(f => { f.hidden = !isKey(f); }); renderFields(); renderGrid(); renderMenus(); } },
   { label: 'Reset column order', icon: 'rotate-ccw', run: () => { ord = []; renderGrid(); } }, '-',
   { label: 'Sort fields A to Z', icon: 'arrow-down-a-z', run: soon('Sorting fields') },
   { label: 'Copy field names', icon: 'copy', run: () => copy(F.map(f => f.name).join(', '), 'Field names copied') },
-], { head: { title: 'Fields', sub: `${fmt(F.length)} columns` }, foot: { text: snake(T.t), copy: snake(T.t) }, ...o }); }
+];
+function fMenu(btn, kind, o = {}) { if (kind === 'joins') return openDD(btn, joinItems(), { head: { title: 'Joins', sub: `${joins.length} joined` }, ...o });
+  openDD(btn, fieldItems(), { head: { title: 'Fields', sub: `${fmt(F.length)} columns` }, foot: { text: snake(T.t), copy: snake(T.t) }, ...o }); }
 $('q').addEventListener('input', () => { const v = !!$('q').value; $('q-x').hidden = !v; if ($('q-k')) $('q-k').hidden = v; if (tab !== 'sample') setTab('sample'); renderGrid(); });
 
 /* ── Sample / SQL / API tabs ── */
 let tab = 'sample';
 LabUI.ICONS['square-terminal'] = [['path', { d: 'm7 11 2-2-2-2' }], ['path', { d: 'M11 13h4' }], ['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2', ry: '2' }]];
-const ICON_TABS = [['sample', 'table', 'Sample'], ['ai', 'cpu', 'AI'], ['sql', 'database', 'SQL'], ['py', 'square-terminal', 'Python']];
+const ICON_TABS = [['sample', 'table', 'Sample'], ['ai', 'cpu', 'AI'], ['sql', 'database', 'SQL'], ['py', 'square-terminal', 'Python'], ['explorer', 'telescope', 'API explorer', 'api-explorer.html']];
 const TABS = [['api', 'API'], ['code', 'Code'], ['mcp', 'MCP'], ['schema', 'Schema'], ['changes', 'Changes']];
 let pins = JSON.parse(localStorage.getItem('lab-pins') || '[]');
 function renderTabs() {   // the tab rail (parts/lab-ui.js railHtml)
-  $('tabs-l').innerHTML = LabUI.railHtml({ cur: tab, icons: ICON_TABS, menus: [['file', 'File'], ['edit', 'Edit'], ['view', 'View'], ['share', 'Share']], panels: [['fields', 'Fields'], ['joins', 'Joins'], ['completeness', 'Completeness']], tabs: TABS.filter(([k]) => pins.includes(k) || k === tab) });
+  $('tabs-l').innerHTML = LabUI.railHtml({ cur: tab, icons: ICON_TABS, panels: [['completeness', 'Completeness']], tabs: TABS.filter(([k]) => pins.includes(k) || k === tab) });
 }
 const TAB_ICON = { api: 'plug', code: 'code', mcp: 'unplug', schema: 'table-properties', changes: 'clock' };
+/* the Kebab's Menu (2026-12-03, brief 97): File, Edit, View, Share, Fields, Joins and Tabs, each a row with its own sub-menu */
+const menuItems = k => MENUS[k]().map(it => it === '-' ? it : { ...it, run: () => act(it.act) });
+const panelRow = k => ({ label: 'Open panel', icon: 'panel-left-open', checked: cpOpen && fv === k, run: () => { if (cpOpen && fv === k) return setCp(false); setFv(k); setCp(true); } });
 function tabMenu() {
-  openDD($('tab-more'), TABS.map(([k, l]) => ({ label: l, icon: TAB_ICON[k], checked: k === tab, run: () => setTab(k),
-    pin: { on: pins.includes(k), toggle: () => { pins = pins.includes(k) ? pins.filter(x => x !== k) : [...pins, k]; localStorage.setItem('lab-pins', JSON.stringify(pins)); renderTabs(); tabMenu(); } } })),
-    { head: { title: 'Tabs', sub: 'Pin a tab to keep it in the header' }, align: 'left' });
+  openDD($('tab-more'), [
+    { label: 'File', icon: 'file-text', sub: { items: menuItems('file') } },
+    { label: 'Edit', icon: 'pencil', sub: { items: menuItems('edit') } },
+    { label: 'View', icon: 'eye', sub: { items: menuItems('view') } },
+    { label: 'Share', icon: 'link-2', sub: { items: menuItems('share') } }, '-',
+    { label: 'Fields', icon: 'table-properties', sub: { items: [panelRow('fields'), '-', ...fieldItems()] } },
+    { label: 'Joins', icon: 'merge', sub: { items: [panelRow('joins'), '-', ...joinItems()] } }, '-',
+    { label: 'Tabs', icon: 'panel-top', sub: { head: { sub: 'Pin a tab to keep it in the header' }, items: TABS.map(([k, l]) => ({ label: l, icon: TAB_ICON[k], checked: k === tab, run: () => setTab(k),
+      pin: { on: pins.includes(k), toggle: () => { pins = pins.includes(k) ? pins.filter(x => x !== k) : [...pins, k]; localStorage.setItem('lab-pins', JSON.stringify(pins)); renderTabs(); $('tab-more').classList.add('open'); } } })) } },
+  ], { head: { title: 'Menu' }, align: 'left' });
 }
-// File, Edit, View, Share open their DropDownMenus; Fields and Joins open and close the left panel (2026-11-30: moved from the SideBarMenu)
+// Completeness opens and closes the left panel (2026-12-03: File, Edit, View, Share, Fields and Joins moved to the Kebab's Menu)
 $('tabs-l').addEventListener('click', e => {
   const b = e.target.closest('[data-lm]'); if (!b) return; e.stopPropagation();
   const k = b.dataset.lm;
