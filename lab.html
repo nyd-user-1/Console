@@ -1308,6 +1308,7 @@ if (P.get('rail') === '0') {
   const rf = renderFields;
   renderFields = function () { rf(); if (T) parent.postMessage({ lab: [T.d, T.t], fields: F.slice(0, 300).map(f => [f.name, f.type, f.src === 'added' ? 'Added' : f.src === 'join' ? 'Joined' : '', KEY_NAMES.has(f.name), showAll || !f.hidden]) }, '*'); };
   setTimeout(() => { if (T && F.length) renderFields(); }, 400);
+  { const rg = renderGrid; let was = null; renderGrid = function (...a) { const r = rg(...a); if (compact !== was) { was = compact; parent.postMessage({ compact }, '*'); } return r; }; }   // Compact rows, on or off
   if (P.get('foot') === '0') document.head.insertAdjacentHTML('beforeend', '<style>html.norail .dp-dock { display: none !important; }</style>');   // the page around this one draws the footer
   const TABK = ['sample', 'ai', 'sql', 'py'];
   if (TABK.includes(P.get('tab')) && P.get('tab') !== 'sample') setTab(P.get('tab'));

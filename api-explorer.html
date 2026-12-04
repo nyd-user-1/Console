@@ -142,12 +142,12 @@
   .ax-bar .tr a, .ax-bar .tr button { margin-left: 18px; font-size: 14px; color: var(--muted); } .ax-bar .tr a:hover, .ax-bar .tr button:hover { color: var(--text); }
   /* "Returned N of M" (2026-12-03): the response's own total, under the response */
   #ax-fields .kico { display: none; margin-left: 8px; color: var(--link); opacity: .8; } #ax-fields .kico svg { display: block; }
-  html[data-density="compact"] #ax-fields li { align-items: center; padding-top: 7px; padding-bottom: 7px; }
-  html[data-density="compact"] #ax-fields .chk { margin-top: 0; }
-  html[data-density="compact"] #ax-fields .fname { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  html[data-density="compact"] #ax-fields .fname b { font: 600 12.5px/18px var(--mono); }
-  html[data-density="compact"] #ax-fields .ftype { flex-shrink: 0; flex-wrap: nowrap; font-size: 12.5px; }
-  html[data-density="compact"] #ax-fields .tag { display: none; } html[data-density="compact"] #ax-fields .kico { display: inline-flex; }
+  html:is([data-density="compact"], .ax-compact) #ax-fields li { align-items: center; padding-top: 7px; padding-bottom: 7px; }
+  html:is([data-density="compact"], .ax-compact) #ax-fields .chk { margin-top: 0; }
+  html:is([data-density="compact"], .ax-compact) #ax-fields .fname { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  html:is([data-density="compact"], .ax-compact) #ax-fields .fname b { font: 600 12.5px/18px var(--mono); }
+  html:is([data-density="compact"], .ax-compact) #ax-fields .ftype { flex-shrink: 0; flex-wrap: nowrap; font-size: 12.5px; }
+  html:is([data-density="compact"], .ax-compact) #ax-fields .tag { display: none; } html:is([data-density="compact"], .ax-compact) #ax-fields .kico { display: inline-flex; }
   .tag { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font: 500 10.5px/16px var(--sans); color: var(--muted); vertical-align: 1px; }
   .tag.key { color: var(--link); border-color: color-mix(in oklab, var(--link) 35%, transparent); }   /* the Lab's Added and Key tags on a field row */
   .dp-dock .crumb { display: none; }   /* the first column already names the API and endpoint, or the table */
@@ -364,7 +364,7 @@ function code(k) {
 }
 // the table's rows are as tall as the field rows beside them: measured here, sent to the Lab's table
 function rowH() { const send = () => { const li = $('ax-fields').querySelector('li'), w = $('ax-table-f').contentWindow; if (li && w) w.postMessage({ headH: $('ax-spec').getBoundingClientRect().bottom - $('ax-left').getBoundingClientRect().top, rowH: li.getBoundingClientRect().height, density: document.documentElement.dataset.density || '' }, '*'); }; requestAnimationFrame(send); setTimeout(send, 350); }   // again once the rows have finished changing height
-new MutationObserver(rowH).observe(document.documentElement, { attributes: true, attributeFilter: ['data-density'] });
+new MutationObserver(rowH).observe(document.documentElement, { attributes: true, attributeFilter: ['data-density', 'class'] });
 /* the Table view (2026-12-03): the first column keeps its shape and lists the table's fields in place of the endpoints; the Lab's table fills the rest */
 let tableKey = '';
 function syncTable() {
@@ -388,6 +388,7 @@ addEventListener('message', e => { const m = e.data || {};   // the Lab says whi
   if (Array.isArray(m.lab) && (m.lab[0] !== ax.tdb || m.lab[1] !== ax.tt)) { [ax.tdb, ax.tt] = m.lab; tableKey = ax.tdb + '|' + ax.tt; if (isLab()) { drawCS(); drawCrumb(); } }
   if (Array.isArray(m.fields)) $('ax-fields').innerHTML = m.fields.map(([n, t, src, key, vis]) => `<li><span class="chk${vis ? ' is' : ''}">${vis ? icon('check', 16) : ''}</span><div class="fname"><b>${esc(n)}</b><span class="ftype">${esc(t)}${src ? `<span class="tag">${esc(src)}</span>` : ''}${key ? `<span class="tag key">Key</span><span class="kico">${icon('key-round', 14)}</span>` : ''}</span></div></li>`).join('');
   if (Array.isArray(m.fields)) rowH();
+  if (typeof m.compact === 'boolean') document.documentElement.classList.toggle('ax-compact', m.compact);   // the Lab's Menu, View, Compact rows: the field rows go to one line and the table's rows follow
 });
 function drawCrumb() {
   const T = isLab();
