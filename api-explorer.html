@@ -181,7 +181,7 @@
   .ax-body { flex: 1; min-height: 0; overflow: auto; }
   .ax-body .fields { overflow: visible; }
   .ax-body .fields li .d { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
-  #ax-table { grid-column: 1 / -1; border-left: 0; padding: 0; overflow: hidden; } #ax-table[hidden] { display: none; } #ax-table iframe { display: block; flex: 1; width: 100%; min-height: 0; border: 0; } #ax-table iframe[hidden] { display: none; }
+  #ax-table { grid-column: 2 / -1; padding: 0; overflow: hidden; } #ax-table[hidden] { display: none; } #ax-table iframe { display: block; flex: 1; width: 100%; min-height: 0; border: 0; } #ax-table iframe[hidden] { display: none; }
   .ax-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; padding: 32px; text-align: center; font-size: 14px; color: var(--muted); }
   .ax-empty b { font-size: 15px; color: var(--text); }
   .col { width: min(var(--col-max), 100% - var(--gutter) * 2); margin: 0 auto; }
@@ -207,7 +207,7 @@
         <div class="tr"><button type="button" id="ax-cx">Completeness</button><a id="ax-docs" href="#" target="_blank" rel="noopener">Docs ↗</a><a href="about.html">About</a></div>
       </div>
       <div class="ax-cols">
-        <section class="card ax-col ax-lif" id="ax-left" aria-label="Endpoints"><div class="ax-top" id="ax-spec"></div><div id="ax-imp-host"></div><div class="fjoins thin-scrollbar" id="ax-eps"></div></section>
+        <section class="card ax-col ax-lif" id="ax-left" aria-label="Endpoints"><div class="ax-top" id="ax-spec"></div><div id="ax-imp-host"></div><div class="fjoins thin-scrollbar" id="ax-eps"></div><ul class="fields thin-scrollbar" id="ax-fields" hidden></ul></section>
         <section class="card ax-col" id="ax-mid"></section>
         <section class="card ax-col" id="ax-right"></section>
         <section class="card ax-col" id="ax-table" hidden><iframe id="ax-table-f" title="Table"></iframe></section>
@@ -345,15 +345,20 @@ function code(k) {
   if (k === 'python') return `import requests\n\nr = requests.${e.m.toLowerCase()}("${u}"${b ? `, json=${b}` : ''})\nprint(r.json())`;
   return `const r = await fetch("${u}"${b ? `, {\n  method: "POST",\n  headers: { "Content-Type": "application/json" },\n  body: JSON.stringify(${b}),\n}` : ''});\nconsole.log(await r.json());`;
 }
-/* the Table tab (2026-12-03): the Lab as it appears there, with its Fields panel open, for the table picked in the drop-down */
+/* the Table view (2026-12-03): the first column keeps its shape and lists the table's fields in place of the endpoints; the Lab's table fills the rest */
 let tableKey = '';
 function syncTable() {
   const on = ax.mode === 'table';
-  $('ax-left').hidden = $('ax-mid').hidden = $('ax-right').hidden = on; $('ax-table').hidden = !on;
+  $('ax-mid').hidden = $('ax-right').hidden = on; $('ax-table').hidden = !on;
+  $('ax-eps').hidden = on; $('ax-fields').hidden = !on;
   const key = ax.tdb + '|' + ax.tt; if (!on || key === tableKey) return; tableKey = key;
-  $('ax-table-f').src = 'lab.html?pane=1&rail=0&panel=fields&db=' + encodeURIComponent(ax.tdb) + '&table=' + encodeURIComponent(ax.tt) + '&tab=sample';
+  $('ax-fields').innerHTML = '';
+  $('ax-table-f').src = 'lab.html?pane=1&rail=0&db=' + encodeURIComponent(ax.tdb) + '&table=' + encodeURIComponent(ax.tt) + '&tab=sample';
 }
-addEventListener('message', e => { const m = e.data || {}; if (Array.isArray(m.lab) && (m.lab[0] !== ax.tdb || m.lab[1] !== ax.tt)) { [ax.tdb, ax.tt] = m.lab; tableKey = ax.tdb + '|' + ax.tt; if (ax.mode === 'table') drawCS(); } });   // the Lab's own picker at its foot
+addEventListener('message', e => { const m = e.data || {};   // the Lab says which table it shows and lists its fields
+  if (Array.isArray(m.lab) && (m.lab[0] !== ax.tdb || m.lab[1] !== ax.tt)) { [ax.tdb, ax.tt] = m.lab; tableKey = ax.tdb + '|' + ax.tt; if (ax.mode === 'table') drawCS(); }
+  if (Array.isArray(m.fields)) $('ax-fields').innerHTML = m.fields.map(([n, t, src, key, vis]) => `<li><span class="chk${vis ? ' is' : ''}">${vis ? icon('check', 16) : ''}</span><div class="fname"><b>${esc(n)}</b><span class="ftype">${esc(t)}${src ? `<span class="tag">${esc(src)}</span>` : ''}${key ? '<span class="tag key">Key</span>' : ''}</span></div></li>`).join('');
+});
 function drawRight() {
   syncTable();
   const R = $('ax-right');

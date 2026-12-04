@@ -1304,6 +1304,10 @@ if (P.get('rail') === '0') {
   document.documentElement.classList.add('norail');
   document.head.insertAdjacentHTML('beforeend', '<style>html.norail .tabs { display: none; }</style>');
   if (['fields', 'joins', 'completeness'].includes(P.get('panel'))) { document.head.insertAdjacentHTML('beforeend', '<style>html.norail .ls-header { display: none; }</style>'); setFv(P.get('panel')); setCp(true); }
+  // the page around this one lists the fields itself: tell it what they are each time they are drawn
+  const rf = renderFields;
+  renderFields = function () { rf(); if (T) parent.postMessage({ lab: [T.d, T.t], fields: F.slice(0, 300).map(f => [f.name, f.type, f.src === 'added' ? 'Added' : f.src === 'join' ? 'Joined' : '', KEY_NAMES.has(f.name), showAll || !f.hidden]) }, '*'); };
+  setTimeout(() => { if (T && F.length) renderFields(); }, 400);
   const TABK = ['sample', 'ai', 'sql', 'py'];
   if (TABK.includes(P.get('tab')) && P.get('tab') !== 'sample') setTab(P.get('tab'));
   const rs = history.replaceState.bind(history);
