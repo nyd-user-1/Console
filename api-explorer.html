@@ -239,19 +239,20 @@ const logo = a => `<span class="cs-lg">${a.logo ? `<img src="${a.logo}" alt="">`
 
 /* the ContextSwitcher and its combobox DropDownMenu: search, Popular, the API's profile */
 function drawCS() {
-  $('cs').innerHTML = `<button type="button" class="cs-btn" aria-haspopup="listbox">${logo(ax.api)}<span>${esc(ax.api.name)}</span>${icon('chevron-down', 16)}</button>` +
+  $('cs').innerHTML = `<button type="button" class="cs-btn" aria-haspopup="listbox">${logo(ax.api)}<span>${esc(ax.api.name)}</span><span class="cs-swap" data-swap role="button" aria-label="${ax.mode === 'table' ? 'API' : 'Table'}">${icon(ax.mode === 'table' ? 'plug' : 'table', 16)}</span></button>` +
     `<div class="cs-pop"><label class="cs-q">${icon('search', 16)}<input id="cs-q" placeholder="Switch to another API..." autocomplete="off"></label><p class="cs-h">Popular</p><div id="cs-list"></div>` +
     `<a class="cs-foot" href="index.html#${ax.api.src}">View Detail Panel</a></div>`;
   const list = () => { const q = $('cs-q').value.toLowerCase(); $('cs-list').innerHTML = APIS.filter(a => !q || (a.name + a.cat).toLowerCase().includes(q)).map(a => `<button type="button" class="cs-row${a === ax.api ? ' on' : ''}" data-api="${a.id}">${logo(a)}<b>${esc(a.name)}</b></button>`).join(''); };
   list(); $('cs-q').addEventListener('input', list);
 }
-$('cs').addEventListener('click', e => { const r = e.target.closest('[data-api]'); if (r) { $('cs').classList.remove('open'); return pick(APIS.find(a => a.id === r.dataset.api)); }
+$('cs').addEventListener('click', e => { if (e.target.closest('[data-swap]')) { ax.mode = ax.mode === 'table' ? 'api' : 'table'; drawCS(); drawModes(); drawMid(); drawRight(); return; }
+  const r = e.target.closest('[data-api]'); if (r) { $('cs').classList.remove('open'); return pick(APIS.find(a => a.id === r.dataset.api)); }
   if (e.target.closest('.cs-btn')) { $('cs').classList.toggle('open'); if ($('cs').classList.contains('open')) setTimeout(() => $('cs-q').focus(), 0); } });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#cs')) $('cs').classList.remove('open'); });
 
 /* API / MCP / API tests on the Lab's icon buttons */
 function drawModes() { $('ax-modes').innerHTML = MODES.map(([k, i, l]) => `<button class="tab ti-btn${ax.mode === k ? ' on' : ''}" data-mode="${k}" data-tip="${l}" aria-label="${l}">${icon(i, 18)}</button>`).join(''); }
-$('ax-modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) { ax.mode = b.dataset.mode; drawModes(); drawMid(); drawRight(); } });
+$('ax-modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) { ax.mode = b.dataset.mode; drawCS(); drawModes(); drawMid(); drawRight(); } });
 
 /* the LeftInFramePanel: the SearchBar (its filter picks a method), then each group's endpoints in the Joins panel's rows: the name, the method, the path */
 function drawSpec() {
