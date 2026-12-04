@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>(t => document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)))(localStorage.getItem('theme') || 'dark');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Completeness · NYSgpt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="parts/nysgpt-cards-data.js"></script>
+<script src="parts/appshell.js"></script>
+<script src="parts/glossary.js"></script>
+<script src="parts/completeness-data.js"></script>
+<script src="parts/coverage-data.js"></script>
+<link rel="stylesheet" href="parts/sbm.css">
+<link rel="stylesheet" href="parts/lab-ui.css">
+<style>
+  :root {
+    --lp-text: rgb(var(--as-ink-rgb)); --lp-muted: rgba(var(--as-ink-rgb),.58); --lp-faint: rgba(var(--as-ink-rgb),.4); --lp-line: var(--as-line-2); --lp-tip-bg: var(--acc); --lp-tip-text: #fff;
+    --paper: var(--as-surface);
+    --paper-text: rgb(var(--as-ink-rgb));
+    --paper-muted: rgba(var(--as-ink-rgb),.58);
+    --paper-faint: rgba(var(--as-ink-rgb),.4);
+    --paper-rule: rgb(var(--as-ink-rgb));
+    --paper-rule-soft: rgba(var(--as-ink-rgb),.08);
+    --paper-quiet: rgba(var(--as-ink-rgb),.035);
+    --paper-strong: var(--as-strong);
+    --font-display: "Fraunces", Georgia, serif;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --col-max: 1200px;
+    --gutter: 48px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--paper-text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+
+  /* ── shell: log panel | frame | switchboard ── */
+  /* ── AppShell (components/AppLayout.tsx): 18px gutter, 240px sidebar, 500ms ease-in-out ── */
+  /* AppShellHeader: the frame's and the sidebar's top row, ruled off like the AppShell border */
+
+  .side-wrap { flex-shrink: 0; width: 0; margin-right: 0; overflow: hidden; display: flex; justify-content: flex-end; transition: width .5s ease-in-out, margin-right .5s ease-in-out; }
+  .side-wrap.open { width: 240px; margin-right: 18px; }
+  .sidebar { flex-shrink: 0; width: 240px; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .side-header { gap: 10px; }
+  .sm-search [data-icon] svg { width: 15px; height: 15px; }
+  .brand-mark svg { display: block; width: 26px; height: 26px; }
+  .brand-word { font-family: "Fraunces", Georgia, serif; font-size: 26px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+  .side-body h3 { margin: 0; font-size: 15px; font-weight: 600; }
+
+  .side-sec { margin-top: 28px; }
+  #sm-browse .sb-count { max-width: 42%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #sm-browse { margin: 12px -20px -20px; border-top: 1px solid rgba(var(--as-ink-rgb),.08); }
+  .side-sec h3 { margin-bottom: 8px; }
+  .type-check { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; cursor: pointer; }
+  /* minimalist scrollbar (app/globals.css .thin-scrollbar) */
+  .thin-scrollbar { --thumb: rgba(0,0,0,.22); }
+  .thin-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-track, .thin-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .thin-scrollbar::-webkit-scrollbar-thumb { background: var(--thumb); background-clip: padding-box; border: 3px solid transparent; border-radius: 9999px; }
+  @supports not selector(::-webkit-scrollbar) { .thin-scrollbar { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; } }
+  /* LeftSidePanel (2026-11-27): the RightSidePanel's mirror, pushed in between the SideBarMenu and the frame with the same width
+     animation; Fields and Joins live here. Its grip sits in the 18px gap and resizes it. */
+  .ls-wrap { position: relative; flex-shrink: 0; display: flex; justify-content: flex-end; width: 0; padding-right: 0; overflow: hidden; transition: width .5s ease-in-out, padding-right .5s ease-in-out; }
+  .ls-wrap.open { width: calc(var(--lsw, 400px) + 18px); padding-right: 18px; }
+  .shell.ls-drag .ls-wrap { transition: none; }
+  .shell.ls-drag, .shell.ls-drag * { cursor: col-resize !important; user-select: none; }
+  .ls-panel { position: relative; flex-shrink: 0; display: flex; flex-direction: column; width: var(--lsw, 400px); height: 100%; overflow: visible; border: 1px solid rgb(var(--as-ink-rgb)); border-radius: 16px; background: var(--as-surface); box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  html[data-radius] .ls-panel { border-radius: var(--as-r); }
+  .ls-header { gap: 4px; padding: 0 12px 0 10px; }
+  .ls-wrap.open .bite { display: block; }
+  .ls-handle { position: absolute; top: 50%; right: 0; z-index: 5; display: flex; align-items: center; justify-content: center; width: 18px; height: 64px; translate: 0 -50%; cursor: col-resize; touch-action: none; outline: none; }
+  .ls-handle span { width: 4px; height: 32px; border-radius: 999px; background: rgba(var(--as-ink-rgb),.18); transition: background-color .15s; }
+  .ls-handle:hover span, .ls-handle:focus-visible span, .shell.ls-drag .ls-handle span { background: var(--as-strong); }
+  .ls-body { flex: 1; min-height: 0; overflow-y: auto; border-radius: 0 0 15px 15px; }
+  /* the LeftSidePanel's Dictionary and Glossary (2026-11-29): tabs like the Lab's Fields | Joins, a search, the list */
+  .ls-tabs { display: flex; align-self: stretch; padding: 0 4px; }
+  .ls-tabs button { position: relative; padding: 0 14px; font-size: 15px; color: rgba(var(--as-ink-rgb),.58); transition: color .15s; }
+  .ls-tabs button:hover, .ls-tabs button.on { color: rgb(var(--as-ink-rgb)); }
+  .ls-tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: rgb(var(--as-ink-rgb)); }
+  .lx-search { position: sticky; top: 0; z-index: 1; padding: 14px 16px 10px; background: var(--as-surface); }
+  .lx-search input { width: 100%; height: 30px; padding: 0 12px; border: 1px solid var(--as-line); border-radius: 8px; background: var(--as-surface); color: rgb(var(--as-ink-rgb)); font: inherit; font-size: 14px; outline: none; }
+  .lx-search input:focus { border-color: var(--acc-text); box-shadow: 0 0 0 3px var(--acc-ring); }
+  .lx-group { margin: 14px 16px 4px; font-size: 12px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; color: rgba(var(--as-ink-rgb),.5); }
+  .gl-item { border-bottom: 1px solid var(--as-line); margin: 0 16px; }
+  .gl-term { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 0; text-align: left; font-size: 14.5px; font-weight: 500; }
+  .gl-term .pm { margin-left: auto; color: rgba(var(--as-ink-rgb),.5); font-weight: 400; }
+  .gl-tag { padding: 1px 7px; border: 1px solid var(--acc-line); border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--acc-text); }
+  .gl-def { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: rgba(var(--as-ink-rgb),.78); }
+  .gl-item.hit { background: rgba(var(--as-ink-rgb),.035); }
+  .dx-f { margin: 0 16px; padding: 9px 0; border-bottom: 1px solid var(--as-line); }
+  .dx-f b { font: 500 13px var(--font-mono); }
+  .dx-f p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(var(--as-ink-rgb),.72); }
+  .lx-none { margin: 16px; font-size: 14px; color: rgba(var(--as-ink-rgb),.5); }
+  /* "click to define": a label with a glossary entry carries a book icon that opens it */
+  .def { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border-bottom: 1px dotted rgba(var(--as-ink-rgb),.4); }
+  .def svg { width: 14px; height: 14px; color: var(--acc-text); }
+  .def:hover { color: var(--acc-text); }
+
+  .scroll { height: 100%; overflow-y: auto; }
+  .col { width: min(var(--col-max), 100% - var(--gutter) * 2); margin: 0 auto; }
+
+
+  .ip-none { padding: 12px; font-size: 12px; color: var(--paper-muted); }
+
+  /* ── Completeness (2026-12-03): rows held beside each source's own total; API coverage from the registry's probes ── */
+  #scroll { container: cx / inline-size; }
+  .cx { max-width: 1240px; margin: 0 auto; padding: 26px clamp(14px, 3.5cqi, 44px) 72px; color: var(--text); }
+  .cx h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.1; letter-spacing: -.01em; }
+  .cx .dates { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .cx .dates b { font-weight: 500; color: var(--text); }
+  .cx-tabs { display: flex; height: 44px; margin: 18px 0 0; padding: 0; border-bottom: 1px solid var(--line); }
+  .cx-tabs button { padding: 0 2px; margin-right: 22px; }
+  .cx-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 14px; }
+  .fchip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--muted); transition: color .15s, border-color .15s, background-color .15s; }
+  .fchip:hover { color: var(--text); }
+  .fchip.on { border-color: var(--text); background: var(--panel-2); color: var(--text); }
+  .fchip .n { font: 11.5px var(--mono); color: var(--faint); }
+  .cx-q { flex: 1 1 180px; max-width: 280px; height: 30px; margin-left: auto; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 13.5px; outline: none; }
+  .cx-q:focus { border-color: var(--link); }
+  .cx .tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .cx .dg { width: 100%; font: 13px/18px var(--sans); }
+  .cx .dg th { font-size: 12.5px; }
+  .cx .dg th.num .thw { justify-content: flex-end; }
+  .cx .dg th:last-child, .cx .dg td:last-child { border-right: 0; }
+  .cx .dg td { font-variant-numeric: tabular-nums; }
+  .cx .dg td.num { font-family: var(--mono); font-size: 12.5px; }
+  .cx .dg tbody tr[data-id], .cx .dg tbody tr[data-api] { cursor: pointer; }
+  .cx .dg tbody tr[data-id]:hover td, .cx .dg tbody tr[data-api]:hover td { background: var(--rowh); }
+  .cx .dg td.w { max-width: 420px; }
+  .cx .dg td.w b { display: block; overflow: hidden; font-weight: 500; text-overflow: ellipsis; }
+  .cx .dg td.w span { display: block; overflow: hidden; font: 11.5px/16px var(--mono); color: var(--faint); text-overflow: ellipsis; }
+  .cx .dg tr.grp td { padding-top: 14px; background: var(--panel-2); font-weight: 600; cursor: default; }
+  .cx .dg tr.grp td .n { margin-left: 8px; font: 400 11.5px var(--mono); color: var(--faint); }
+  .cx .dg .nm { color: var(--faint); font-family: var(--sans); font-size: 12.5px; }
+  .cx .dg td.w span.ag { font-family: var(--sans); font-size: 12px; }
+  .cx .dg th, .cx .dg td { padding-left: 12px; padding-right: 12px; }
+  .cx .dg td.c-held, .cx .dg td.c-asked { white-space: nowrap; max-width: none; }
+  .c-narrow { display: none; }
+  .cx .sortar { font-size: 10px; color: var(--faint); }
+  .pc { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .pbar { display: inline-block; width: 44px; height: 6px; overflow: hidden; border-radius: 999px; background: var(--grid-a); }
+  .pbar i { display: block; height: 100%; border-radius: 999px; background: var(--ok); }
+  .s-short .pbar i, .rp.s-short .rp-bar i { background: var(--short); }
+  :root { --short: #c2410c; } html.dark { --short: #f59e0b; }
+  .stc { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; color: var(--muted); }
+  .stc::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .9; }
+  .stc.s-complete { color: var(--ok); } .stc.s-short { color: var(--short); }
+  .stc.s-different-unit, .stc.s-source-states-no-total, .stc.s-not-measured { color: var(--faint); }
+  .stc span { color: var(--text); }
+  .stc.s-not-measured span, .stc.s-different-unit span, .stc.s-source-states-no-total span { color: var(--muted); }
+  .cx .empty { padding: 28px 18px; color: var(--muted); font-size: 14px; }
+  @container cx (max-width: 820px) { .c-held, .c-asked, .c-dept { display: none; } }
+  @container cx (max-width: 560px) { .c-src, .c-stat { display: none; } .c-narrow { display: inline; } .cx h1 { font-size: 26px; } .cx-q { max-width: none; margin-left: 0; } .cx .dg td.w { max-width: 230px; } }
+
+  /* the report */
+  .rp-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 18px; font-size: 13px; color: var(--muted); }
+  .rp-back:hover { color: var(--link); }
+  .rp-back svg { width: 14px; height: 14px; }
+  .rp-src { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+  .rp-src code { font: 12.5px var(--mono); color: var(--text); }
+  .rp-fig { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 26px 0 12px; }
+  .rp-fig b { font-family: var(--font-display); font-weight: 400; font-size: 56px; line-height: 1; letter-spacing: -.02em; }
+  .rp-fig span { font-size: 15px; color: var(--muted); }
+  .rp-fig span strong { font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
+  .rp-bar { position: relative; height: 10px; overflow: hidden; border-radius: 999px; background: var(--grid-a); }
+  .rp-bar i { display: block; height: 100%; border-radius: 999px; background: var(--ok); }
+  .rp-note { max-width: 640px; margin: 14px 0 0; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+  .rp-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 22px; }
+  .rp-dates div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+  .rp-dates dt { font-size: 12.5px; color: var(--muted); }
+  .rp-dates dd { margin: 4px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .rp-dates dd small { display: block; margin-top: 2px; font: 12px var(--mono); color: var(--faint); }
+  .rp-sec { margin-top: 34px; }
+  .rp-sec h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+  .rp .dg td.yb { width: 34%; }
+  .ybar { display: block; height: 6px; overflow: hidden; border-radius: 999px; background: var(--grid-a); }
+  .ybar i { display: block; height: 100%; background: var(--link); opacity: .55; }
+  .rp .dg tr.short td { background: color-mix(in srgb, var(--short) 7%, transparent); }
+  .req { position: relative; margin: 0; padding: 12px 44px 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--inset); font: 12.5px/1.6 var(--mono); white-space: pre-wrap; word-break: break-all; }
+  .req .cp { position: absolute; top: 8px; right: 8px; display: flex; padding: 6px; border-radius: 6px; color: var(--faint); }
+  .req .cp:hover { background: var(--hover); color: var(--text); }
+  .req .cp svg { width: 15px; height: 15px; }
+  .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 9px 22px; margin: 14px 0 0; font-size: 14px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .kv dd code { font: 12.5px var(--mono); }
+  .kv a, .rp-link { color: var(--link); }
+  .kv a:hover, .rp-link:hover { text-decoration: underline; }
+  .rp-act { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 13.5px; }
+  .rp-act:hover { border-color: var(--text); }
+  .rp-act svg { width: 15px; height: 15px; }
+
+  /* API coverage */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 18px 0 0; }
+  .tile { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; }
+  .tile dt { font-size: 12.5px; color: var(--muted); }
+  .tile dd { margin: 6px 0 0; font-family: var(--font-display); font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .why { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-top: 8px; }
+  .why section { padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; }
+  .why h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+  .why li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 13.5px; color: var(--muted); }
+  .why li b { font: 500 12.5px var(--mono); color: var(--text); }
+  .why ul { margin: 0; padding: 0; list-style: none; }
+  .held-mark { color: var(--ok); }
+  .cx .dg tr.open td { background: var(--rowh); }
+  .cx .dg tr.why-row td { padding: 4px 14px 14px; background: var(--rowh); white-space: normal; max-width: none; }
+  .why-row .why { margin: 0; }
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="side-wrap" id="side-wrap"><script>document.write(AppShell.sideBarHtml({"lmp": true}))</script></div>
+<div class="ls-wrap" id="ls-wrap"><aside class="ls-panel" id="ls-panel" aria-label="Dictionary and Glossary">
+  <header class="app-header ls-header"><div class="ls-tabs" role="tablist"><button type="button" data-lt="dictionary" role="tab">Dictionary</button><button type="button" data-lt="glossary" role="tab">Glossary</button></div><span style="flex:1"></span><button type="button" class="sb-btn" id="cp-x" data-icon18="x" aria-label="Close the panel"></button></header>
+  <div class="ls-body thin-scrollbar" id="ls-body">
+    <div data-lp="dictionary" hidden><div class="lx-search"><input id="dx-q" placeholder="Search..." autocomplete="off" aria-label="Search the dictionary"></div><div id="dx-list"></div></div>
+    <div data-lp="glossary" hidden><div class="lx-search"><input id="gl-q" placeholder="Search..." autocomplete="off" aria-label="Search the glossary"></div><div id="gl-list"></div></div>
+  </div>
+</aside><div class="ls-handle" id="ls-handle" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0"><span></span></div></div>
+
+  <main class="frame" id="frame">
+    <header class="app-header"><script>document.write(AppShell.headerHtml({}))</script></header>
+    <div class="frame-body">
+      <div class="scroll thin-scrollbar" id="scroll"><div class="cx" id="cx"></div></div>
+    </div>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const L = {"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"chevron-right":[["path",{"d":"m9 18 6-6-6-6"}]],"chevron-left":[["path",{"d":"m15 18-6-6 6-6"}]],"chevron-down":[["path",{"d":"m6 9 6 6 6-6"}]],"chevron-up":[["path",{"d":"m18 15-6-6-6 6"}]],"arrow-left":[["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-down":[["path",{"d":"M12 5v14"}],["path",{"d":"m19 12-7 7-7-7"}]],"compass":[["path",{"d":"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"}],["circle",{"cx":"12","cy":"12","r":"10"}]],"notebook-pen":[["path",{"d":"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{"d":"M2 6h4"}],["path",{"d":"M2 10h4"}],["path",{"d":"M2 14h4"}],["path",{"d":"M2 18h4"}],["path",{"d":"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]],"audio-lines":[["path",{"d":"M2 10v3"}],["path",{"d":"M6 6v11"}],["path",{"d":"M10 3v18"}],["path",{"d":"M14 8v7"}],["path",{"d":"M18 5v13"}],["path",{"d":"M22 10v3"}]],"film":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M7 3v18"}],["path",{"d":"M3 7.5h4"}],["path",{"d":"M3 12h18"}],["path",{"d":"M3 16.5h4"}],["path",{"d":"M17 3v18"}],["path",{"d":"M17 7.5h4"}],["path",{"d":"M17 16.5h4"}]],"shapes":[["path",{"d":"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"}],["rect",{"x":"3","y":"14","width":"7","height":"7","rx":"1"}],["circle",{"cx":"17.5","cy":"17.5","r":"3.5"}]],"monitor-play":[["path",{"d":"M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"}],["path",{"d":"M12 17v4"}],["path",{"d":"M8 21h8"}],["rect",{"x":"2","y":"3","width":"20","height":"14","rx":"2"}]],"paperclip":[["path",{"d":"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"}]],"video":[["path",{"d":"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"}],["rect",{"x":"2","y":"6","width":"14","height":"12","rx":"2"}]],"search":[["path",{"d":"m21 21-4.34-4.34"}],["circle",{"cx":"11","cy":"11","r":"8"}]],"square":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"copy":[["rect",{"width":"14","height":"14","x":"8","y":"8","rx":"2","ry":"2"}],["path",{"d":"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]],"thumbs-up":[["path",{"d":"M7 10v12"}],["path",{"d":"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"}]],"thumbs-down":[["path",{"d":"M17 14V2"}],["path",{"d":"M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"sliders-horizontal":[["line",{"x1":"21","x2":"14","y1":"4","y2":"4"}],["line",{"x1":"10","x2":"3","y1":"4","y2":"4"}],["line",{"x1":"21","x2":"12","y1":"12","y2":"12"}],["line",{"x1":"8","x2":"3","y1":"12","y2":"12"}],["line",{"x1":"21","x2":"16","y1":"20","y2":"20"}],["line",{"x1":"12","x2":"3","y1":"20","y2":"20"}],["line",{"x1":"14","x2":"14","y1":"2","y2":"6"}],["line",{"x1":"8","x2":"8","y1":"10","y2":"14"}],["line",{"x1":"16","x2":"16","y1":"18","y2":"22"}]],"clapperboard":[["path",{"d":"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"}],["path",{"d":"m6.2 5.3 3.1 3.9"}],["path",{"d":"m12.4 3.4 3.1 4"}],["path",{"d":"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"}]],"user":[["path",{"d":"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"}],["circle",{"cx":"12","cy":"7","r":"4"}]],"messages-square":[["path",{"d":"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"}],["path",{"d":"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"}]],"database":[["ellipse",{"cx":"12","cy":"5","rx":"9","ry":"3"}],["path",{"d":"M3 5V19A9 3 0 0 0 21 19V5"}],["path",{"d":"M3 12A9 3 0 0 0 21 12"}]],"table":[["path",{"d":"M12 3v18"}],["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M3 9h18"}],["path",{"d":"M3 15h18"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"at-sign":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"}]],"sparkles":[["path",{"d":"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"}],["path",{"d":"M20 3v4"}],["path",{"d":"M22 5h-4"}],["path",{"d":"M4 17v2"}],["path",{"d":"M5 18H3"}]],"volume-2":[["path",{"d":"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"}],["path",{"d":"M16 9a5 5 0 0 1 0 6"}],["path",{"d":"M19.364 18.364a9 9 0 0 0 0-12.728"}]],"square-play":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"m9 8 6 4-6 4Z"}]],"panel-left-open":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]],"panel-left-close":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]]};
+const lu = (n, s = 16) => `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${L[n].map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')}</svg>`;
+L['book-open'] = [['path', { d: 'M12 7v14' }], ['path', { d: 'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z' }]];
+const UI = window.NYSGPT.ui;
+Object.assign(L, Object.fromEntries(Object.entries(UI).filter(([k]) => !L[k])));
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = lu(el.dataset.icon, 24); });
+document.querySelectorAll('[data-icon18]').forEach(el => { el.innerHTML = lu(el.dataset.icon18, 18); });
+const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const reflowed = () => {  };
+
+
+/* ── LeftSidePanel (the Lab's): the menu row opens it, the x and the corner tab close it, the grip resizes it (300–640px, kept; a double click resets) ── */
+const savedW = +localStorage.getItem('lab-ls-w'); if (savedW) $('ls-wrap').style.setProperty('--lsw', savedW + 'px');
+let lsTab = localStorage.getItem('ls-tab') || 'glossary', glOpen = new Set();
+const DICT = [];
+function setCp(on) { $('ls-wrap').classList.toggle('open', on); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', on && r.dataset.lsp === lsTab)); setTimeout(reflowed, 520); }
+function lsShow(tab) { lsTab = tab; localStorage.setItem('ls-tab', tab); document.querySelectorAll('[data-lt]').forEach(b => b.classList.toggle('on', b.dataset.lt === tab)); document.querySelectorAll('[data-lp]').forEach(p => { p.hidden = p.dataset.lp !== tab; }); document.querySelectorAll('[data-lsp]').forEach(r => r.classList.toggle('on', $('ls-wrap').classList.contains('open') && r.dataset.lsp === tab)); }
+function glRender(hit) {
+  const q = $('gl-q').value.trim().toLowerCase(), G = (window.GLOSSARY || []).filter(g => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+  const groups = [...new Set(G.map(g => g.group))];
+  $('gl-list').innerHTML = G.length ? groups.map(gr => `<p class="lx-group">${esc(gr)}</p>` + G.filter(g => g.group === gr).map(g => { const o = glOpen.has(g.term) || !!q; return `<div class="gl-item${hit === g.term ? ' hit' : ''}" data-gt="${esc(g.term)}"><button type="button" class="gl-term" aria-expanded="${o}">${esc(g.term)}${g.proposed ? '<span class="gl-tag">Proposed</span>' : ''}<span class="pm">${o ? '−' : '+'}</span></button>${o ? `<p class="gl-def">${esc(g.def)}</p>` : ''}</div>`; }).join('')).join('') : '<p class="lx-none">No terms match.</p>';
+}
+function dxRender() {
+  const q = $('dx-q').value.trim().toLowerCase(), F = DICT.filter(x => !q || (x.f + ' ' + x.d + ' ' + x.t).toLowerCase().includes(q)), ts = [...new Set(F.map(x => x.t))];
+  $('dx-list').innerHTML = DICT.length ? (F.length ? ts.map(t => `<p class="lx-group">${esc(t)}</p>` + F.filter(x => x.t === t).map(x => `<div class="dx-f"><b>${esc(x.f)}</b><p>${esc(x.d)}</p></div>`).join('')).join('') : '<p class="lx-none">No fields match.</p>') : '<p class="lx-none">This page has no tables.</p>';
+}
+function define(term) { glOpen.add(term); $('gl-q').value = ''; lsShow('glossary'); glRender(term); setCp(true); setTimeout(() => document.querySelector(`[data-gt="${CSS.escape(term)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); }
+$('gl-list').addEventListener('click', e => { const b = e.target.closest('.gl-term'); if (!b) return; const t = b.parentElement.dataset.gt; glOpen.has(t) ? glOpen.delete(t) : glOpen.add(t); glRender(); });
+$('gl-q').addEventListener('input', () => glRender()); $('dx-q').addEventListener('input', dxRender);
+document.querySelectorAll('[data-lt]').forEach(b => b.addEventListener('click', () => lsShow(b.dataset.lt)));
+document.addEventListener('click', e => { const d = e.target.closest('[data-term]'); if (d) { e.preventDefault(); define(d.dataset.term); } });
+document.querySelectorAll('[data-term]').forEach(d => { d.classList.add('def'); d.title = 'Click to define'; d.insertAdjacentHTML('afterbegin', lu('book-open', 14)); });
+glRender(); dxRender(); lsShow(lsTab);
+$('cp-x').addEventListener('click', () => setCp(false));
+{ const h = $('ls-handle'), shell = document.querySelector('.shell'), wrap = $('ls-wrap');
+  const to = x => { const w = Math.round(Math.max(300, Math.min(640, x - $('ls-panel').getBoundingClientRect().left))); wrap.style.setProperty('--lsw', w + 'px'); };
+  h.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); h.setPointerCapture(e.pointerId); shell.classList.add('ls-drag'); });
+  h.addEventListener('pointermove', e => { if (h.hasPointerCapture(e.pointerId)) to(e.clientX); });
+  const stop = () => { if (!shell.classList.contains('ls-drag')) return; shell.classList.remove('ls-drag'); localStorage.setItem('lab-ls-w', parseInt(getComputedStyle(wrap).getPropertyValue('--lsw')) || 400); reflowed(); };
+  h.addEventListener('pointerup', stop); h.addEventListener('lostpointercapture', stop);
+  h.addEventListener('dblclick', () => { wrap.style.removeProperty('--lsw'); localStorage.removeItem('lab-ls-w'); });
+  h.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); to($('ls-panel').getBoundingClientRect().right + (e.key === 'ArrowLeft' ? -24 : 24)); });
+}
+
+/* ── the shell: Home's SideBarMenu, AppShellHeader and RightSidePanel ── */
+$('sm-menu').addEventListener('click', e => { const r = e.target.closest('.sm-row'); if (!r) return; if (r.dataset.lsp) { const open = $('ls-wrap').classList.contains('open'); if (open && lsTab === r.dataset.lsp) return setCp(false); lsShow(r.dataset.lsp); return setCp(true); } location.href = r.dataset.href; });
+$('sm-close').addEventListener('click', () => $('side-toggle').click());
+$('side-toggle').addEventListener('click', () => { const open = $('side-wrap').classList.toggle('open'); AppShell.reflow(); $('side-toggle').innerHTML = lu(open ? 'panel-left-close' : 'panel-left-open', 24); setTimeout(reflowed, 520); });
+AppShell.lists([{ list: '#sm-menu', item: '.sm-row' }]);
+if (location.hash === '#glossary' || location.hash === '#dictionary') { lsShow(location.hash.slice(1)); setCp(true); }
+AppShell.init({
+  title: '', themeRow: true, pageBite: '', storeKey: 'sketch-lucide-v2', root: '../../public/', kebabClick: true, onTheme: () => {  },
+  tileSelector: '.page-no-tiles', keyOf: el => el.dataset.k, itemKey: c => c.slug,
+  get: k => { const c = window.NYSGPT.cards.find(x => x.slug === k); return c && { title: c.title, group: c.group || '', noun: c.kind, color: '#033882', icon: '', desc: c.desc }; },
+  open: k => { location.href = `index.html#${k}`; }, tryApi: k => { location.href = `index.html#${k}`; },
+  copy: t => navigator.clipboard.writeText(t), copyAlt: () => {}, search: () => $('sm-q'), refresh: () => {},
+  shortcuts: [['Search (the menu\'s quick search)', '/']],
+});
+{ const ht = document.querySelector('.hdr-title'); if (ht) { ht.setAttribute('role', 'button'); ht.tabIndex = 0; ht.setAttribute('aria-label', 'Open the menu'); ht.addEventListener('click', () => $('side-toggle').click()); ht.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('side-toggle').click(); } }); } }
+$('sb-toggle').addEventListener('click', () => AppShell.togglePanel());
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input, textarea')) { e.preventDefault(); if (!$('side-wrap').classList.contains('open')) $('side-toggle').click(); $('sm-q').focus(); } });
+// the SideBarMenu's and the LeftSidePanel's corner tabs (AppShell's bite): the x closes the panel
+$('ls-panel').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'left')); $('sidebar').insertAdjacentHTML('beforeend', AppShell.biteHtml('', 'side')); AppShell.fitBites();
+document.addEventListener('click', e => { if (e.target.closest('[data-bx="left"]')) setCp(false); if (e.target.closest('[data-bx="side"]') && $('side-wrap').classList.contains('open')) $('side-toggle').click(); });
+L['external-link'] = [['path', { d: 'M15 3h6v6' }], ['path', { d: 'M10 14 21 3' }], ['path', { d: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' }]];
+
+/* ── Completeness (2026-12-03): rows held against each source's own total (parts/completeness-data.js, tools/completeness.mjs),
+   and API coverage (parts/coverage-data.js). No query: the list, grouped by source. ?id=<entry>: its report. ?tab=coverage: API coverage. ── */
+const CX = window.COMPLETENESS || [], COV = window.API_COVERAGE || { totals: {}, apis: [] };
+const QS = new URLSearchParams(location.search), PANE = QS.get('pane') === '1';
+const nf = n => n == null ? '' : Number(n).toLocaleString('en-US');
+const cut = (r, u, l) => { const v = r / u; return (v < 10 ? Math.floor(v * 10) / 10 : Math.floor(v)) + l; };
+const short = r => r == null ? '' : r >= 1e9 ? cut(r, 1e9, 'B') : r >= 1e6 ? cut(r, 1e6, 'M') : r >= 1e3 ? cut(r, 1e3, 'K') : nf(r);
+const pct = p => p == null ? '' : p.toLocaleString('en-US', { maximumFractionDigits: p < 1 ? 2 : 1 }) + '%';
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dt = s => new Date(s.length === 10 ? s + 'T12:00:00' : s);
+const day = s => { if (!s) return ''; const d = dt(s); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
+const when = s => { if (!s) return ''; const d = dt(s); return `${day(s)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const STATUS = ['Complete', 'Short', 'Different unit', 'Source states no total', 'Not measured'];
+const FIRST = ['Congress.gov', 'GovInfo', 'New York State Senate', 'Lobbying Disclosure', 'Federal Register', 'Regulations.gov'];
+const srcRank = s => { const i = FIRST.indexOf(s); return i < 0 ? 100 : i; };
+const link = q => { const p = new URLSearchParams(q); if (PANE) p.set('pane', '1'); const s = p.toString(); return 'completeness.html' + (s ? '?' + s : ''); };
+const labHref = e => e.lab ? `lab.html?db=${encodeURIComponent(e.lab[0])}&table=${encodeURIComponent(e.lab[1])}` : '';
+const asked = CX.map(e => e.asked_at).filter(Boolean).sort(), askedDays = [...new Set(asked.map(day))];
+const askedSpan = askedDays.length > 1 ? `${askedDays[0]} to ${askedDays.at(-1)}` : askedDays[0] || '';
+const stc = s => `<span class="stc s-${slug(s)}"><span>${esc(s)}</span></span>`;
+const st = { tab: QS.get('tab') === 'coverage' ? 'coverage' : 'rows', filter: STATUS.includes(QS.get('status')) ? QS.get('status') : 'All', q: '', sort: null, dir: 1, held: 'All', csort: 'endpoints', cdir: -1, open: new Set() };
+
+function render() {
+  const id = QS.get('id');
+  $('cx').innerHTML = id != null ? reportHtml(CX.find(e => e.id === id), id) : headHtml() + (st.tab === 'rows' ? rowsHtml() : coverageHtml());
+  document.title = (id != null ? (CX.find(e => e.id === id)?.what || 'Not measured') + ' · Completeness' : 'Completeness') + ' · NYSgpt';
+}
+
+function headHtml() {
+  const dates = st.tab === 'rows' ? `Source totals asked <b>${askedSpan}</b> · Rows held counted <b>${day(CX[0]?.held_as_of || '2026-11-16')}</b>`
+    : `Endpoints probed <b>${day(COV.measured_at)}</b>`;
+  return `<h1>Completeness</h1><p class="dates">${dates}</p>
+    <div class="frail cx-tabs" role="tablist"><button type="button" role="tab" data-tab="rows" class="${st.tab === 'rows' ? 'on' : ''}">Rows held</button><button type="button" role="tab" data-tab="coverage" class="${st.tab === 'coverage' ? 'on' : ''}">API coverage</button></div>`;
+}
+
+/* ── the list: one row per source endpoint, grouped by source ── */
+const COLS = [['what', 'Endpoint', 'w'], ['rows_held', 'Rows held', 'num'], ['source_total', 'Source total', 'num c-src'], ['percent', 'Percent', 'num'], ['status', 'Status', 'c-stat'], ['held_as_of', 'Held as of', 'c-held'], ['asked_at', 'Asked', 'c-asked']];
+function rowsHtml() {
+  const n = s => CX.filter(e => s === 'All' || e.status === s).length;
+  const chips = ['All', ...STATUS].filter(s => s === 'All' || n(s)).map(s => `<button type="button" class="fchip${st.filter === s ? ' on' : ''}" data-filter="${esc(s)}">${esc(s)}<span class="n">${n(s)}</span></button>`).join('');
+  const q = st.q.toLowerCase();
+  const rows = CX.filter(e => (st.filter === 'All' || e.status === st.filter) && (!q || `${e.source} ${e.what} ${e.table} ${e.endpoint} ${e.dataset}`.toLowerCase().includes(q)));
+  const groups = [...new Set(rows.map(e => e.source))].sort((a, b) => srcRank(a) - srcRank(b) || a.localeCompare(b));
+  const k = st.sort, cmp = (a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true })) * st.dir; };
+  const head = `<tr>${COLS.map(([key, l, c]) => `<th class="${c}" data-sort="${key}"><div class="thw">${l}${st.sort === key ? `<span class="sortar">${st.dir > 0 ? '▲' : '▼'}</span>` : ''}</div></th>`).join('')}</tr>`;
+  const body = groups.map(g => {
+    const rs = rows.filter(e => e.source === g); if (k) rs.sort(cmp);
+    return `<tr class="grp"><td colspan="${COLS.length}">${esc(g)}<span class="n">${rs.length}</span></td></tr>` + rs.map(e => `<tr data-id="${esc(e.id)}" class="s-${slug(e.status)}">
+      <td class="w"><b title="${esc(e.what)}">${esc(e.what)}</b><span title="${esc(e.endpoint)} → ${esc(e.table)}">${esc(e.endpoint)}</span></td>
+      <td class="num" title="${nf(e.rows_held)}">${e.rows_held == null ? '<span class="nm">Not counted</span>' : short(e.rows_held)}</td>
+      <td class="num c-src" title="${nf(e.source_total)}">${e.source_total != null ? short(e.source_total) : `<span class="nm">${e.status === 'Source states no total' ? 'No total' : 'Not measured'}</span>`}</td>
+      <td class="num">${e.percent != null ? `<span class="pc"><span class="pbar"><i style="width:${Math.min(100, e.percent)}%"></i></span>${pct(e.percent)}</span>` : `<span class="nm c-narrow">${esc(e.status === 'Source states no total' ? 'No total' : e.status)}</span>`}</td>
+      <td class="c-stat">${stc(e.status)}</td><td class="c-held">${day(e.held_as_of)}</td><td class="c-asked">${when(e.asked_at)}</td></tr>`).join('');
+  }).join('');
+  return `<div class="cx-bar">${chips}<input class="cx-q" id="cx-q" type="search" placeholder="Search..." value="${esc(st.q)}" aria-label="Search the endpoints"></div>
+    <div class="tw">${rows.length ? `<table class="dg"><thead>${head}</thead><tbody>${body}</tbody></table>` : '<p class="empty">No endpoints match.</p>'}</div>`;
+}
+
+/* ── the report: one figure and one bar, by year or congress, the request, the table ── */
+function reportHtml(e, id) {
+  const back = `<a class="rp-back" href="${link({})}">${lu('arrow-left', 14)}All endpoints</a>`;
+  if (!e) {
+    const ep = QS.get('endpoint') || id;
+    return `${back}<div class="rp"><div class="rp-src">${QS.get('api') ? esc(QS.get('api')) + ' · ' : ''}<code>${esc(ep)}</code></div><h1>Not measured</h1>
+      <p class="rp-note">I have not tied this endpoint to a table I hold, so there is no rows-held figure to set against a source total.</p></div>`;
+  }
+  const isPct = e.percent != null;
+  const fig = isPct ? `<div class="rp-fig"><b>${pct(e.percent)}</b><span><strong>${nf(e.rows_held)}</strong> of <strong>${nf(e.source_total)}</strong> rows</span></div><div class="rp-bar"><i style="width:${Math.min(100, e.percent)}%"></i></div>`
+    : e.status === 'Different unit' ? `<div class="rp-fig"><span><strong>${nf(e.rows_held)}</strong> rows held · source total <strong>${nf(e.source_total)}</strong></span></div><p class="rp-note">${esc(e.unit_note)}</p>`
+    : `<div class="rp-fig"><b>${esc(e.status === 'Source states no total' ? 'No total' : 'Not measured')}</b>${e.rows_held != null ? `<span><strong>${nf(e.rows_held)}</strong> rows held</span>` : ''}</div>${e.reason ? `<p class="rp-note">${esc(e.reason)}</p>` : ''}`;
+  const dates = `<dl class="rp-dates"><div><dt>Rows held, counted</dt><dd>${day(e.held_as_of)}</dd></div><div><dt>Source total, asked</dt><dd>${e.asked_at ? when(e.asked_at) : 'Not asked'}</dd></div></dl>`;
+  let years = '';
+  if (e.by_year && e.by_year.length) {
+    const max = Math.max(...e.by_year.map(r => r[2] || 0)) || 1;
+    years = `<section class="rp-sec"><h2>By ${esc(e.by_label === 'Congress' ? 'Congress' : (e.by_label || 'year').toLowerCase())}</h2><div class="tw"><table class="dg"><thead><tr><th>${esc(e.by_label || 'Year')}</th><th class="num">Rows held</th><th class="num">Source count</th><th class="c-src"></th></tr></thead><tbody>${
+      e.by_year.map(([y, h, s]) => { const sh = h != null && s != null && h < s; return `<tr class="${sh ? 'short' : ''}"><td>${esc(y)}${sh ? ' · Short' : ''}</td><td class="num">${h == null ? '<span class="nm">Not measured</span>' : nf(h)}</td><td class="num">${s == null ? '<span class="nm">Not measured</span>' : nf(s)}</td><td class="yb c-src"><span class="ybar"><i style="width:${s ? s / max * 100 : 0}%"></i></span></td></tr>`; }).join('')
+    }</tbody></table></div></section>`;
+  }
+  const curl = e.request ? `curl ${Object.entries(e.request_headers || {}).map(([k, v]) => `-H '${k}: ${v}' `).join('')}'${e.request}'` : '';
+  const runnable = e.request && /^https?:/.test(e.request) && !e.request_headers && !/\{[a-z]+\}/i.test(e.request);
+  const req = e.request ? `<section class="rp-sec"><h2>Request</h2><pre class="req">${esc(curl)}<button type="button" class="cp" data-copy="${esc(curl)}" aria-label="Copy the request">${lu('copy', 15)}</button></pre>
+    <dl class="kv">${e.total_field ? `<dt>Field read</dt><dd><code>${esc(e.total_field)}</code></dd>` : ''}<dt>Asked</dt><dd>${e.asked_at ? when(e.asked_at) : 'Not asked'}</dd>${/DEMO_KEY/.test(curl) ? '<dt>Key</dt><dd>An api.data.gov key; DEMO_KEY works for a few requests an hour</dd>' : ''}</dl>
+    ${runnable ? `<a class="rp-act" href="${esc(e.request)}" target="_blank" rel="noopener">${lu('external-link', 15)}Run the request</a>` : ''}</section>` : '';
+  const tbl = `<section class="rp-sec"><h2>Table</h2><dl class="kv"><dt>Stored as</dt><dd><code>${esc(e.table)}</code></dd>${e.lab ? `<dt>In the Lab</dt><dd><a href="${labHref(e)}" target="_top">${esc(e.lab[0])} › ${esc(e.lab[1])}</a></dd>` : ''}<dt>Dataset</dt><dd>${esc(e.domain)} › ${esc(e.dataset)}</dd>${e.years_held ? `<dt>Years held</dt><dd>${esc(e.years_held)}</dd>` : ''}<dt>Rows held</dt><dd>${e.rows_held == null ? 'Not counted' : nf(e.rows_held)}</dd></dl></section>`;
+  return `${back}<div class="rp s-${slug(e.status)}"><div class="rp-src">${esc(e.source)} <code>${esc(e.endpoint)}</code> ${stc(e.status)}</div><h1>${esc(e.what)}</h1>${fig}${dates}${years}${req}${tbl}</div>`;
+}
+
+/* ── API coverage: the registry's endpoints by probe outcome, per API ── */
+const CCOLS = [['name', 'API', 'w'], ['dept', 'Department', 'c-dept'], ['held', 'Held', ''], ['endpoints', 'Endpoints', 'num'], ['answered', 'Answered', 'num'], ['failed', 'Failed', 'num'], ['not_tried', 'Not tried', 'num']];
+const whyList = (o, title) => { const es = Object.entries(o || {}).sort((a, b) => b[1] - a[1]); return es.length ? `<section><h3>${title}</h3><ul>${es.map(([k, n]) => `<li>${esc(k)}<b>${nf(n)}</b></li>`).join('')}</ul></section>` : ''; };
+function coverageHtml() {
+  const t = COV.totals || {}, A = COV.apis || [];
+  const tiles = [['APIs', t.apis], ['Endpoints', t.endpoints], ['Answered', t.answered], ['Failed', t.failed], ['Not tried', t.not_tried], ['Held', t.held]];
+  const n = h => A.filter(a => h === 'All' || (h === 'Held') === a.held).length;
+  const chips = ['All', 'Held', 'Not held'].map(h => `<button type="button" class="fchip${st.held === h ? ' on' : ''}" data-held="${h}">${h}<span class="n">${n(h)}</span></button>`).join('');
+  const q = st.q.toLowerCase(), k = st.csort;
+  const rows = A.filter(a => (st.held === 'All' || (st.held === 'Held') === a.held) && (!q || `${a.name} ${a.dept} ${a.agency}`.toLowerCase().includes(q)))
+    .sort((a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y) : (x - y)) * st.cdir; });
+  const head = `<tr>${CCOLS.map(([key, l, c]) => `<th class="${c}" data-csort="${key}"><div class="thw">${l}${st.csort === key ? `<span class="sortar">${st.cdir > 0 ? '▲' : '▼'}</span>` : ''}</div></th>`).join('')}</tr>`;
+  const body = rows.map(a => {
+    const open = st.open.has(a.id), nr = a.not_in_registry;
+    const cell = v => nr ? '<span class="nm">Not in registry</span>' : nf(v);
+    return `<tr data-api="${esc(a.id)}" class="${open ? 'open' : ''}"><td class="w"><b title="${esc(a.name)}">${esc(a.name)}</b><span class="ag">${esc(a.agency && a.agency !== a.dept ? a.agency : '')}</span></td><td class="c-dept">${esc(a.dept)}</td><td>${a.held ? '<span class="held-mark">Held</span>' : ''}</td>
+      <td class="num">${cell(a.endpoints)}</td><td class="num">${nr ? '' : nf(a.answered)}</td><td class="num">${nr ? '' : nf(a.failed)}</td><td class="num">${nr ? '' : nf(a.not_tried)}</td></tr>` +
+      (open && !nr && (a.failed || a.not_tried) ? `<tr class="why-row"><td colspan="${CCOLS.length}"><div class="why">${whyList(a.why_failed, 'Failed')}${whyList(a.why_not, 'Not tried')}</div></td></tr>` : '');
+  }).join('');
+  return `<dl class="tiles">${tiles.map(([l, v]) => `<div class="tile"><dt>${l}</dt><dd>${nf(v)}</dd></div>`).join('')}</dl>
+    <div class="why">${whyList(t.why_failed, 'Failed')}${whyList(t.why_not, 'Not tried')}</div>
+    <div class="cx-bar">${chips}<input class="cx-q" id="cx-q" type="search" placeholder="Search..." value="${esc(st.q)}" aria-label="Search the APIs"></div>
+    <div class="tw">${rows.length ? `<table class="dg"><thead>${head}</thead><tbody>${body}</tbody></table>` : '<p class="empty">No APIs match.</p>'}</div>`;
+}
+
+$('cx').addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]'); if (t) { st.tab = t.dataset.tab; st.q = ''; const p = new URLSearchParams(location.search); st.tab === 'coverage' ? p.set('tab', 'coverage') : p.delete('tab'); history.replaceState(null, '', '?' + p); return render(); }
+  const f = e.target.closest('[data-filter]'); if (f) { st.filter = f.dataset.filter; return render(); }
+  const h = e.target.closest('[data-held]'); if (h) { st.held = h.dataset.held; return render(); }
+  const s = e.target.closest('[data-sort]'); if (s) { const k = s.dataset.sort; st.dir = st.sort === k ? -st.dir : (['what', 'status'].includes(k) ? 1 : -1); st.sort = k; return render(); }
+  const c = e.target.closest('[data-csort]'); if (c) { const k = c.dataset.csort; st.cdir = st.csort === k ? -st.cdir : (['name', 'dept'].includes(k) ? 1 : -1); st.csort = k; return render(); }
+  const cp = e.target.closest('[data-copy]'); if (cp) { navigator.clipboard.writeText(cp.dataset.copy); cp.innerHTML = lu('check', 15); setTimeout(() => { cp.innerHTML = lu('copy', 15); }, 1200); return; }
+  const r = e.target.closest('tr[data-id]'); if (r) { location.href = link({ id: r.dataset.id }); return; }
+  const a = e.target.closest('tr[data-api]'); if (a) { st.open.has(a.dataset.api) ? st.open.delete(a.dataset.api) : st.open.add(a.dataset.api); return render(); }
+});
+$('cx').addEventListener('input', e => { if (e.target.id !== 'cx-q') return; st.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('cx-q'); q.focus(); q.setSelectionRange(pos, pos); });
+render();
+</script>
+<script src="parts/charts-menu.js"></script>
+</body>
+</html>

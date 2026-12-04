@@ -129,7 +129,10 @@
   .ax-bar .cs-pop { top: calc(100% + 6px); left: 8px; right: 8px; width: auto; }
   .ax-bar .cs-row { padding: 10px; font-size: 15px; }
   .ax-bar .tl { border-right: 1px solid var(--line); }
-  .ax-bar .tr a { margin-left: 18px; font-size: 14px; color: var(--muted); } .ax-bar .tr a:hover { color: var(--text); }
+  .ax-bar .tr a, .ax-bar .tr button { margin-left: 18px; font-size: 14px; color: var(--muted); } .ax-bar .tr a:hover, .ax-bar .tr button:hover { color: var(--text); }
+  /* "Returned N of M" (2026-12-03): the response's own total, under the response */
+  .ax-of { flex-shrink: 0; padding: 9px 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ax-of b { font-weight: 500; color: var(--text); }
   .frame-body { --lif-w: 320px; }
   .ax-cols { position: relative; display: grid; flex: 1; grid-template-columns: var(--lif-w) minmax(280px, var(--mid, 1fr)) minmax(280px, 1fr); min-width: 0; min-height: 0; overflow: hidden; }
   .ax-grip { right: auto; z-index: 6; translate: -50% -50%; }   /* the grips on the dividing lines: the LeftSidePanel's grip */
@@ -194,7 +197,7 @@
       <div class="ax-bar">
         <div class="cs" id="cs"></div>
         <div class="tl" id="ax-modes"></div>
-        <div class="tr"><a id="ax-docs" href="#" target="_blank" rel="noopener">Docs ↗</a><a href="about.html">About</a></div>
+        <div class="tr"><button type="button" id="ax-cx">Completeness</button><a id="ax-docs" href="#" target="_blank" rel="noopener">Docs ↗</a><a href="about.html">About</a></div>
       </div>
       <div class="ax-cols">
         <section class="card ax-col ax-lif" id="ax-left" aria-label="Endpoints"><div class="ax-top" id="ax-spec"></div><div id="ax-imp-host"></div><div class="fjoins thin-scrollbar" id="ax-eps"></div></section>
@@ -330,14 +333,15 @@ function drawRight() {
   else if (ax.rtab === 'json') body = `<pre class="api thin thin-scrollbar">${esc(r ? r.text : 'No response yet.')}</pre>`;
   else if (ax.rtab === 'headers') body = `<pre class="api thin thin-scrollbar">${esc(r ? r.headers : 'No response yet.')}</pre>`;
   else body = `<pre class="api thin thin-scrollbar">${esc(code(ax.rtab))}</pre>`;
-  R.innerHTML = `<div class="frail">${T.map(([k, l]) => `<button type="button" data-r="${k}" class="${ax.rtab === k ? 'on' : ''}">${l}</button>`).join('')}${r ? `<span class="meta" style="margin-left:auto;align-self:center;font-size:13px;color:var(--muted)">${esc(r.status)} · ${r.ms} ms${ax.rows.length ? ` · ${ax.rows.length} rows` : ''}</span>` : ''}</div><div class="ax-body thin-scrollbar">${body}</div>`;
+  const of = r && returnedOf(r.json);
+  R.innerHTML = `<div class="frail">${T.map(([k, l]) => `<button type="button" data-r="${k}" class="${ax.rtab === k ? 'on' : ''}">${l}</button>`).join('')}${r ? `<span class="meta" style="margin-left:auto;align-self:center;font-size:13px;color:var(--muted)">${esc(r.status)} · ${r.ms} ms${ax.rows.length ? ` · ${ax.rows.length} rows` : ''}</span>` : ''}</div><div class="ax-body thin-scrollbar">${body}</div>${of ? `<div class="ax-of">${of}</div>` : ''}`;
 }
 $('ax-right').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { ax.rtab = b.dataset.r; drawRight(); } });
 
 async function run() {
   const e = ep(), t0 = performance.now();
   try { const r = await fetch(url(), { method: e.m, headers: e.body ? { 'Content-Type': 'application/json' } : {}, body: e.body ? JSON.stringify(e.body) : undefined }), text = await r.text(); let j = null; try { j = JSON.parse(text); } catch {}
-    ax.res = { status: `${r.status} ${r.statusText}`.trim(), ms: Math.round(performance.now() - t0), text: j ? JSON.stringify(j, null, 2) : text, headers: [...r.headers].map(([k, v]) => `${k}: ${v}`).join('\n') }; rows(j);
+    ax.res = { status: `${r.status} ${r.statusText}`.trim(), ms: Math.round(performance.now() - t0), text: j ? JSON.stringify(j, null, 2) : text, headers: [...r.headers].map(([k, v]) => `${k}: ${v}`).join('\n'), json: j }; rows(j);
   } catch (err) { ax.res = { status: 'Request failed', ms: Math.round(performance.now() - t0), text: `${err.message || err}\n\nThe provider may not accept requests from a browser page.`, headers: '' }; ax.F = []; ax.rows = []; }
   drawRight();
 }
@@ -348,6 +352,29 @@ function rows(j) {
   ax.F = names.map(n => ({ name: n, num: R.every(r => r[n] == null || typeof r[n] === 'number') })); ax.rows = R.map(r => names.map(n => r[n] ?? ''));
 }
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
+
+/* ── completeness at the endpoint (2026-12-03): "Returned N of M" from the response's own total field, and the Completeness button,
+   which opens the selected endpoint's report (completeness.html) in the RightSidePanel ── */
+const TOTAL_FIELDS = ['count', 'meta.total', 'meta.results.total', 'meta.total-count', 'meta.count', 'hits.total.value', 'hits.total', 'metadata.count', 'pagination.count', 'page_metadata.total', 'totalCount', 'total', 'total_results', 'Count'];
+function returnedOf(j) {
+  if (!j || typeof j !== 'object') return '';
+  const dig = p => p.split('.').reduce((v, k) => v == null ? v : v[k], j);
+  const n = ax.rows.length, f = TOTAL_FIELDS.find(p => typeof dig(p) === 'number' && (dig(p) > 0 || !n));
+  if (!f) return '';
+  const m = dig(f), q = Object.fromEntries(ep().params.map(([k, , v]) => [k, ax.pv[k] ?? v]));
+  const per = +(q.per_page || q.limit || q.size || q.$top || q.page_size || q.rows || q.pageSize) || n || 1;
+  const off = +(q.offset || q.frm || q.$skip || q.from) || 0, page = +q.page || Math.floor(off / per) + 1;
+  const pages = typeof j.total_pages === 'number' ? j.total_pages : Math.max(1, Math.ceil(m / per));
+  return `Returned <b>${n.toLocaleString('en-US')}</b> of <b>${m.toLocaleString('en-US')}</b> · page ${page.toLocaleString('en-US')} of ${pages.toLocaleString('en-US')}`;
+}
+// the explorer's endpoints that have a completeness entry (parts/completeness-data.js ids)
+const CX_IDS = { fedreg: { '/api/v1/documents.json': 'federal_register_documents--federal-register' }, fdic: { '/api/institutions': 'fdic_institutions--fdic-bankfind', '/api/financials': 'fdic_financials--fdic-bankfind' },
+  nhtsa: { '/recalls/recallsByVehicle': 'nhtsa_recalls--nhtsa', '/complaints/complaintsByVehicle': 'nhtsa_complaints--nhtsa' }, nihreporter: { '/v2/projects/search': 'nih_projects--nih-reporter' } };
+$('ax-cx').addEventListener('click', () => {
+  const e = ep(), id = CX_IDS[ax.api.id]?.[e.p];
+  const url = id ? `completeness.html?id=${encodeURIComponent(id)}` : `completeness.html?id=&api=${encodeURIComponent(ax.api.name)}&endpoint=${encodeURIComponent(e.p)}`;
+  AppShell.openPanel({ kind: 'page', url, title: 'Completeness' });
+});
 
 function pick(a) { ax.api = a; ax.i = 0; ax.pv = {}; ax.res = null; $('ax-docs').href = a.docs; drawCS(); drawSpec(); drawEps(); drawMid(); drawRight(); if (ax.mode === 'api') run(); }
 drawModes(); addEventListener('DOMContentLoaded', () => pick(APIS[0]));

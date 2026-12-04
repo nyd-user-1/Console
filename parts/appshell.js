@@ -930,7 +930,7 @@
   const SBM_MENU = [
     { label: 'Home', href: 'index.html' },
     { label: 'About', href: 'about.html', kids: [['Intro', 'about-intro.html'], ['Mission', 'about-mission.html'], ['Vision', 'about-vision.html'], ['Values', 'about-values.html']] },
-    { label: 'References', kids: [['API', 'api.html'], ['API explorer', 'api-explorer.html'], ['Data sources', 'data.html'], ['Design System', 'design-system.html'], ['Dictionary', '#dictionary'], ['Glossary', '#glossary'], ['Organizations', 'organizations.html']] },
+    { label: 'References', kids: [['API', 'api.html'], ['API explorer', 'api-explorer.html'], ['Completeness', 'completeness.html'], ['Data sources', 'data.html'], ['Design System', 'design-system.html'], ['Dictionary', '#dictionary'], ['Glossary', '#glossary'], ['Organizations', 'organizations.html']] },
     { label: 'Chat', href: 'chat.html' },
     { label: 'Blog', href: 'blog.html' },
     { label: 'Docs', kids: [['Getting started', 'docs.html'], ['What is Data Commons?', 'docs-what-is.html'], ['Key concepts and common tasks', 'docs-data-model.html'], ['Glossary of common terms', 'docs-glossary.html'], ['Query data interactively with an AI agent', 'docs-mcp.html'], ['API overview', 'api.html'], ['Data Commons REST API V2', 'docs-api-rest-v2.html'], ['Data Commons Python API V2', 'docs-api-python-v2.html'], ['Build your own Data Commons', 'docs-custom-dc.html'], ['Data coverage', 'docs-datasets.html']] },

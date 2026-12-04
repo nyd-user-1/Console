@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="parts/lab-catalog.js"></script>
+<script src="parts/completeness-data.js"></script>
 <script src="parts/nysgpt-sources.js"></script>
 <script src="parts/nysgpt-db-tables.js"></script>
 <script src="parts/lab-core.js"></script>
@@ -107,14 +108,43 @@
   /* the Lab's header and frame take the main container's color */
 </style>
 <link rel="stylesheet" href="parts/lab-ui.css">
+<style>
+  /* the Completeness tab (2026-12-03): the table's rows held against its source's own total (parts/completeness-data.js) */
+  .fcx { flex: 1; min-height: 0; overflow: auto; padding-bottom: 44px; border-radius: 0 0 15px 15px; }
+  .fcx-e { padding: 16px; border-top: 1px solid var(--line-2); }
+  .fcx-e:first-child { border-top: 0; }
+  .fcx-src { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--muted); }
+  .fcx-src code { overflow: hidden; font: 12px var(--mono); color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+  .fcx-fig { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 12px 0 8px; }
+  .fcx-fig b { font-family: "Fraunces", Georgia, serif; font-weight: 400; font-size: 34px; line-height: 1; }
+  .fcx-fig span { font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .fcx-fig span strong { font-weight: 500; color: var(--text); }
+  .fcx-bar { height: 8px; overflow: hidden; border-radius: 999px; background: var(--grid-a); }
+  .fcx-bar i { display: block; height: 100%; border-radius: 999px; background: var(--ok); }
+  .fcx-e.short .fcx-bar i { background: var(--short); }
+  :root { --short: #c2410c; } html.dark { --short: #f59e0b; }
+  .fcx-note { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .fcx-d { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 14px 0 0; font-size: 13px; }
+  .fcx-d dt { color: var(--muted); } .fcx-d dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .fcx-st { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--faint); }
+  .fcx-st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .fcx-st.complete { color: var(--ok); } .fcx-st.short { color: var(--short); }
+  .fcx-st span { color: var(--text); }
+  .fcx-open { display: inline-flex; align-items: center; height: 32px; margin-top: 14px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+  .fcx-open:hover { border-color: var(--text); }
+  .fcx-none { padding: 18px 16px; }
+  .fcx-none b { display: block; font-family: "Fraunces", Georgia, serif; font-weight: 400; font-size: 24px; }
+  .fcx-none p { margin: 8px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+</style>
 </head>
 <body>
 <div class="shell">
 <div class="side-wrap" id="side-wrap"><script>document.write(AppShell.sideBarHtml({"items": "<div class=\"sm-row\" data-browse><button class=\"sm-label\">Browse</button></div><div class=\"sm-row\" data-dp=\"source\"><button class=\"sm-label\">Organization</button></div><div class=\"sm-row\" data-dp=\"6\"><button class=\"sm-label\">ERD</button></div>"}))</script></div>
 <div class="ls-wrap" id="ls-wrap"><aside class="ls-panel" id="ls-panel" aria-label="Fields and Joins">
-  <header class="app-header ls-header"><div class="frail" id="fsw" role="tablist"><button type="button" data-fv="fields" role="tab">Fields</button><button type="button" data-fv="joins" role="tab">Joins</button></div><button class="kb-h" id="f-menu" data-i="ellipsis" data-s="18" aria-label="Options"></button><button type="button" class="sb-btn" id="cp-x" data-i="x" data-s="18" aria-label="Close the panel"></button></header>
+  <header class="app-header ls-header"><div class="frail" id="fsw" role="tablist"><button type="button" data-fv="fields" role="tab">Fields</button><button type="button" data-fv="joins" role="tab">Joins</button><button type="button" data-fv="completeness" role="tab">Completeness</button></div><button class="kb-h" id="f-menu" data-i="ellipsis" data-s="18" aria-label="Options"></button><button type="button" class="sb-btn" id="cp-x" data-i="x" data-s="18" aria-label="Close the panel"></button></header>
   <ul class="fields thin" id="fields"></ul>
   <div class="fjoins thin" id="fjoins" hidden></div>
+  <div class="fcx thin" id="fcx" hidden></div>
     <section class="card" id="pv-card" hidden>
       <div class="card-head"><span class="card-title" id="pv-title">Profile</span>
         <div class="seg" role="tablist">
@@ -283,7 +313,7 @@ function defaultSel() { const j = F.findIndex(f => f.kind === 'num' && !f.hidden
 const col = j => rows.map(r => r[j]);
 
 /* ── render ── */
-function renderAll() { renderFJoins(); renderTabs(); renderCrumb(); renderFields(); renderGrid(); renderPreview(); renderMeta(); renderJoins(); renderSteps(); renderApi(); renderMenus(); renderAi(); renderMcp(); renderSchema(); renderChanges(); }
+function renderAll() { renderFJoins(); renderCx(); renderTabs(); renderCrumb(); renderFields(); renderGrid(); renderPreview(); renderMeta(); renderJoins(); renderSteps(); renderApi(); renderMenus(); renderAi(); renderMcp(); renderSchema(); renderChanges(); }
 function renderCrumb() {
   dpShow();
   $('crumb-db').querySelector('span').textContent = T.d;
@@ -357,12 +387,32 @@ function renderPreview() {
 // the Fields card: a switch between the field list and Add join (the tables that share a standard key; a click joins one, the x takes it out)
 let fv = 'fields';
 function setFv(v) {
-  fv = v; $('fields').hidden = v !== 'fields'; $('fjoins').hidden = v !== 'joins'; 
+  fv = v; $('fields').hidden = v !== 'fields'; $('fjoins').hidden = v !== 'joins'; $('fcx').hidden = v !== 'completeness'; renderCx();
   document.querySelectorAll('#fsw [data-fv]').forEach(b => { b.classList.toggle('on', b.dataset.fv === v); b.setAttribute('aria-selected', b.dataset.fv === v); });
   renderFJoins(); if (typeof markRows === 'function') markRows();
 }
 $('fsw').addEventListener('click', e => { const b = e.target.closest('[data-fv]'); if (b) setFv(b.dataset.fv); });
 document.querySelectorAll('#fsw [data-fv]').forEach(b => b.classList.toggle('on', b.dataset.fv === fv));
+/* the Completeness tab: each source endpoint loaded into this table, its rows held against the source's total; "Open report" opens it in the RightSidePanel */
+const CXE = window.COMPLETENESS || [], CXP = new Set((window.COMPLETENESS_PLANNED || []).map(([d, t]) => d + '|' + t));
+const cxDay = s => { if (!s) return ''; const d = new Date(s.length === 10 ? s + 'T12:00:00' : s); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + (s.length > 10 ? ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''); };
+const cxPct = p => p.toLocaleString('en-US', { maximumFractionDigits: p < 1 ? 2 : 1 }) + '%';
+function renderCx() {
+  if (fv !== 'completeness' || !T) return;
+  const es = CXE.filter(e => e.lab && e.lab[0] === T.d && e.lab[1] === T.t);
+  if (!es.length) { const planned = CXP.has(T.d + '|' + T.t); $('fcx').innerHTML = `<div class="fcx-none"><b>${planned ? 'Planned, not built' : 'Not measured'}</b>${planned ? '<p>This table holds no data.</p>' : ''}</div>`; return; }
+  $('fcx').innerHTML = es.map(e => {
+    const same = short(e.rows_held) === short(e.source_total), c = n => same ? fmt(n) : short(n);   // equal when compact: the exact counts
+    const fig = e.percent != null ? `<div class="fcx-fig"><b>${cxPct(e.percent)}</b><span><strong title="${fmt(e.rows_held)}">${c(e.rows_held)}</strong> of <strong title="${fmt(e.source_total)}">${c(e.source_total)}</strong></span></div><div class="fcx-bar"><i style="width:${Math.min(100, e.percent)}%"></i></div>`
+      : e.status === 'Different unit' ? `<div class="fcx-fig"><span><strong title="${fmt(e.rows_held)}">${short(e.rows_held)}</strong> held · source total <strong title="${fmt(e.source_total)}">${short(e.source_total)}</strong></span></div><p class="fcx-note">${esc(e.unit_note)}</p>`
+      : `<div class="fcx-fig"><b>${e.status === 'Source states no total' ? 'No total' : 'Not measured'}</b>${e.rows_held != null ? `<span><strong title="${fmt(e.rows_held)}">${short(e.rows_held)}</strong> held</span>` : ''}</div>${e.reason ? `<p class="fcx-note">${esc(e.reason)}</p>` : ''}`;
+    const cls = e.status === 'Complete' ? 'complete' : e.status === 'Short' ? 'short' : '';
+    return `<div class="fcx-e ${cls}"><div class="fcx-src">${esc(e.source)} <code title="${esc(e.endpoint)}">${esc(e.endpoint)}</code></div>${fig}
+      <dl class="fcx-d"><dt>Status</dt><dd><span class="fcx-st ${cls}"><span>${esc(e.status)}</span></span></dd><dt>Rows held, counted</dt><dd>${cxDay(e.held_as_of)}</dd><dt>Source total, asked</dt><dd>${e.asked_at ? cxDay(e.asked_at) : 'Not asked'}</dd></dl>
+      <button type="button" class="fcx-open" data-cx="${esc(e.id)}">Open report</button></div>`;
+  }).join('');
+}
+$('fcx').addEventListener('click', e => { const b = e.target.closest('[data-cx]'); if (b) AppShell.openPanel({ kind: 'page', url: `completeness.html?id=${encodeURIComponent(b.dataset.cx)}`, title: 'Completeness' }); });
 let fjC = [];
 function renderFJoins() {
   if (fv !== 'joins') return;
@@ -498,7 +548,7 @@ const ICON_TABS = [['sample', 'table', 'Sample'], ['ai', 'cpu', 'AI'], ['sql', '
 const TABS = [['api', 'API'], ['code', 'Code'], ['mcp', 'MCP'], ['schema', 'Schema'], ['changes', 'Changes']];
 let pins = JSON.parse(localStorage.getItem('lab-pins') || '[]');
 function renderTabs() {   // the tab rail (parts/lab-ui.js railHtml)
-  $('tabs-l').innerHTML = LabUI.railHtml({ cur: tab, icons: ICON_TABS, menus: [['file', 'File'], ['edit', 'Edit'], ['view', 'View'], ['share', 'Share']], panels: [['fields', 'Fields'], ['joins', 'Joins']], tabs: TABS.filter(([k]) => pins.includes(k) || k === tab) });
+  $('tabs-l').innerHTML = LabUI.railHtml({ cur: tab, icons: ICON_TABS, menus: [['file', 'File'], ['edit', 'Edit'], ['view', 'View'], ['share', 'Share']], panels: [['fields', 'Fields'], ['joins', 'Joins'], ['completeness', 'Completeness']], tabs: TABS.filter(([k]) => pins.includes(k) || k === tab) });
 }
 const TAB_ICON = { api: 'plug', code: 'code', mcp: 'unplug', schema: 'table-properties', changes: 'clock' };
 function tabMenu() {
@@ -510,7 +560,7 @@ function tabMenu() {
 $('tabs-l').addEventListener('click', e => {
   const b = e.target.closest('[data-lm]'); if (!b) return; e.stopPropagation();
   const k = b.dataset.lm;
-  if (k === 'fields' || k === 'joins') { if (cpOpen && fv === k) return setCp(false); setFv(k); return setCp(true); }
+  if (k === 'fields' || k === 'joins' || k === 'completeness') { if (cpOpen && fv === k) return setCp(false); setFv(k); return setCp(true); }
   if (b.classList.contains('open')) return closeDD();
   openDD(b, MENUS[k]().map(it => it === '-' ? it : { ...it, run: () => act(it.act) }), { head: { title: NAMES[k], sub: T.t }, foot: { text: `/lab/${slugify(T.d)}/${slugify(T.t)}`, copy: viewLink() }, align: 'left' });
 });
