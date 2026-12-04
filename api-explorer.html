@@ -138,6 +138,8 @@
   .ax-bar .tl { border-right: 1px solid var(--line); }
   .ax-bar .tr a, .ax-bar .tr button { margin-left: 18px; font-size: 14px; color: var(--muted); } .ax-bar .tr a:hover, .ax-bar .tr button:hover { color: var(--text); }
   /* "Returned N of M" (2026-12-03): the response's own total, under the response */
+  .tag { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font: 500 10.5px/16px var(--sans); color: var(--muted); vertical-align: 1px; }
+  .tag.key { color: var(--link); border-color: color-mix(in oklab, var(--link) 35%, transparent); }   /* the Lab's Added and Key tags on a field row */
   .dp-dock .crumb { display: none; }   /* the first column already names the API and endpoint, or the table */
   .dp-learn.ax-pg { font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; } .dp-learn.ax-pg:hover { text-decoration: none; }
   .dp-learn.ax-imp-btn { right: auto; left: 0; padding: 0 12px 0 24px; }
@@ -304,7 +306,8 @@ $('ax-eps').addEventListener('click', e => { const b = e.target.closest('[data-e
   const lifW = () => $('ax-left').offsetWidth, W = () => cols.clientWidth;
   const setLif = v => fb.style.setProperty('--lif-w', Math.round(Math.max(220, Math.min(v, 520, W() - 560))) + 'px');
   const setMid = v => v == null ? cols.style.removeProperty('--mid') : cols.style.setProperty('--mid', Math.round(Math.max(280, Math.min(v, W() - lifW() - 280))) + 'px');
-  const place = () => G.forEach((g, i) => { g.style.left = C[i].offsetLeft + 'px'; });
+  const place = () => G.forEach((g, i) => { g.hidden = i === 1 && $('ax-right').hidden; g.style.left = (i ? C[1].offsetLeft : lifW()) + 'px'; });   // the first grip sits on the first column's edge in every view
+  window.axPlace = () => requestAnimationFrame(place);
   const keep = () => localStorage.setItem(K, JSON.stringify({ lif: parseInt(fb.style.getPropertyValue('--lif-w')) || null, mid: parseInt(cols.style.getPropertyValue('--mid')) || null }));
   const to = (i, x) => { i ? setMid(x - lifW()) : setLif(x); place(); };
   { const k = JSON.parse(localStorage.getItem(K) || '{}'); if (k.lif) setLif(k.lif); if (k.mid) setMid(k.mid); }
@@ -315,7 +318,7 @@ $('ax-eps').addEventListener('click', e => { const b = e.target.closest('[data-e
     const stop = () => { if (!shell.classList.contains('ls-drag')) return; shell.classList.remove('ls-drag'); keep(); };
     g.addEventListener('pointerup', stop); g.addEventListener('lostpointercapture', stop);
     g.addEventListener('dblclick', () => { i ? setMid(null) : fb.style.removeProperty('--lif-w'); requestAnimationFrame(place); keep(); });
-    g.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); to(i, C[i].offsetLeft + (e.key === 'ArrowLeft' ? -24 : 24)); keep(); });
+    g.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); to(i, (i ? C[1].offsetLeft : lifW()) + (e.key === 'ArrowLeft' ? -24 : 24)); keep(); });
   });
   requestAnimationFrame(place);
 }
@@ -349,7 +352,7 @@ let tableKey = '';
 function syncTable() {
   const on = ax.mode === 'table';
   $('ax-mid').hidden = $('ax-right').hidden = on; $('ax-table').hidden = !on;
-  $('ax-eps').hidden = on; $('ax-fields').hidden = !on; drawSpec();
+  $('ax-eps').hidden = on; $('ax-fields').hidden = !on; drawSpec(); window.axPlace?.();
   const key = ax.tdb + '|' + ax.tt; if (!on || key === tableKey) return; tableKey = key;
   $('ax-fields').innerHTML = '';
   $('ax-table-f').src = 'lab.html?pane=1&rail=0&foot=0&db=' + encodeURIComponent(ax.tdb) + '&table=' + encodeURIComponent(ax.tt) + '&tab=sample';
