@@ -381,7 +381,7 @@ function drawRight() {
   else if (ax.rtab === 'headers') body = `<pre class="api thin thin-scrollbar">${esc(r ? r.headers : 'No response yet.')}</pre>`;
   else body = `<pre class="api thin thin-scrollbar">${esc(code(ax.rtab))}</pre>`;
   const of = r && returnedOf(r.json);
-  $('ax-of').innerHTML = ax.mode === 'table' ? '' : (of || '');
+  $('ax-of').innerHTML = ax.mode === 'table' || !of ? '' : `<span>${of}</span>`;   // one span: the footer cell is a flex row, which drops the spaces between loose words
   R.innerHTML = `<div class="frail">${T.map(([k, l]) => `<button type="button" data-r="${k}" class="${ax.rtab === k ? 'on' : ''}">${l}</button>`).join('')}${r ? `<span class="meta" style="margin-left:auto;align-self:center;font-size:13px;color:var(--muted)">${esc(r.status)} · ${r.ms} ms${ax.rows.length ? ` · ${ax.rows.length} rows` : ''}</span>` : ''}</div><div class="ax-body thin-scrollbar">${body}</div>`;
 }
 $('ax-right').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { ax.rtab = b.dataset.r; drawRight(); } });
