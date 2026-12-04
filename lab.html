@@ -1314,9 +1314,9 @@ if (P.get('rail') === '0') {
   const rs = history.replaceState.bind(history);
   history.replaceState = (...a) => { rs(...a); parent.postMessage({ lab: [T.d, T.t] }, '*'); };
   // the page around this one sets the rows' height (its field rows') and passes on the Design panel's density
-  document.head.insertAdjacentHTML('beforeend', '<style>html.norail.rowh .dg td { box-sizing: border-box; height: var(--rowh); padding-top: 0 !important; padding-bottom: 0 !important; }</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style>html.norail.rowh .dg td { box-sizing: border-box; height: var(--rowh); padding-top: 0 !important; padding-bottom: 0 !important; } html.norail.rowh .dg th { box-sizing: border-box; height: var(--headh); padding-top: 0 !important; padding-bottom: 0 !important; }</style>');
   addEventListener('message', e => { const m = e.data || {}; if (TABK.includes(m.tab) && m.tab !== tab) setTab(m.tab);
-    if (m.rowH) { const h = document.documentElement; h.style.setProperty('--rowh', m.rowH + 'px'); h.classList.add('rowh'); if (m.density) h.dataset.density = m.density; else delete h.dataset.density; } });
+    if (m.rowH) { const h = document.documentElement; h.style.setProperty('--rowh', m.rowH + 'px'); if (m.headH) h.style.setProperty('--headh', m.headH + 'px'); h.classList.add('rowh'); if (m.density) h.dataset.density = m.density; else delete h.dataset.density; } });
 }
 </script>
 <script src="parts/charts-menu.js"></script>

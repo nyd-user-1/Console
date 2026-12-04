@@ -136,6 +136,7 @@
   .ax-bar .cs-pop { top: calc(100% + 6px); left: 8px; right: 8px; width: auto; }
   .ax-bar .cs-row { padding: 10px; font-size: 15px; }
   .ax-bar .tl { border-right: 1px solid var(--line); }
+  .ax-bar .frail { min-width: 0; padding: 0 16px; overflow: hidden; } .ax-bar .frail button { flex-shrink: 0; white-space: nowrap; }   /* the table tabs */
   .ax-bar .tr a, .ax-bar .tr button { margin-left: 18px; font-size: 14px; color: var(--muted); } .ax-bar .tr a:hover, .ax-bar .tr button:hover { color: var(--text); }
   /* "Returned N of M" (2026-12-03): the response's own total, under the response */
   #ax-fields .kico { display: none; margin-left: 8px; color: var(--link); opacity: .8; } #ax-fields .kico svg { display: block; }
@@ -219,13 +220,14 @@
       <div class="ax-bar">
         <div class="cs" id="cs"></div>
         <div class="tl" id="ax-modes"></div>
+        <div class="frail" id="ax-tt" role="tablist" hidden></div>
         <div class="tr"><button type="button" id="ax-cx">Completeness</button><a id="ax-docs" href="#" target="_blank" rel="noopener">Docs ↗</a><a href="about.html">About</a></div>
       </div>
       <div class="ax-cols">
         <section class="card ax-col ax-lif" id="ax-left" aria-label="Endpoints"><div class="frail" id="ax-spec"></div><div id="ax-imp-host"></div><div class="fjoins thin-scrollbar" id="ax-eps"></div><ul class="fields thin-scrollbar" id="ax-fields" hidden></ul></section>
         <section class="card ax-col" id="ax-mid"></section>
         <section class="card ax-col" id="ax-right"></section>
-        <section class="card ax-col" id="ax-table" hidden><div class="frail" id="ax-tt" role="tablist"></div><iframe id="ax-table-f" title="Table"></iframe></section>
+        <section class="card ax-col" id="ax-table" hidden><iframe id="ax-table-f" title="Table"></iframe></section>
       </div>
       <script>document.write(AppShellFooter.html({ labels: ['API', 'endpoint'], frame: false }).replace(/<button type="button" class="dp-learn" id="dp-learn">Learn more<\/button>/, '<button type="button" class="dp-learn ax-imp-btn" id="imp-btn">Import</button><div class="dp-learn ax-of" id="ax-of"></div><div class="dp-learn ax-pg" id="ax-pg"></div>'))</script>
     </div>
@@ -356,7 +358,7 @@ function code(k) {
   return `const r = await fetch("${u}"${b ? `, {\n  method: "POST",\n  headers: { "Content-Type": "application/json" },\n  body: JSON.stringify(${b}),\n}` : ''});\nconsole.log(await r.json());`;
 }
 // the table's rows are as tall as the field rows beside them: measured here, sent to the Lab's table
-function rowH() { const send = () => { const li = $('ax-fields').querySelector('li'), w = $('ax-table-f').contentWindow; if (li && w) w.postMessage({ rowH: li.getBoundingClientRect().height, density: document.documentElement.dataset.density || '' }, '*'); }; requestAnimationFrame(send); setTimeout(send, 350); }   // again once the rows have finished changing height
+function rowH() { const send = () => { const li = $('ax-fields').querySelector('li'), w = $('ax-table-f').contentWindow; if (li && w) w.postMessage({ headH: $('ax-spec').getBoundingClientRect().bottom - $('ax-left').getBoundingClientRect().top, rowH: li.getBoundingClientRect().height, density: document.documentElement.dataset.density || '' }, '*'); }; requestAnimationFrame(send); setTimeout(send, 350); }   // again once the rows have finished changing height
 new MutationObserver(rowH).observe(document.documentElement, { attributes: true, attributeFilter: ['data-density'] });
 /* the Table view (2026-12-03): the first column keeps its shape and lists the table's fields in place of the endpoints; the Lab's table fills the rest */
 let tableKey = '';
@@ -364,7 +366,8 @@ function syncTable() {
   const on = ax.mode === 'table';
   $('ax-mid').hidden = $('ax-right').hidden = on; $('ax-table').hidden = !on;
   $('ax-eps').hidden = on; $('ax-fields').hidden = !on; drawSpec(); window.axPlace?.();
-  if (on) {   // the tab row: the open tables of this database; a table picked elsewhere joins it
+  $('ax-tt').hidden = !on;
+  if (on) {   // the table tabs, in the rail: the open tables of this database; a table picked elsewhere joins it
     const all = (window.LAB_CATALOG || { tables: [] }).tables.filter(t => t.d === ax.tdb).map(t => t.t);
     ax.tabs = ax.tabs.filter(t => all.includes(t)); if (!ax.tabs.length) ax.tabs = all.filter(t => t !== ax.tt).slice(0, 2); if (!ax.tabs.includes(ax.tt)) ax.tabs.unshift(ax.tt);
     $('ax-tt').innerHTML = ax.tabs.map(t => `<button type="button" role="tab" data-tt="${esc(t)}" class="${t === ax.tt ? 'on' : ''}">${esc(t)}</button>`).join('');
