@@ -198,6 +198,7 @@
       <div class="sql-bar"><button class="run" id="run">Run</button><button class="tidy" id="format" data-i="wand-sparkles" data-s="16">Format</button><span id="sql-status"></span></div>
       <div class="grid-wrap thin"><table class="dg" id="sql-out"></table></div>
     </div>
+    <div class="pane" data-pane="apix" hidden><iframe id="apix-f" title="API" style="display: block; flex: 1; width: 100%; min-height: 0; border: 0"></iframe></div>
     <div class="pane" data-pane="py" hidden>
       <div class="sql-wrap"><pre class="sql-hl" id="py-hl" aria-hidden="true"></pre><textarea class="sql-ed thin" id="py" spellcheck="false" aria-label="Python"></textarea><button type="button" class="copy sql-copy" id="py-copy" data-i="copy" aria-label="Copy Python" data-tip="Copy"></button></div>
       <div class="sql-bar"><button class="run" id="py-run">Run</button><button class="tidy" id="py-ex" data-i="code" data-s="16" aria-haspopup="menu">Examples</button><span class="py-note" id="py-note"></span></div>
@@ -568,7 +569,7 @@ $('q').addEventListener('input', () => { const v = !!$('q').value; $('q-x').hidd
 /* ── Sample / SQL / API tabs ── */
 let tab = 'sample';
 LabUI.ICONS['square-terminal'] = [['path', { d: 'm7 11 2-2-2-2' }], ['path', { d: 'M11 13h4' }], ['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2', ry: '2' }]];
-const ICON_TABS = [['sample', 'table', 'Sample'], ['ai', 'cpu', 'AI'], ['sql', 'database', 'SQL'], ['py', 'square-terminal', 'Python'], ['explorer', 'telescope', 'API explorer', 'api-explorer.html']];
+const ICON_TABS = [['sample', 'table', 'Sample'], ['ai', 'cpu', 'AI'], ['sql', 'database', 'SQL'], ['py', 'square-terminal', 'Python'], ['apix', 'plug', 'API'], ['explorer', 'telescope', 'API explorer', 'api-explorer.html']];
 const TABS = [['api', 'API'], ['code', 'Code'], ['mcp', 'MCP'], ['schema', 'Schema'], ['changes', 'Changes']];
 let pins = JSON.parse(localStorage.getItem('lab-pins') || '[]');
 function renderTabs() {   // the tab rail (parts/lab-ui.js railHtml)
@@ -620,6 +621,7 @@ function setTab(t) {
   renderTabs();
   document.querySelectorAll('.pane[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== t; });   // not the html element, which carries the class pane when this page is shown inside another
   if (t === 'ai') $('ai-in').focus();
+  if (t === 'apix' && !$('apix-f').getAttribute('src')) $('apix-f').src = 'api-explorer.html?pane=1&rail=0&mode=api';   // the API explorer without its rail or its first column
   if (t === 'sql' && !$('sql-out').innerHTML) runSql();
 }
 // SQL on the sample: SELECT cols | * | COUNT(*) FROM table [WHERE a op b [AND …]] [ORDER BY col [ASC|DESC]] [LIMIT n]
