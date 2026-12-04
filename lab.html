@@ -1302,7 +1302,7 @@ load(P.get('db') || 'Bills', P.get('table'), { view: P.get('view'), field: P.get
 /* shown inside unified.html (?rail=0): that page draws the rail and picks the tab; this page tells it when its table changes */
 if (P.get('rail') === '0') {
   document.documentElement.classList.add('norail');
-  document.head.insertAdjacentHTML('beforeend', '<style>html.norail .tabs { display: none; }</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style>html.norail .tabs { display: none; } html.norail :is(.frame, .frame-body, .scroll, .lab, .card, .pane, .grid-wrap, .dg) { border-radius: 0 !important; }</style>');
   if (['fields', 'joins', 'completeness'].includes(P.get('panel'))) { document.head.insertAdjacentHTML('beforeend', '<style>html.norail .ls-header { display: none; }</style>'); setFv(P.get('panel')); setCp(true); }
   // the page around this one lists the fields itself: tell it what they are each time they are drawn
   const rf = renderFields;
